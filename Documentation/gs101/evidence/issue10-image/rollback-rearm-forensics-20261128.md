@@ -1,19 +1,20 @@
 # Forensics: Rollback Service Arming Timeline & Re-Arm Strategy (2026-11-28)
 
-**Date**: 2026-11-28 21:42 CET  
-**Scope**: Complete chronological timeline of all four `cand14` rollback service invocations, forensic analysis of the ephemeral PID 1557166 process at 19:25:06 CET, single-writer safety proof, and duplicate prevention guards for the post-cap re-arm procedure.  
-**Safety Invariant**: Strict Single-Writer rule. `cand14-rollback.service` (Main PID `1432080`, armed until 2026-11-29 00:11:03 CET) remains the sole authorized flash writer. Zero flash or re-arm actions performed during this turn.
+**Date**: 2026-11-29 00:45 CET
+**Scope**: Complete chronological timeline of all five `cand14` rollback service invocations, forensic analysis of the ephemeral PID 1557166 process at 19:25:06 CET, single-writer safety proof, post-cap re-arm execution at 00:18:28 CET, and duplicate prevention guards for the rollback procedure.
+**Safety Invariant**: Strict Single-Writer rule. `cand14-rollback.service` (Main PID `1578596`, armed until 2026-11-30 00:18:28 CET) remains the sole authorized flash writer. Zero flash or re-arm actions performed during this turn.
 
 ---
 
-## 1. Chronological Arming Timeline (All 4 Invocations)
+## 1. Chronological Arming Timeline (All 5 Invocations)
 
 | # | Timestamp (CET) | PID | Source / Invocation Mechanism | Log File | Terminal Status / Exit Reason |
 | :- | :--- | :--- | :--- | :--- | :--- |
 | **1** | 2026-11-26 23:59:18 | `1352470` | `systemd-run --user` (initial arming) | `rollback-cand14-20261126-235918.log` | **TIMEOUT** after 24h at `2026-11-28T00:00:12+01:00` (exited RC 1; no fastboot device detected) |
 | **2** | 2026-11-28 00:06:37 | `1431835` | Manual / interim systemd arming | `rollback-cand14-20261128-000637.log` | **Killed/Replaced** at 00:11:03 to establish canonical 24h cap service unit |
-| **3** | 2026-11-28 00:11:03 | `1432080` | `systemd-run --user --unit=cand14-rollback.service` | `rollback-cand14-20261128-001103.log` | **ACTIVE / RUNNING** (currently sleeping in 30s loop; cap expires 2026-11-29 00:11:03 CET) |
+| **3** | 2026-11-28 00:11:03 | `1432080` | `systemd-run --user --unit=cand14-rollback.service` | `rollback-cand14-20261128-001103.log` | **TIMEOUT** after 24h at `2026-11-29T00:18:09+01:00` (exited RC 1; no fastboot device detected) |
 | **4** | 2026-11-28 19:25:06 | `1557166` | Ephemeral non-systemd bash execution | `rollback-cand14-20261128-192506.log` | **Terminated** externally without timeout or flash execution (see forensic analysis below) |
+| **5** | 2026-11-29 00:18:28 | `1578596` | `systemd-run --user --unit=cand14-rollback.service` (Re-Arm II) | `rollback-cand14-20261129-001828.log` | **ACTIVE / RUNNING** (currently sleeping in 30s loop; cap expires 2026-11-30 00:18:28 CET) |
 
 ---
 
@@ -83,3 +84,41 @@ systemd-run --user --unit=cand14-rollback.service --collect \
   /home/gregor/phone-second-life-data/mb010/flash-scripts/cand14-rollback.sh
 ```
 This guarantees an unbroken, strictly serialized single-writer guard for the GS101 bring-up environment.
+
+---
+
+## 4. 2026-11-29 00:18 Re-Arm Execution & Forensics
+
+### 4.1 Chronology & Lifecycle Transition
+- **Timeout of Arming 3 (PID 1432080)**:
+  - Timestamp: `2026-11-29T00:18:09+01:00`
+  - Log: `/tmp/opencode/gs101/evidence/rollback-cand14-20261128-001103.log`
+  - Final terminal record: `TIMEOUT: no fastboot device after 24h 2026-11-29T00:18:09+01:00`
+  - The process exited cleanly with RC 1 after completing 2880 iterations of the 30-second poll loop. Single-writer lock released cleanly with no fastboot activity.
+- **Re-Arm Execution (Arming 5, PID 1578596)**:
+  - Timestamp: `2026-11-29 00:18:28 CET`
+  - Command: `systemd-run --user --unit=cand14-rollback.service --collect /home/gregor/phone-second-life-data/mb010/flash-scripts/cand14-rollback.sh`
+  - New active writer: `PID 1578596` (bash loop sleeping 30s)
+  - Next 24-hour timeout cap: **2026-11-30 00:18:28 CET**
+  - Log artifact: `/tmp/opencode/gs101/evidence/rollback-cand14-20261129-001828.log` (`=== rollback-cand14 armed-wait start 2026-11-29T00:18:28+01:00 pid 1578596 ===`)
+
+### 4.2 Cryptographic Verification & Image Integrity
+- **Rollback Script Integrity**:
+  - Script path: `/home/gregor/phone-second-life-data/mb010/flash-scripts/cand14-rollback.sh` (mirrored at `/tmp/opencode/gs101/cand14-rollback.sh`)
+  - Expected & verified SHA-256: `bb480a4e4eb329bd27e19b43bf855b922d7f027efeb16b5f079600d109fcc9e5`
+- **Target Rollback Boot Image**:
+  - Rollback image: `/home/gregor/phone-second-life-data/mb010/cand-images/cand14-boot-rollback.img` (mirrored at `/tmp/opencode/gs101/cand14/boot.img`)
+  - Expected & verified SHA-256: `84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36`
+
+### 4.3 Provenance & Audit Trail
+- **Execution Mechanism**:
+  - Invocation via user shell-fork (`systemd-run --user`), registered under user systemd manager PID 6604.
+  - Process hierarchy: `systemd[6604] -> app.slice/cand14-rollback.service -> bash[1578596] -> sleep[1579967]`.
+  - Zero automated background schedulers: `at -l`, `systemctl --user list-timers`, and `crontab -l` confirm zero scheduled timer/cron entries.
+  - Zero dashboard or external network interactions took place during the 00:14–00:20 CET window.
+  - Systemd user journal verbatim:
+    ```text
+    Nov 29 00:18:28 vmware007 systemd[6604]: Started cand14-rollback.service - [systemd-run] /home/gregor/phone-second-life-data/mb010/flash-scripts/cand14-rollback.sh.
+    ```
+- **Offline Validation Linkage**:
+  - The complete 5-guard validation, execution path, and single-writer idempotency of this re-arm procedure were validated offline in Test Suite F of [flash-dryrun-harness.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/flash-dryrun-harness.sh) (Commit `bc4ba6686`).

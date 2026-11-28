@@ -1,8 +1,8 @@
 # Consolidated Flash-Day Runbook: Candidate 22 / Candidate 23 Bring-Up & GPU Verification
 
-**Date**: 2026-11-28 22:45 CET  
-**Scope**: Unified single-file runbook executing the complete post-recovery and Flash-Day sequence for Google Tensor GS101 (`raven`, Pixel 6 Pro). Integrates Candidate 22 (`boot_a`, modular Panfrost GPU + PCIe) and Candidate 23 (`vendor_boot_a`, PCIe RC1 + USI16/UART16 Bluetooth DTB) with automated post-flash GPU verification, Bluetooth staging, and emergency rollback paths.  
-**Safety Invariant**: Strict single-writer rule. Rollback unit `cand14-rollback.service` remains the sole authorized flash writer while armed. Flashing commands are strictly prepared and must NEVER be executed while the rollback unit is active or the device is offline.
+**Date**: 2026-11-29 00:45 CET
+**Scope**: Unified single-file runbook executing the complete post-recovery and Flash-Day sequence for Google Tensor GS101 (`raven`, Pixel 6 Pro). Integrates Candidate 22 (`boot_a`, modular Panfrost GPU + PCIe) and Candidate 23 (`vendor_boot_a`, PCIe RC1 + USI16/UART16 Bluetooth DTB) with automated post-flash GPU verification, Bluetooth staging, and emergency rollback paths.
+**Safety Invariant**: Strict single-writer rule. Rollback unit `cand14-rollback.service` (Main PID `1578596`, re-armed 2026-11-29 00:18:28 CET, cap expires 2026-11-30 00:18:28 CET) remains the sole authorized flash writer while armed. Flashing commands are strictly prepared and must NEVER be executed while the rollback unit is active or the device is offline.
 
 ---
 
@@ -63,15 +63,21 @@ ssh -i ~/.ssh/id_ed25519 \
 
 ---
 
-## 3. Phase 2: Rollback Unit Status Verification
+## 3. Phase 2: Rollback Unit Status Verification & Single-Writer Mutual Exclusion
 
-Before any manual flash command is executed, verify that the single-writer rollback unit has terminated:
+The rollback waiter unit (`cand14-rollback.service`) and the Flash-Day deployment tools (`flash-cand22.sh`, `flash-cand23.sh`) are mutually exclusive on the writer level:
+- **Fastboot Race Priority**: As long as `cand14-rollback.service` is active, it continuously polls `fastboot devices` every 30 seconds. Upon the very first fastboot detection when the device is recovered, the **armed rollback wins** immediately: it executes `fastboot set_active a`, flashes `cand14-boot-rollback.img` (`84323d06...`) to `boot_a`, and reboots into known-good baseline Candidate 14.
+- **Active Unit Rejection**: Both `flash-cand22.sh` and `flash-cand23.sh` enforce Guard 2 (`systemctl --user is-active cand14-rollback.service`). If the service is active, both scripts immediately abort with `flash_rc=3` and 0 fastboot calls.
+- **No Action Required Prior to Return**: There is zero operational need or action required before the device physically returns.
+- **Supervisor/Owner-Gated Decision**: The decision whether to allow automatic recovery via Candidate 14 rollback or to disarm the unit (`systemctl --user stop cand14-rollback.service`) for direct Candidate 22/23 flashing is strictly gated by operator/supervisor authorization after physical device power-on.
+
+Before any manual flash command is executed, verify whether the single-writer rollback unit is inactive:
 
 ```bash
 systemctl --user is-active cand14-rollback.service
 ```
-- **Prerequisite**: Output **MUST** be `inactive` or `failed`.
-- If output is `active`, **STOP IMMEDIATELY**. Do not run flash scripts while the rollback unit is armed.
+- **Prerequisite for Flash-Day Flashing**: Output **MUST** be `inactive`.
+- If output is `active` (PID 1578596, cap 2026-11-30 00:18:28 CET), **STOP IMMEDIATELY**. Do not run flash scripts while the rollback unit is armed.
 
 ---
 

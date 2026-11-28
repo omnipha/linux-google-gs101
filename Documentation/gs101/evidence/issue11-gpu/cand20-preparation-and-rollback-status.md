@@ -6,10 +6,11 @@
 - **Blocking Cause**: Device powered off / unresponsive since 2026-11-26 04:04:28 CET (early boot hang during cand19 built-in Panfrost probe). Physical operator intervention required (hardware force-off via Power + Volume Down into bootloader / fastboot mode).
 - **Rollback Status**:
   - Initial rollback timeout cap reached at `2026-11-28 00:00:12 CET` after 24 hours of waiting with no fastboot device detected (`lsusb` clean, ping/fastboot/adb unreachable).
-  - Re-armed via `systemd --user` transient unit `cand14-rollback.service` at `2026-11-28 00:11:03 CET` (Main PID 1432080).
-  - Armed wait timeout cap: `2026-11-29 00:11:03 CET` (2880 × 30s).
-  - Rollback script: `/tmp/opencode/gs101/cand14-rollback.sh`
-  - Rollback log: `/tmp/opencode/gs101/evidence/rollback-cand14-20261128-001103.log`
+  - First re-arm via `systemd --user` transient unit `cand14-rollback.service` at `2026-11-28 00:11:03 CET` (Main PID 1432080); reached 24h timeout cap at `2026-11-29 00:18:09 CET`.
+  - Re-armed (Re-Arm II) via `systemd --user` transient unit `cand14-rollback.service` at `2026-11-29 00:18:28 CET` (Main PID 1578596).
+  - Armed wait timeout cap: `2026-11-30 00:18:28 CET` (2880 × 30s).
+  - Rollback script: `/home/gregor/phone-second-life-data/mb010/flash-scripts/cand14-rollback.sh` (fallback `/tmp/opencode/gs101/cand14-rollback.sh`).
+  - Rollback log: `/tmp/opencode/gs101/evidence/rollback-cand14-20261129-001828.log`
   - Single flash writer rule: Strictly one flash writer active on the host, owned by `cand14-rollback.service`. No secondary flash writer.
 
 ---

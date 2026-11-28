@@ -122,8 +122,8 @@ All operational test and deployment scripts in [Documentation/gs101/tests/](file
 
 ## 4. Rollback Service Re-Arm & Forensics Reference
 
-- **Single-Writer Safety Invariant**: `cand14-rollback.service` (Main PID `1432080`, armed until 2026-11-29 00:11:03 CET) remains the sole active flash writer.
-- **Prepared Re-Arm Procedure**: [rearm-cand14-after-cap.sh](file:///home/gregor/phone-second-life-data/mb010/flash-scripts/rearm-cand14-after-cap.sh) enforces 5 duplicate guards (`pgrep` check, `systemctl is-active` check, unclosed log check, flash result check, and script sha256). Re-arming is performed by the supervisor following the 00:11:03 CET cap.
+- **Single-Writer Safety Invariant**: `cand14-rollback.service` (Main PID `1578596`, re-armed 2026-11-29 00:18:28 CET, armed until 2026-11-30 00:18:28 CET) remains the sole active flash writer.
+- **Prepared Re-Arm Procedure**: [rearm-cand14-after-cap.sh](file:///home/gregor/phone-second-life-data/mb010/flash-scripts/rearm-cand14-after-cap.sh) enforces 5 duplicate guards (`pgrep` check, `systemctl is-active` check, unclosed log check, flash result check, and script sha256). Re-arming was successfully executed at 00:18:28 CET.
 - **Forensics Investigation**: See [rollback-rearm-forensics-20261128.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/rollback-rearm-forensics-20261128.md) for complete forensic traces and analysis of the ephemeral PID 1557166 process.
 
 ---

@@ -10,7 +10,7 @@ This runbook defines the exact, sequential procedure to execute immediately upon
 ## Pre-Conditions & Invariants
 
 1. **Active Rollback Unit**:
-   `systemd --user Unit cand14-rollback.service` (Main PID 1432080) is currently armed and waiting for fastboot devices.
+   `systemd --user Unit cand14-rollback.service` (Main PID 1578596, cap until 2026-11-30 00:18:28 CET) is currently armed and waiting for fastboot devices.
    - When the operator forces the device into fastboot, the unit flashes `cand14` `boot_a` (SHA-256: `84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36`), sets slot `a`, and reboots.
    - **Do NOT run any flash commands** while the unit is armed or waiting.
 
