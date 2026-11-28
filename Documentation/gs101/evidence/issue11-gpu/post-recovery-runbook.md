@@ -2,6 +2,9 @@
 
 This runbook defines the exact, sequential procedure to execute immediately upon device recovery following physical operator force-off (Power + Volume Down) into fastboot mode.
 
+> [!NOTE]
+> For the consolidated single-file procedure covering Candidate 22 (`boot_a`) and Candidate 23 (`vendor_boot_a`) flashing, GPU verification via `verify-gpu.sh`, and Bluetooth deployment, see [flash-day-runbook.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue11-gpu/flash-day-runbook.md) and [cand22-cand23-static-consistency.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue11-gpu/cand22-cand23-static-consistency.md).
+
 ---
 
 ## Pre-Conditions & Invariants

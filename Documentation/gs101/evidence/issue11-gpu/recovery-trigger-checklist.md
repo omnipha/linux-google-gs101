@@ -2,7 +2,10 @@
 
 **Date**: 2026-11-28  
 **Scope**: Host-side detection and activation trigger sequence for operator physical recovery (Power + VolDown).  
-**Complementary Document**: [post-recovery-runbook.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue11-gpu/post-recovery-runbook.md)
+**Complementary Documents**:
+- [flash-day-runbook.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue11-gpu/flash-day-runbook.md) (Consolidated Bring-Up & Verification Runbook)
+- [cand22-cand23-static-consistency.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue11-gpu/cand22-cand23-static-consistency.md) (Static Consistency Proof)
+- [post-recovery-runbook.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue11-gpu/post-recovery-runbook.md)
 
 ---
 

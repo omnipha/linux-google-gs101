@@ -102,6 +102,9 @@ All operational test and deployment scripts in [Documentation/gs101/tests/](file
 | | `KNOWN_HOSTS_FILE` | `/home/gregor/.../mb010/deploy-harden/ssh/known_hosts` | `/tmp/opencode/gs101/issue4/known_hosts` |
 | [verify-recovery.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/verify-recovery.sh) | `EVIDENCE_DIR` | `/home/gregor/.../mb010/artifact-backup` | `/tmp/opencode/gs101/evidence` |
 | | `KNOWN_HOSTS_FILE` | `/home/gregor/.../mb010/deploy-harden/ssh/known_hosts` | `/tmp/opencode/gs101/issue4/known_hosts` |
+| [verify-gpu.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/verify-gpu.sh) | `GPU_MOD_DIR` | `/home/gregor/.../mb010/deploy-harden/gpu-modules` | `/tmp/opencode/gs101/cand22/modules` |
+| | `KNOWN_HOSTS_FILE` | `/home/gregor/.../mb010/deploy-harden/ssh/known_hosts` | `/tmp/opencode/gs101/issue4/known_hosts` |
+| | `EVIDENCE_DIR` | `/home/gregor/.../mb010/artifact-backup` | `/tmp/opencode/gs101/evidence` |
 | [flash-cand22.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/flash-cand22.sh) | `BOOT_IMG` | `/home/gregor/.../mb010/cand-images/cand22-boot.img` | `/tmp/opencode/gs101/cand22/boot.img` |
 | | `ROLLBACK_BOOT` | `/home/gregor/.../mb010/cand-images/cand14-boot-rollback.img` | `/tmp/opencode/gs101/cand14/boot.img` |
 | | `KNOWN_HOSTS_FILE` | `/home/gregor/.../mb010/deploy-harden/ssh/known_hosts` | `/tmp/opencode/gs101/issue4/known_hosts` |
