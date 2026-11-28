@@ -10,6 +10,9 @@
 
 All artifacts are rooted in durable host storage under `/home/gregor/phone-second-life-data/mb010/` (see [durable-artifact-layout-20261128.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/durable-artifact-layout-20261128.md)):
 
+> [!IMPORTANT]
+> **Offline Dry-Run Verification**: The complete sequence of flashing commands, unit guards, and negative invariants (zero bootloader, vbmeta, or lock mutations) has been verified offline using isolated PATH shims in [flash-dryrun-harness.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/flash-dryrun-harness.sh). See [flash-dryrun-harness-20261128.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue11-gpu/flash-dryrun-harness-20261128.md) for full execution telemetry and audit logs.
+
 ```mermaid
 flowchart TD
     subgraph Storage["Permanent Storage (/home/gregor/phone-second-life-data/mb010/)"]
