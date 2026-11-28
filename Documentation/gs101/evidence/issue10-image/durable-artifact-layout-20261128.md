@@ -78,7 +78,7 @@ All artifacts have been verified using SHA-256 and confirm 100% binary reproduci
 | `flash-scripts/flash-cand22.sh` | `10eff17b1c0be4f67113ef5c8ec6fe1b6c91d8ce1bf7a1575839b3ce97182e82` | Candidate 22 flash script (hardened ENV defaults) |
 | `flash-scripts/flash-cand23.sh` | `33d7ebc9a2d0cee3e51e13075d6ec3768fdc08d99d1b38ceaea3a2f689bac444` | Candidate 23 flash script (hardened ENV defaults) |
 | `flash-scripts/cand14-rollback.sh` | `bb480a4e4eb329bd27e19b43bf855b922d7f027efeb16b5f079600d109fcc9e5` | Rollback service execution script |
-| `flash-scripts/rearm-cand14-after-cap.sh` | `1986e7464abcb751ff27505149828a1ce7754cc6e8d6c8c8b2ba3ba6cb507d09` | Prepared post-cap rollback re-arm helper |
+| `flash-scripts/rearm-cand14-after-cap.sh` | `2819219ef7dec8015a99e61a465c8e956fd48ffb06df25ec5ea08f1b9a3670af` | Prepared post-cap rollback re-arm helper (EVIDENCE_DIR hardened) |
 | `flash-scripts/sshc.sh` | `f5abe1af4a6bcb9721271ca07ac5615d5fa67880b96733e5861af6d42a5fb6f4` | SSH execution helper script |
 
 ---
