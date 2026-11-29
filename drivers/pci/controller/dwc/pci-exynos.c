@@ -87,7 +87,9 @@
 #define GS101_PCIE_PMU_POWER_EN			BIT(10)
 
 /* GS101 LTSSM states */
+#define GS101_LTSSM_S_RCVRY_LOCK		0x0D
 #define GS101_LTSSM_S_L0			0x11
+#define GS101_LTSSM_S_L1_IDLE			0x14
 #define GS101_LTSSM_GEN3_L0			0x91
 
 struct exynos_pcie {
@@ -506,6 +508,8 @@ retry:
 		return -ETIMEDOUT;
 	}
 
+	writel(0x0, elbi + GS101_PCIE_APP_XFER_PENDING);
+
 	dev_info(pci->dev, "Link UP: LTSSM state L0 (0x%02x) in %d loops (~%d ms)\n",
 		 val, count, (count * 11) / 1000);
 	usleep_range(3000, 4000);
@@ -651,7 +655,8 @@ static bool exynos_pcie_link_up(struct dw_pcie *pci)
 	if (ep->is_gs101) {
 		val = readl(pci->elbi_base + GS101_PCIE_ELBI_RDLH_LINKUP) &
 		      GS101_PCIE_ELBI_LTSSM_STATE_MASK;
-		return (val == GS101_LTSSM_S_L0 || val == GS101_LTSSM_GEN3_L0);
+		return (val >= GS101_LTSSM_S_RCVRY_LOCK &&
+			val <= GS101_LTSSM_S_L1_IDLE);
 	}
 
 	val = exynos_pcie_readl(pci->elbi_base, PCIE_ELBI_RDLH_LINKUP);
