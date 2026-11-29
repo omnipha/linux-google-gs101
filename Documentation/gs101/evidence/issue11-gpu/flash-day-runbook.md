@@ -160,6 +160,8 @@ Documentation/gs101/tests/verify-phosh-usability.sh
 ```
 Audits on-screen keyboard (`squeekboard`), backlight nodes, display rotation transform, `/sys/class/graphics/fb0/blank` power key wake, and core application presence (`foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`). Requires `FAIL == 0`. See [phosh-usability-verification.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/phosh-usability-verification.md).
 
+**Finales Issue-#10-Staging & OSK-Handabnahme**: Falls Pakete noch nicht bereitgestellt sind, führt der Operator [Documentation/gs101/tests/install-apps.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/install-apps.sh) aus (installiert bzw. verifiziert `foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator` und `squeekboard`). Anschließend tippt der Operator manuell in ein Textfeld (z. B. `foot`), um das Hochfahren von `squeekboard` und Touch-Events zu bestätigen. Dieser Schritt schließt die Abnahme für [Issue #10](https://github.com/omnipha/linux-google-gs101/issues/10) vor Beginn von Phase 6 ab.
+
 ---
 
 ## 7. Phase 6: Bluetooth & WLAN Deployment

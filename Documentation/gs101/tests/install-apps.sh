@@ -65,9 +65,9 @@ ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" '
     echo "Ping to 1.1.1.1:"; ping -c 2 -W 2 1.1.1.1 || echo "WARNING: Ping 1.1.1.1 failed (host NAT may not be configured)."
 '
 
-echo "[2/3] Installing minimal application set (foot, lxterminal, pcmanfm, galculator, gnome-calculator) ..."
+echo "[2/3] Installing minimal application set (foot, lxterminal, pcmanfm, galculator, gnome-calculator, squeekboard) ..."
 ONLINE_OK=false
-if ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" "sudo apk update && sudo apk add foot lxterminal pcmanfm galculator gnome-calculator"; then
+if ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" "sudo apk update && sudo apk add foot lxterminal pcmanfm galculator gnome-calculator squeekboard"; then
     echo "SUCCESS: Applications installed online via apk mirror."
     ONLINE_OK=true
 else
@@ -85,7 +85,7 @@ if [ "${ONLINE_OK}" != "true" ]; then
     scp $SCP_OPTS -r "${APK_DEPOT_LOCAL}"/* "${TARGET_USER}@${TARGET_HOST}:/tmp/apk-depot/"
     echo "--> Installing packages from local depot repository ..."
     ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" '
-        sudo apk add --allow-untrusted --repository /tmp/apk-depot foot lxterminal pcmanfm galculator gnome-calculator
+        sudo apk add --allow-untrusted --repository /tmp/apk-depot foot lxterminal pcmanfm galculator gnome-calculator squeekboard
         rm -rf /tmp/apk-depot
     '
 fi
@@ -94,10 +94,10 @@ echo "[3/3] Verifying installed applications and binaries (apk info -e, which) .
 ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" '
     set -euo pipefail
     echo "--- Package Registration (apk info -e) ---"
-    apk info -e foot lxterminal pcmanfm galculator gnome-calculator
+    apk info -e foot lxterminal pcmanfm galculator gnome-calculator squeekboard
 
     echo "--- Binary Paths (which) ---"
-    for bin in foot lxterminal pcmanfm galculator gnome-calculator; do
+    for bin in foot lxterminal pcmanfm galculator gnome-calculator squeekboard; do
         which "$bin" || echo "MISSING BINARY: $bin"
     done
 '

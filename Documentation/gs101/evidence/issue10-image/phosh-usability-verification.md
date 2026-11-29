@@ -37,7 +37,7 @@ The tool strictly conforms to repository non-destructive safety invariants (no f
 
 | Check ID | Evaluated Subsystem | Verification Criterion & Expected Behavior | Offline Status (Gerät AUS) |
 | :--- | :--- | :--- | :--- |
-| `squeekboard` | On-Screen Keyboard | Binary in `PATH` (`which squeekboard`) AND active process running (`pgrep -x squeekboard`). If missing: reports `FAIL` with follow-up guidance. | **Offline (Nicht ausführbar / Gerät AUS)** |
+| `squeekboard` | On-Screen Keyboard | Binary in `PATH` (`which squeekboard`) AND active process running (`pgrep -x squeekboard`). If missing: reports `FAIL` with guidance to stage via updated `install-apps.sh`. | **Offline (Nicht ausführbar / Gerät AUS)** |
 | `backlight` | Display Brightness | `/sys/class/backlight/*` readable (`brightness`, `max_brightness`). If no node found under simpledrm: reports `SKIP` with reference to `raven-display-console.md`. | **Offline (Nicht ausführbar / Gerät AUS)** |
 | `rotation` | Display Orientation | `wlr-randr` reports active transform OR `phoc` journal reports orientation. If unavailable: reports `SKIP`. | **Offline (Nicht ausführbar / Gerät AUS)** |
 | `blank_wake_power_key` | Display Power / Sleep | `/sys/class/graphics/fb0/blank` readable AND `gpio-keys` power button registered in `/proc/bus/input/devices`. | **Offline (Nicht ausführbar / Gerät AUS)** |
@@ -45,7 +45,16 @@ The tool strictly conforms to repository non-destructive safety invariants (no f
 
 ---
 
-## 4. Dry-Run Test Harness Validation
+## 4. Post-Flash OSK Manual Acceptance
+
+Following device boot, Phosh startup, and the touchscreen finger test:
+- **Procedure**: The operator focuses an interactive text input field on the graphical display (e.g. launching and tapping into the `foot` terminal).
+- **Expected Behavior**: The `squeekboard` virtual keyboard slides up automatically. Tapping keys yields text input on the terminal, and keypress touches register corresponding touch events in `touchmon` / `libinput debug-events`.
+- **Scope**: Documented manual verification step for the operator during interactive post-flash acceptance; programmatic validation remains handled by the non-interactive checks in [verify-phosh-usability.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/verify-phosh-usability.sh).
+
+---
+
+## 5. Dry-Run Test Harness Validation
 
 The script is permanently audited in [Documentation/gs101/tests/flash-dryrun-harness.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/flash-dryrun-harness.sh) under **Test Suite J**:
 - **Test J1**: Verified active rollback unit guard aborts execution with `rc=3` (0 SSH calls).
