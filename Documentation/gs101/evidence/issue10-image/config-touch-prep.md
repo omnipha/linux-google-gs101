@@ -67,10 +67,10 @@ CONFIG_TOUCHSCREEN_SEC_TS=m
 ## 3. Deployment & Candidate Cycle Note
 
 > [!IMPORTANT]
-> **Candidate Image Invariant**:
-> The currently prepared `cand22` `boot.img` was compiled prior to this `.config` modification and still carries the older modular configuration (`CONFIG_TOUCHSCREEN_S6SY761=m`).
-> In adherence to the supervisor constraints, **no kernel or image build is performed in this steer**.
-> This `.config` modification serves as verified offline preparation for the **subsequent flash cycle** following initial hardware bring-up and verification.
+> **Candidate Image Verification**:
+> A forensic audit of the planned `cand22` `boot.img` (see [touch-driver-audit-s6sy761-20261129.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/touch-driver-audit-s6sy761-20261129.md)) confirmed that `cand22` has `ramdisk size: 0` and its uncompressed kernel (`vmlinux`) contains **zero occurrences of `s6sy`**.
+> Therefore, `cand22` `boot.img` carries no built-in `s6sy761` code. The previous conjecture that `cand22` carried built-in `s6sy761` is refuted.
+> The primary remaining `s6sy761` artifacts reside in the deployed rootfs (`chroot_rootfs_google-raven`), which is addressed post-flash via [purge-s6sy761.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/purge-s6sy761.sh).
 
 ---
 

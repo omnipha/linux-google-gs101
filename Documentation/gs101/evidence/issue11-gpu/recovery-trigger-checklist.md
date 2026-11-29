@@ -33,7 +33,8 @@ flowchart TD
     F -->|Active| G["WAIT: Do not touch flash. Wait for unit termination."]
     F -->|Inactive / Failed| H["Step 5: Execute Phase 2 (Live Panfrost Module Test)"]
     H --> I["Step 6: Execute Phase 3 (flash-cand23.sh boot_a + vendor_boot_a)"]
-    I --> J["Step 7: Execute verify-recovery.sh (FAIL == 0)"]
+    I --> J["Step 7: Touch Hardening (purge-s6sy761.sh)"]
+    J --> K["Step 8: Execute verify-recovery.sh (FAIL == 0)"]
 ```
 
 ### Step 1: Detect Host USB CDC-NCM Network Interface (`enx*`)
@@ -80,7 +81,16 @@ Only after Phase 2 confirms zero kernel panics and valid G78 detection:
 ```
 Consolidated path: flashes `boot_a` (`cand22` modular Panfrost + `CONFIG_PCI_EXYNOS=m`) and `vendor_boot_a` (`cand23` with PCIe RC1 `pcie@14520000` + USI16/UART16 BT DTB). This covers both Issue #11 (GPU) and Issue #8 (WLAN/BT) in a single flash step. *(Note: `flash-cand20.sh` and `flash-cand21.sh` remain available as isolation/fallback paths if isolated GPU-only or BT-only DTB testing is required)*. Followed by Phase 4 (Boot Verification) and Phase 5 (Issue #10 Application Persistence).
 
-### Step 7: Acceptance Verification (`verify-recovery.sh, alle FAIL==0`)
+### Step 7: Touchscreen Hardening (`purge-s6sy761.sh`)
+Purge legacy Samsung `s6sy761` drivers and configure `/etc/modprobe.d/blacklist-s6sy761.conf` to prevent driver bus contention on `spi0.0`:
+```bash
+Documentation/gs101/tests/purge-s6sy761.sh
+```
+- Quarantines residual `s6sy761*.ko.zst` modules on rootfs.
+- Runs `depmod -a` to eliminate ghost driver entries.
+- Verifies `sec_touch` remains functional and bound to `sec,sec_ts`.
+
+### Step 8: Acceptance Verification (`verify-recovery.sh, alle FAIL==0`)
 Following Candidate 23 flash, persistent GPU module activation (`install-gpu.sh`), and application staging (`install-apps.sh`), run the consolidated host-side acceptance test:
 ```bash
 Documentation/gs101/tests/verify-recovery.sh

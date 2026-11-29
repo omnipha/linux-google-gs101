@@ -161,7 +161,24 @@ Documentation/gs101/tests/install-wlan.sh
 
 ---
 
-## 8. Phase 7: Emergency Rollback Procedure
+## 8. Phase 7: Touchscreen Hardening & Legacy s6sy761 Purge
+
+Execute the dedicated touch driver purge tool [Documentation/gs101/tests/purge-s6sy761.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/purge-s6sy761.sh):
+
+```bash
+Documentation/gs101/tests/purge-s6sy761.sh
+```
+
+**Actions Performed**:
+1. Unloads any active legacy modules (`s6sy761_core`, `s6sy761_i2c`, `s6sy761_spi`).
+2. Installs `/etc/modprobe.d/blacklist-s6sy761.conf` with `blacklist` and `install ... /bin/true` rules to prevent udev/kmod from claiming `spi0.0` or I2C buses.
+3. Quarantines residual `s6sy761*.ko.zst` module binaries on rootfs into `.disabled-s6sy761/`.
+4. Runs `depmod -a` to regenerate clean module index tables.
+5. Verifies `sec_touch` remains functional and bound to `sec,sec_ts` on `spi0.0`.
+
+---
+
+## 9. Phase 8: Emergency Rollback Procedure
 
 If the device encounters a kernel panic, black screen hang, or boot failure:
 
