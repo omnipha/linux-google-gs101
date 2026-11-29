@@ -119,8 +119,15 @@ fi
 
 # 14. /sys/class/backlight
 BACKLIGHT_ENTRIES=""
+BACKLIGHT_BRIGHTNESS=""
+BACKLIGHT_MAX=""
 if [ -d /sys/class/backlight ]; then
     BACKLIGHT_ENTRIES=$(ls -A /sys/class/backlight 2>/dev/null || echo "")
+    if [ -n "${BACKLIGHT_ENTRIES}" ]; then
+        FIRST_BL_NODE=$(echo "${BACKLIGHT_ENTRIES}" | awk '{print $1}')
+        [ -r "/sys/class/backlight/${FIRST_BL_NODE}/brightness" ] && BACKLIGHT_BRIGHTNESS=$(cat "/sys/class/backlight/${FIRST_BL_NODE}/brightness" 2>/dev/null || echo "")
+        [ -r "/sys/class/backlight/${FIRST_BL_NODE}/max_brightness" ] && BACKLIGHT_MAX=$(cat "/sys/class/backlight/${FIRST_BL_NODE}/max_brightness" 2>/dev/null || echo "")
+    fi
 fi
 
 # 15. lsmod status for modular drivers
@@ -140,6 +147,8 @@ GRIM_SIZE=${GRIM_SIZE}
 DEF_ROUTE=${DEF_ROUTE}
 DNS_FOUND=${DNS_FOUND}
 BACKLIGHT_ENTRIES=${BACKLIGHT_ENTRIES}
+BACKLIGHT_BRIGHTNESS=${BACKLIGHT_BRIGHTNESS}
+BACKLIGHT_MAX=${BACKLIGHT_MAX}
 CMDLINE=${CMDLINE}
 CONSOLES=${CONSOLES}
 EGL_INFO=${EGL_INFO}
@@ -284,12 +293,16 @@ if not missing_apps:
 else:
     results.append({"id": "app_set", "status": "FAIL", "value": f"Missing {len(missing_apps)}/5 packages: {missing_apps}"})
 
-# 14. /sys/class/backlight (Expected empty for simpledrm)
+# 14. /sys/class/backlight (3-state validation)
 backlight = fields.get("BACKLIGHT_ENTRIES", "").strip()
+bl_brightness = fields.get("BACKLIGHT_BRIGHTNESS", "").strip()
+bl_max = fields.get("BACKLIGHT_MAX", "").strip()
 if not backlight:
     results.append({"id": "backlight_status", "status": "INFO", "value": "empty (expected for simpledrm, confirms raven-display-console.md)"})
+elif bl_brightness and bl_max:
+    results.append({"id": "backlight_status", "status": "PASS", "value": f"node(s) '{backlight}' readable: brightness={bl_brightness}/{bl_max}"})
 else:
-    results.append({"id": "backlight_status", "status": "INFO", "value": f"entries present: {backlight}"})
+    results.append({"id": "backlight_status", "status": "FAIL", "value": f"node(s) '{backlight}' present but brightness/max_brightness unreadable"})
 
 # 15. lsmod drivers status
 lsmod_status = fields.get("LSMOD_STATUS", "").strip()
