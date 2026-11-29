@@ -1,7 +1,36 @@
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_common.c /tmp/opencode/gs101/bcmdhd73/dhd_common.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_cdc.c /tmp/opencode/gs101/bcmdhd73/dhd_cdc.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_cdc.c	2026-11-28 10:50:22.619000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_cdc.c	2026-11-29 19:07:39.655630909 +0100
+@@ -352,6 +352,13 @@
+ 	}
+ 
+ 	if (cmd == WLC_SET_PM) {
++		s32 requested_pm = buf ? *(s32 *)buf : 0;
++		if (requested_pm != PM_OFF) {
++			DHD_ERROR(("%s: Overriding WLC_SET_PM %d -> PM_OFF for GS101\n",
++				__FUNCTION__, requested_pm));
++			if (buf)
++				*(s32 *)buf = PM_OFF;
++		}
+ #ifdef DHD_PM_CONTROL_FROM_FILE
+ 		if (g_pm_control == TRUE) {
+ 			DHD_ERROR(("%s: SET PM ignored!(Requested:%d)\n",
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_common.c /tmp/opencode/gs101/bcmdhd73/dhd_common.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_common.c	2026-11-28 10:50:22.624000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_common.c	2026-11-29 18:04:18.747115320 +0100
-@@ -714,8 +714,11 @@
++++ /tmp/opencode/gs101/bcmdhd73/dhd_common.c	2026-11-29 19:08:27.020808543 +0100
+@@ -707,15 +707,21 @@
+ 	}
+ 
+ 	if (dhdp->iovar_timeout_occured) {
+-		DHD_ERROR_RLMT(("%s: Resumed on timeout for previous IOVAR, cannot proceed\n",
+-			__FUNCTION__));
++		static uint32 iovar_err_print_count = 0;
++		if (iovar_err_print_count < 3) {
++			DHD_ERROR(("%s: Resumed on timeout for previous IOVAR (count %u/3), cannot proceed\n",
++				__FUNCTION__, ++iovar_err_print_count));
++		}
+ 		ret = TRUE;
+ 	}
  
  #ifdef PCIE_FULL_DONGLE
  	if (dhdp->d3ack_timeout_occured) {
@@ -15,7 +44,23 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		ret = TRUE;
  	}
  	if (dhdp->livelock_occured) {
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd.h /tmp/opencode/gs101/bcmdhd73/dhd.h
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_custom_google.c /tmp/opencode/gs101/bcmdhd73/dhd_custom_google.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_custom_google.c	2026-11-28 10:50:22.642000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_custom_google.c	2026-11-29 20:40:31.788796530 +0100
+@@ -932,11 +932,7 @@
+ 
+ void dhd_plat_l1ss_ctrl(bool ctrl)
+ {
+-	int ret;
+-#if defined(CONFIG_SOC_GOOGLE)
+-	ret = exynos_pcie_rc_l1ss_ctrl(ctrl, PCIE_L1SS_CTRL_WIFI, 1);
+-	DHD_CONS_ONLY(("%s: Control L1ss RC side %d ret:%d\n", __FUNCTION__, ctrl, ret));
+-#endif /* CONFIG_SOC_GOOGLE */
++	DHD_INFO(("%s: L1ss control suppressed on GS101 (requested: %d)\n", __FUNCTION__, ctrl));
+ 	return;
+ }
+ 
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd.h /tmp/opencode/gs101/bcmdhd73/dhd.h
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd.h	2026-11-28 10:50:22.610000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/dhd.h	2026-11-29 18:04:26.379142474 +0100
 @@ -2561,6 +2561,7 @@
@@ -35,9 +80,9 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #ifndef CUSTOM_DHD_RUNTIME_MS
  #define CUSTOM_DHD_RUNTIME_MS DEFAULT_DHD_RUNTIME_MS
  #endif /* CUSTOM_DHD_RUNTIME_MS */
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_linux.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_linux.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c	2026-11-28 10:50:22.677000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 18:04:35.886176299 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 20:40:40.576832029 +0100
 @@ -321,7 +321,9 @@
  #endif /* ENABLE_WAKEUP_PKT_DUMP */
  #endif /* defined(CONFIG_PM_SLEEP) */
@@ -86,7 +131,27 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	}
  	DHD_PRINT(("%s: netdev_update_features\n", __FUNCTION__));
  	netdev_update_features(net);
-@@ -4672,8 +4681,6 @@
+@@ -3958,6 +3967,9 @@
+ 
+ 	DHD_INFO(("%s:\n", __FUNCTION__));
+ 
++	if (!dhd || dhd->pub.dongle_trap_occured || dhd_query_bus_erros(&dhd->pub))
++		return;
++
+ 	tasklet_schedule(&dhd->tasklet);
+ }
+ 
+@@ -3968,6 +3980,9 @@
+ 	int dpc_cpu = atomic_read(&dhd->dpc_cpu);
+ 	DHD_INFO(("%s:\n", __FUNCTION__));
+ 
++	if (!dhdp || dhdp->dongle_trap_occured || dhd_query_bus_erros(dhdp))
++		return;
++
+ 	/* scheduler will take care of scheduling to appropriate cpu if dpc_cpu is not online */
+ 	schedule_delayed_work_on(dpc_cpu, &dhd->dhd_dpc_dispatcher_work, delay);
+ 
+@@ -4672,8 +4687,6 @@
  	while (1) {
  		if (down_interruptible (&tsk->sema) == 0) {
  			unsigned long flags;
@@ -95,7 +160,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #ifdef BCMPCIE
  			DHD_OS_WD_WAKE_LOCK(&dhd->pub);
  #endif /* BCMPCIE */
-@@ -4707,14 +4714,13 @@
+@@ -4707,14 +4720,13 @@
  #ifdef DHD_L2_FILTER
  				dhd_l2_filter_watchdog(&dhd->pub);
  #endif /* DHD_L2_FILTER */
@@ -116,7 +181,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  				}
  				DHD_GENERAL_UNLOCK(&dhd->pub, flags);
  			}
-@@ -4761,9 +4767,13 @@
+@@ -4761,9 +4773,13 @@
  #ifdef DHD_L2_FILTER
  	dhd_l2_filter_watchdog(&dhd->pub);
  #endif /* DHD_L2_FILTER */
@@ -133,7 +198,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	DHD_GENERAL_UNLOCK(&dhd->pub, flags);
  #ifdef BCMPCIE
  	DHD_OS_WD_WAKE_UNLOCK(&dhd->pub);
-@@ -4787,8 +4797,6 @@
+@@ -4787,8 +4803,6 @@
  		ret = down_interruptible (&tsk->sema);
  		if (ret == 0) {
  			unsigned long flags;
@@ -142,7 +207,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  			SMP_RD_BARRIER_DEPENDS();
  			if (tsk->terminated) {
-@@ -4806,24 +4814,13 @@
+@@ -4806,24 +4820,13 @@
  					}
  				}
  				DHD_GENERAL_LOCK(&dhd->pub, flags);
@@ -173,7 +238,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  				}
  
  				DHD_GENERAL_UNLOCK(&dhd->pub, flags);
-@@ -5070,13 +5067,17 @@
+@@ -5070,13 +5073,17 @@
  	 * the tasklet is initialized in dhd_attach()
  	 */
  	/* Call bus dpc unless it indicated down (then clean stop) */
@@ -194,7 +259,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		} else {
  			dhd_plat_report_bh_sched(dhd->pub.plat_info, 0);
  		}
-@@ -8019,14 +8020,24 @@
+@@ -8019,14 +8026,24 @@
  {
  	int err = 0;
  #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
@@ -226,7 +291,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	}
  #else
  	if (need_rtnl_lock) {
-@@ -9059,6 +9070,7 @@
+@@ -9059,6 +9076,7 @@
  	}
  	memset(dhd, 0, sizeof(dhd_info_t));
  	dhd_state |= DHD_ATTACH_STATE_DHD_ALLOC;
@@ -234,7 +299,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  	dhd->unit = dhd_found + instance_base; /* do not increment dhd_found, yet */
  
-@@ -10145,7 +10157,7 @@
+@@ -10145,7 +10163,7 @@
  
  #if defined(BCMPCIE_OOB_HOST_WAKE)
  	dhd_bus_oob_intr_set(dhdp, TRUE);
@@ -243,7 +308,36 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	/* Enable oob at firmware */
  	dhd_enable_oob_intr(dhd->pub.bus, TRUE);
  #endif /* BCMPCIE_OOB_HOST_WAKE */
-@@ -15304,8 +15316,8 @@
+@@ -10222,8 +10240,8 @@
+ 	 * after firmware download completion due to link down issue
+ 	 * JIRA SWWLAN-142236: Amendment - Changed L1ss enable point
+ 	 */
+-	DHD_RPM(("%s: Enable L1ss EP side\n", __FUNCTION__));
+-	dhd_plat_l1ss_ctrl(1);
++	DHD_RPM(("%s: L1ss EP side disabled on GS101\n", __FUNCTION__));
++	dhd_plat_l1ss_ctrl(0);
+ #endif /* BCMPCIE */
+ 
+ #if defined(DHD_DEBUG) && defined(BCMSDIO)
+@@ -15280,6 +15298,9 @@
+ 	dhd_pub_t *pub = bus;
+ 	dhd_info_t *dhd = (dhd_info_t *)pub->info;
+ 
++	if (!dhd || dhd_watchdog_ms == 0)
++		return;
++
+ 	if (extend)
+ 		dhd_os_wd_timer(bus, WATCHDOG_EXTEND_INTERVAL);
+ 	else
+@@ -15297,15 +15318,13 @@
+ 
+ 	DHD_TRACE(("%s: Enter\n", __FUNCTION__));
+ 
+-	if (!dhd) {
+-		DHD_ERROR(("%s: dhd NULL\n", __FUNCTION__));
++	if (!dhd || dhd_watchdog_ms == 0)
+ 		return;
+-	}
  
  	DHD_GENERAL_LOCK(pub, flags);
  
@@ -254,7 +348,59 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		DHD_GENERAL_UNLOCK(pub, flags);
  #ifdef BCMSDIO
  		if (!wdtick) {
-@@ -15385,9 +15397,9 @@
+@@ -15326,13 +15345,11 @@
+ 		return;
+ 	}
+ 
+-	 if (wdtick) {
+-#ifdef BCMSDIO
+-		DHD_OS_WD_WAKE_LOCK(pub);
+-		dhd_watchdog_ms = (uint)wdtick;
+-#endif /* BCMSDIO */
+-		/* Re arm the timer, at last watchdog period */
+-		mod_timer(&dhd->timer, jiffies + msecs_to_jiffies(dhd_watchdog_ms));
++	if (wdtick && dhd_watchdog_ms > 0) {
++		unsigned long interval = msecs_to_jiffies(wdtick);
++		if (interval == 0)
++			interval = HZ;
++		mod_timer(&dhd->timer, jiffies + interval);
+ 		dhd->wd_timer_valid = TRUE;
+ 	}
+ 	DHD_GENERAL_UNLOCK(pub, flags);
+@@ -15349,8 +15366,7 @@
+ 
+ 	DHD_TRACE(("%s : Enter \n", __FUNCTION__));
+ 
+-	if (!dhdp) {
+-		DHD_ERROR(("%s: dhd is NULL\n", __FUNCTION__));
++	if (!dhdp || dhd_runtimepm_ms == 0 || dhd_fast_runtimepm_ms == 0) {
+ 		return;
+ 	}
+ 
+@@ -15360,10 +15376,13 @@
+ 	DHD_GENERAL_LOCK(dhdp, flags);
+ 	if (dhd->rpm_timer_valid && dhd_get_rpm_state(dhdp) &&
+ 		!DHD_BUS_CHECK_DOWN_OR_DOWN_IN_PROGRESS(dhdp)) {
++		unsigned long interval = msecs_to_jiffies(dhd_fast_runtimepm_ms);
++		if (interval == 0)
++			interval = HZ;
+ 		dhdp->rpm_fast_trigger = TRUE;
+ 		DHD_ERROR(("%s: trigger rpm timer : %d msec\n",
+ 			__FUNCTION__, dhd_fast_runtimepm_ms));
+-		mod_timer(&dhd->rpm_timer, jiffies + msecs_to_jiffies(dhd_fast_runtimepm_ms));
++		mod_timer(&dhd->rpm_timer, jiffies + interval);
+ 	}
+ 	DHD_GENERAL_UNLOCK(dhdp, flags);
+ 
+@@ -15378,26 +15397,28 @@
+ 
+ 	DHD_TRACE(("%s: Enter\n", __FUNCTION__));
+ 
+-	if (!dhd) {
+-		DHD_ERROR(("%s: dhd is NULL\n", __FUNCTION__));
++	if (!dhd || dhd_runtimepm_ms == 0) {
+ 		return;
+ 	}
  
  	DHD_GENERAL_LOCK(pub, flags);
  
@@ -267,7 +413,22 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			DHD_GENERAL_UNLOCK(pub, flags);
  			return;
  		}
-@@ -15431,6 +15443,68 @@
+ 	}
+ 
+ 	/* If tick is non-zero, the request is to start the timer */
+-	if (tick) {
++	if (tick && dhd_runtimepm_ms > 0) {
+ 		/* Start the timer only if its not already running */
+ 		if (dhd->rpm_timer_valid == FALSE) {
+-			mod_timer(&dhd->rpm_timer, jiffies + msecs_to_jiffies(dhd_runtimepm_ms));
++			unsigned long interval = msecs_to_jiffies(dhd_runtimepm_ms);
++			if (interval == 0)
++				interval = HZ;
++			mod_timer(&dhd->rpm_timer, jiffies + interval);
+ 			dhd->rpm_timer_valid = TRUE;
+ 			DHD_ERROR(("DHD Runtime PM Timer ON\n"));
+ 		}
+@@ -15431,6 +15452,68 @@
  }
  #endif /* DHD_PCIE_RUNTIMEPM */
  
@@ -336,7 +497,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  int
  dhd_os_get_img_fwreq(const struct firmware **fw, char *file_path)
  {
-@@ -21892,9 +21966,14 @@
+@@ -21892,9 +21975,14 @@
  	bcm_binit(&strbuf, tmp_buf, KIRQ_PRINT_BUF_LEN);
  	raw_spin_lock_irqsave(&desc->lock, flags);
  	bcm_bprintf(&strbuf, "dhd irq %u:", irq_num);
@@ -351,7 +512,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	if (desc->irq_data.chip) {
  		if (desc->irq_data.chip->name)
  			bcm_bprintf(&strbuf, " %8s", desc->irq_data.chip->name);
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_lb.c /tmp/opencode/gs101/bcmdhd73/dhd_linux_lb.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_lb.c /tmp/opencode/gs101/bcmdhd73/dhd_linux_lb.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_lb.c	2026-11-28 10:50:22.712000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/dhd_linux_lb.c	2026-11-28 11:44:57.790388777 +0100
 @@ -1135,7 +1135,9 @@
@@ -364,7 +525,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #endif /* WAKEUP_KSOFTIRQD_POST_NAPI_SCHEDULE */
  	}
  
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_platdev.c /tmp/opencode/gs101/bcmdhd73/dhd_linux_platdev.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_platdev.c /tmp/opencode/gs101/bcmdhd73/dhd_linux_platdev.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_platdev.c	2026-11-28 10:50:22.716000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/dhd_linux_platdev.c	2026-11-29 14:40:46.822553587 +0100
 @@ -380,7 +380,11 @@
@@ -448,7 +609,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
 +{
 +	return;
 +}
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_rx.c /tmp/opencode/gs101/bcmdhd73/dhd_linux_rx.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_rx.c /tmp/opencode/gs101/bcmdhd73/dhd_linux_rx.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_rx.c	2026-11-28 10:50:22.718000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/dhd_linux_rx.c	2026-11-29 12:12:11.156891898 +0100
 @@ -359,7 +359,10 @@
@@ -487,9 +648,9 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
 -		__FUNCTION__));
  }
  #endif /* RX_PKT_POOL */
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_msgbuf.c /tmp/opencode/gs101/bcmdhd73/dhd_msgbuf.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_msgbuf.c /tmp/opencode/gs101/bcmdhd73/dhd_msgbuf.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_msgbuf.c	2026-11-28 10:50:22.733000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_msgbuf.c	2026-11-28 11:42:14.736857484 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_msgbuf.c	2026-11-29 19:07:28.195587931 +0100
 @@ -4110,9 +4110,13 @@
  	agg_h2d_db_info_t *agg_db_info = &prot->agg_h2d_db_info;
  
@@ -504,10 +665,62 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	agg_db_info->init = TRUE;
  	agg_db_info->timer_db_cnt = 0;
  	agg_db_info->direct_db_cnt = 0;
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c
+@@ -9402,6 +9406,13 @@
+ 	DHD_TRACE(("%s: Enter\n", __FUNCTION__));
+ 
+ 	if (ioc->cmd == WLC_SET_PM) {
++		s32 requested_pm = buf ? *(s32 *)buf : 0;
++		if (requested_pm != PM_OFF) {
++			DHD_ERROR(("%s: Overriding WLC_SET_PM %d -> PM_OFF for GS101\n",
++				__FUNCTION__, requested_pm));
++			if (buf)
++				*(s32 *)buf = PM_OFF;
++		}
+ #ifdef DHD_PM_CONTROL_FROM_FILE
+ 		if (g_pm_control == TRUE) {
+ 			DHD_ERROR(("%s: SET PM ignored!(Requested:%d)\n",
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.c	2026-11-28 10:50:22.762000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c	2026-11-29 18:03:51.849019619 +0100
-@@ -3152,6 +3152,8 @@
++++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c	2026-11-29 22:07:28.418405007 +0100
+@@ -1650,6 +1650,10 @@
+ 			sizeof(uint32), bus->saved_config.exp_dev_ctrl_stat);
+ 	OSL_PCI_WRITE_CONFIG(osh, PCIECFGGEN_DEV_STATUS_CTRL2,
+ 			sizeof(uint32), bus->saved_config.exp_dev_ctrl_stat2);
++	/* Ensure ASPM and L1SS remain disabled on GS101 during restore */
++	bus->saved_config.exp_link_ctrl_stat &= ~PCIE_ASPM_ENAB;
++	bus->saved_config.l1pm0 = 0;
++
+ 	OSL_PCI_WRITE_CONFIG(osh, PCIECFGREG_LINK_STATUS_CTRL,
+ 			sizeof(uint32), bus->saved_config.exp_link_ctrl_stat);
+ 	OSL_PCI_WRITE_CONFIG(osh, PCIECFGREG_LINK_STATUS_CTRL2,
+@@ -1711,6 +1715,10 @@
+ 	bus->saved_config.bar1_win = OSL_PCI_READ_CONFIG(osh, PCI_BAR1_WIN,
+ 			sizeof(uint32));
+ 
++	/* Ensure ASPM and L1SS are not saved as enabled on GS101 */
++	bus->saved_config.exp_link_ctrl_stat &= ~PCIE_ASPM_ENAB;
++	bus->saved_config.l1pm0 = 0;
++
+ 	return BCME_OK;
+ }
+ 
+@@ -2478,11 +2486,12 @@
+ 	dhdpcie_oob_init(bus);
+ #endif /* PCIE_OOB */
+ #ifdef PCIE_INB_DW
+-	bus->inb_enabled = TRUE;
++	/* Disable inband deep sleep on GS101 to avoid PCIe link sleep / SoC watchdog reset */
++	bus->inb_enabled = FALSE;
+ #endif /* PCIE_INB_DW */
+ #if defined(PCIE_OOB) || defined(PCIE_INB_DW)
+-	bus->ds_enabled = TRUE;
+-	bus->deep_sleep = TRUE;
++	bus->ds_enabled = FALSE;
++	bus->deep_sleep = FALSE;
+ #endif
+ 
+ 	/*
+@@ -3152,6 +3161,8 @@
  	if (!bus->dhd)
  		return;
  
@@ -516,7 +729,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	if (bus->dhd->busstate == DHD_BUS_DOWN) {
  		DHD_ERROR(("%s: already down by net_dev_reset\n", __FUNCTION__));
  		goto done;
-@@ -4593,8 +4595,10 @@
+@@ -4593,8 +4604,10 @@
  {
  	char *failed_if;
  
@@ -529,7 +742,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  	/* Get the failed interface name to be later used by
  	 * dhd_monitor to capture the required logs
-@@ -5110,6 +5114,7 @@
+@@ -5110,6 +5123,7 @@
  			if ((bcmerror = dhdpcie_bus_membytes(bus, FALSE,
  				bus->pcie_sh->trap_addr, (uint8*)tr, sizeof(trap_t))) < 0) {
  				bus->dhd->dongle_trap_occured = TRUE;
@@ -537,7 +750,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  				goto done1;
  			}
  			dhd_bus_dump_trap_info(bus, &strbuf);
-@@ -5174,6 +5179,7 @@
+@@ -5174,6 +5188,7 @@
  		*/
  		if (dongle_trap_occured) {
  			bus->dhd->dongle_trap_occured = TRUE;
@@ -545,7 +758,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			if (bus->dhd->check_trap_rot &&
  				bus->dhd->ext_trap_data_supported &&
  				bus->pcie_sh->flags2 & PCIE_SHARED2_ETD_ADDR_SUPPORT) {
-@@ -5218,6 +5224,7 @@
+@@ -5218,6 +5233,7 @@
  		DHD_ERROR(("%s: TRAP/ASSERT flag not set in shared flags:0x%x\n",
  			__FUNCTION__, bus->pcie_sh->flags));
  		bus->dhd->dongle_trap_occured = TRUE;
@@ -553,7 +766,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #ifdef DHD_FW_COREDUMP
  		if (bus->dhd->up == 0) {
  			DHD_ERROR(("%s: socram will be collected in dhd_net_bus_devreset failure\n",
-@@ -5248,6 +5255,7 @@
+@@ -5248,6 +5264,7 @@
  		 * log_dump logic can rely on only one flag dongle_trap_occured.
  		 */
  		bus->dhd->dongle_trap_occured = TRUE;
@@ -561,7 +774,39 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		dhdpcie_schedule_log_dump(bus);
  	}
  	if (MULTIBP_ENAB(bus->sih)) {
-@@ -9327,6 +9335,17 @@
+@@ -7420,13 +7437,9 @@
+ 	}
+ 
+ aspm_enab:
+-	/* Enable ASPM */
+-	DHD_ERROR(("Enable ASPM: set bit 1 of PCIECFGREG_LINK_STATUS_CTRL(0x%x)\n",
+-		PCIECFGREG_LINK_STATUS_CTRL));
++	/* Keep ASPM disabled on GS101 */
+ 	val = OSL_PCI_READ_CONFIG(bus->osh, PCIECFGREG_LINK_STATUS_CTRL, sizeof(val));
+-	DHD_ERROR(("read_config: reg=0x%x read val=0x%x\n", PCIECFGREG_LINK_STATUS_CTRL, val));
+-	val = val | (PCIE_ASPM_L1_ENAB);
+-	DHD_ERROR(("write_config: reg=0x%x write val=0x%x\n", PCIECFGREG_LINK_STATUS_CTRL, val));
++	val = val & (~PCIE_ASPM_ENAB);
+ 	OSL_PCI_WRITE_CONFIG(bus->osh, PCIECFGREG_LINK_STATUS_CTRL, sizeof(val), val);
+ 
+ 	if (ret) {
+@@ -7516,13 +7529,9 @@
+ 	}
+ 
+ aspm_enab:
+-	/* Enable ASPM */
+-	DHD_INFO(("Enable ASPM: set bit 1 of PCIECFGREG_LINK_STATUS_CTRL(0x%x)\n",
+-		PCIECFGREG_LINK_STATUS_CTRL));
++	/* Keep ASPM disabled on GS101 */
+ 	val = OSL_PCI_READ_CONFIG(bus->osh, PCIECFGREG_LINK_STATUS_CTRL, sizeof(val));
+-	DHD_INFO(("read_config: reg=0x%x read val=0x%x\n", PCIECFGREG_LINK_STATUS_CTRL, val));
+-	val = val | (PCIE_ASPM_L1_ENAB);
+-	DHD_INFO(("write_config: reg=0x%x write val=0x%x\n", PCIECFGREG_LINK_STATUS_CTRL, val));
++	val = val & (~PCIE_ASPM_ENAB);
+ 	OSL_PCI_WRITE_CONFIG(bus->osh, PCIECFGREG_LINK_STATUS_CTRL, sizeof(val), val);
+ 
+ 	DHD_ERROR(("******** BP reset Succedeed ********\n"));
+@@ -9327,6 +9336,17 @@
  		DHD_ERROR(("bus not inited\n"));
  		return BCME_ERROR;
  	}
@@ -579,7 +824,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	if (bus->dhd->prot == NULL) {
  		DHD_ERROR(("prot is not inited\n"));
  		return BCME_ERROR;
-@@ -9773,9 +9792,13 @@
+@@ -9773,9 +9793,13 @@
  				dhd_prot_debug_info_print(bus->dhd);
  #ifdef DHD_FW_COREDUMP
  				if (cur_memdump_mode) {
@@ -596,7 +841,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  				}
  #endif /* DHD_FW_COREDUMP */
  
-@@ -12174,6 +12197,11 @@
+@@ -12174,6 +12198,11 @@
  static void
  dhdpcie_fw_trap(dhd_bus_t *bus)
  {
@@ -608,7 +853,62 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	if (bus->dhd->db7_trap.fw_db7w_trap) {
  		uint32 addr = dhd_bus_db1_addr_3_get(bus);
  
-@@ -12701,9 +12729,9 @@
+@@ -12441,52 +12470,8 @@
+ void
+ dhd_bus_dw_deassert(dhd_pub_t *dhd)
+ {
+-	dhd_bus_t *bus = dhd->bus;
+-	unsigned long flags;
+-
+-	if (dhd_query_bus_erros(bus->dhd)) {
+-		return;
+-	}
+-
+-	/* If haven't communicated with device for a while, deassert the Device_Wake GPIO */
+-	if (dhd_doorbell_timeout != 0 && bus->dhd->busstate == DHD_BUS_DATA &&
+-		dhd_timeout_expired(&bus->doorbell_timer) &&
+-		!dhd_query_bus_erros(bus->dhd)) {
+-		DHD_GENERAL_LOCK(dhd, flags);
+-		if (DHD_BUS_BUSY_CHECK_IDLE(dhd) &&
+-			!DHD_CHECK_CFG_IN_PROGRESS(dhd)) {
+-			DHD_BUS_BUSY_SET_IN_DS_DEASSERT(dhd);
+-			DHD_GENERAL_UNLOCK(dhd, flags);
+-			dhd_bus_set_device_wake(bus, FALSE);
+-			DHD_GENERAL_LOCK(dhd, flags);
+-			DHD_BUS_BUSY_CLEAR_IN_DS_DEASSERT(dhd);
+-			dhd_os_busbusy_wake(bus->dhd);
+-			DHD_GENERAL_UNLOCK(dhd, flags);
+-		} else {
+-			DHD_GENERAL_UNLOCK(dhd, flags);
+-		}
+-	}
+-
+-#ifdef PCIE_INB_DW
+-	if (INBAND_DW_ENAB(bus)) {
+-		if (bus->ds_exit_timeout) {
+-			bus->ds_exit_timeout --;
+-			if (bus->ds_exit_timeout == 1) {
+-				DHD_ERROR(("DS-EXIT TIMEOUT\n"));
+-				bus->ds_exit_timeout = 0;
+-				bus->inband_ds_exit_to_cnt++;
+-			}
+-		}
+-		if (bus->host_sleep_exit_timeout) {
+-			bus->host_sleep_exit_timeout --;
+-			if (bus->host_sleep_exit_timeout == 1) {
+-				DHD_ERROR(("HOST_SLEEP-EXIT TIMEOUT\n"));
+-				bus->host_sleep_exit_timeout = 0;
+-				bus->inband_host_sleep_exit_to_cnt++;
+-			}
+-		}
+-	}
+-#endif /* PCIE_INB_DW */
++	/* On GS101, keep Device Wake permanently asserted; never deassert */
++	return;
+ }
+ #endif /* defined(PCIE_OOB) || defined(PCIE_INB_DW) */
+ 
+@@ -12701,9 +12686,9 @@
  
  	bus->dpc_entry_time = OSL_LOCALTIME_NS();
  
@@ -620,7 +920,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			return 0;
  		}
  	}
-@@ -12778,6 +12806,10 @@
+@@ -12778,6 +12763,10 @@
  	dhd_os_busbusy_wake(bus->dhd);
  	DHD_GENERAL_UNLOCK(bus->dhd, flags);
  
@@ -631,9 +931,72 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	return resched;
  
  }
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c
+@@ -12973,7 +12962,7 @@
+ 			 * during suspend or suspend in progress, instead D3 inform will be sent.
+ 			 */
+ 			DHD_BUS_INB_DW_LOCK(bus->inb_lock, flags);
+-			if (!bus->skip_ds_ack) {
++			if (bus->ds_enabled && !bus->skip_ds_ack) {
+ 				if (dhdpcie_bus_get_pcie_inband_dw_state(bus)
+ 					== DW_DEVICE_DS_ACTIVE) {
+ 					dhdpcie_bus_set_pcie_inband_dw_state(bus,
+@@ -13030,8 +13019,10 @@
+ 		} else
+ #endif /* PCIE_INB_DW */
+ 		{
+-			dhdpcie_send_mb_data(bus, H2D_HOST_DS_ACK);
+-			DHD_INFO(("D2H_MB_DATA: sent DEEP SLEEP ACK\n"));
++			if (bus->ds_enabled) {
++				dhdpcie_send_mb_data(bus, H2D_HOST_DS_ACK);
++				DHD_INFO(("D2H_MB_DATA: sent DEEP SLEEP ACK\n"));
++			}
+ 		}
+ 	}
+ 	if (d2h_mb_data & D2H_DEV_DS_EXIT_NOTE)  {
+@@ -13179,7 +13170,7 @@
+ #endif
+ 		goto exit;
+ 	}
+-	if (d2h_mb_data & D2H_DEV_DS_ENTER_REQ)  {
++	if ((d2h_mb_data & D2H_DEV_DS_ENTER_REQ) && bus->ds_enabled) {
+ 		/* what should we do */
+ 		DHD_INFO(("D2H_MB_DATA: DEEP SLEEP REQ\n"));
+ 		dhdpcie_send_mb_data(bus, H2D_HOST_DS_ACK);
+@@ -13792,9 +13783,9 @@
+ 
+ #ifdef IDLE_TX_FLOW_MGMT
+ 	if (sh->flags & PCIE_SHARED_IDLE_FLOW_RING) {
+-		DHD_ERROR(("%s: FW Supports IdleFlow ring managment!\n",
++		DHD_ERROR(("%s: FW Supports IdleFlow ring managment (disabled on GS101)!\n",
+ 			__FUNCTION__));
+-		bus->enable_idle_flowring_mgmt = TRUE;
++		bus->enable_idle_flowring_mgmt = FALSE;
+ 	}
+ #endif /* IDLE_TX_FLOW_MGMT */
+ 
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.h /tmp/opencode/gs101/bcmdhd73/dhd_pcie.h
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.h	2026-11-28 10:50:22.786000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie.h	2026-11-29 21:49:39.040413112 +0100
+@@ -490,15 +490,13 @@
+ 	uint32  host_active_cnt;
+ 	bool	skip_ds_ack; /* Skip DS-ACK during suspend in progress */
+ #endif /* PCIE_INB_DW */
+-#if defined(PCIE_OOB) || defined(PCIE_INB_DW)
+ 	bool  ds_enabled;
+-#endif
++	bool  deep_sleep;
+ #ifdef DHD_PCIE_RUNTIMEPM
+ 	bool chk_pm;	/* To avoid counting of wake up from Runtime PM */
+ #endif /* DHD_PCIE_RUNTIMEPM */
+ #if defined(PCIE_INB_DW)
+ 	bool calc_ds_exit_latency;
+-	bool deep_sleep; /* Indicates deep_sleep set or unset by the DHD IOVAR deep_sleep */
+ 	uint64 ds_exit_latency;
+ 	uint64 ds_exit_ts1;
+ 	uint64 ds_exit_ts2;
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c	2026-11-28 10:50:22.788000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c	2026-11-29 18:04:10.528086077 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c	2026-11-29 21:20:12.100255432 +0100
 @@ -270,7 +270,9 @@
  #endif /* DHD_PCIE_RUNTIMEPM */
  
@@ -644,7 +1007,96 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	name:		"pcieh",
  	id_table:	dhdpcie_pci_devid,
  	probe:		dhdpcie_pci_probe,
-@@ -1491,6 +1493,10 @@
+@@ -537,22 +539,23 @@
+ bool
+ dhd_bus_aspm_enable_rc_ep(dhd_bus_t *bus, bool enable)
+ {
+-	bool ret;
++	bool ret = FALSE;
+ 
+-	if (!bus->rc_ep_aspm_cap) {
+-		DHD_ERROR(("%s: NOT ASPM  CAPABLE rc_ep_aspm_cap: %d\n",
+-			__FUNCTION__, bus->rc_ep_aspm_cap));
++	if (enable) {
++		DHD_INFO(("%s: ASPM enable disallowed on GS101\n", __FUNCTION__));
+ 		return FALSE;
+ 	}
+ 
+-	if (enable) {
+-		/* Enable only L1 ASPM first RC then EP */
+-		ret = dhd_bus_aspm_enable_dev(bus, bus->rc_dev, enable);
+-		ret = dhd_bus_aspm_enable_dev(bus, bus->dev, enable);
+-	} else {
+-		/* Disable complete ASPM first EP then RC */
+-		ret = dhd_bus_aspm_enable_dev(bus, bus->dev, enable);
+-		ret = dhd_bus_aspm_enable_dev(bus, bus->rc_dev, enable);
++	/* Disable complete ASPM first EP then RC */
++	if (bus->dev) {
++		pci_disable_link_state(bus->dev, PCIE_LINK_STATE_ALL);
++		pcie_capability_clear_word(bus->dev, PCI_EXP_LNKCTL, PCI_EXP_LNKCTL_ASPMC);
++		ret = dhd_bus_aspm_enable_dev(bus, bus->dev, FALSE);
++	}
++	if (bus->rc_dev) {
++		pci_disable_link_state(bus->rc_dev, PCIE_LINK_STATE_ALL);
++		pcie_capability_clear_word(bus->rc_dev, PCI_EXP_LNKCTL, PCI_EXP_LNKCTL_ASPMC);
++		ret = dhd_bus_aspm_enable_dev(bus, bus->rc_dev, FALSE);
+ 	}
+ 
+ 	return ret;
+@@ -653,31 +656,17 @@
+ void
+ dhd_bus_l1ss_enable_rc_ep(dhd_bus_t *bus, bool enable)
+ {
+-	bool ret;
+-
+-	if ((!bus->rc_ep_aspm_cap) || (!bus->rc_ep_l1ss_cap)) {
+-		DHD_ERROR(("%s: NOT L1SS CAPABLE rc_ep_aspm_cap: %d rc_ep_l1ss_cap: %d\n",
+-			__FUNCTION__, bus->rc_ep_aspm_cap, bus->rc_ep_l1ss_cap));
+-		return;
+-	}
+-
+-	/* Disable ASPM of RC and EP */
+-	ret = dhd_bus_aspm_enable_rc_ep(bus, FALSE);
+-
+ 	if (enable) {
+-		/* Enable RC then EP */
+-		dhd_bus_l1ss_enable_dev(bus, bus->rc_dev, enable);
+-		dhd_bus_l1ss_enable_dev(bus, bus->dev, enable);
+-	} else {
+-		/* Disable EP then RC */
+-		dhd_bus_l1ss_enable_dev(bus, bus->dev, enable);
+-		dhd_bus_l1ss_enable_dev(bus, bus->rc_dev, enable);
++		DHD_INFO(("%s: L1SS enable disallowed on GS101\n", __FUNCTION__));
++		return;
+ 	}
+ 
+-	/* Enable ASPM of RC and EP only if this API disabled */
+-	if (ret == TRUE) {
+-		dhd_bus_aspm_enable_rc_ep(bus, TRUE);
+-	}
++	/* Disable EP then RC */
++	if (bus->dev)
++		dhd_bus_l1ss_enable_dev(bus, bus->dev, FALSE);
++	if (bus->rc_dev)
++		dhd_bus_l1ss_enable_dev(bus, bus->rc_dev, FALSE);
++	dhd_bus_aspm_enable_rc_ep(bus, FALSE);
+ }
+ 
+ void
+@@ -1292,10 +1281,9 @@
+ 	dhdpcie_suspend_dump_cfgregs(pch->bus, "AFTER_EP_RESUME");
+ 
+ 	/*
+-	 * Re-enable L1ss in Resume path. Implementation defalts to NOP
+-	 * If need override in the paltform file
++	 * Keep L1ss disabled in Resume path on GS101
+ 	 */
+-	dhd_plat_l1ss_ctrl(1);
++	dhd_plat_l1ss_ctrl(0);
+ 
+ out:
+ 	return err;
+@@ -1491,6 +1479,10 @@
  
  int dhdpcie_pci_suspend_resume(dhd_bus_t *bus, bool state)
  {
@@ -655,7 +1107,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	int rc;
  
  	struct pci_dev *dev = bus->dev;
-@@ -1539,6 +1545,7 @@
+@@ -1539,6 +1531,7 @@
  		}
  	}
  	return rc;
@@ -663,7 +1115,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  }
  
  static int dhdpcie_device_scan(struct device *dev, void *data)
-@@ -1567,21 +1574,14 @@
+@@ -1567,21 +1560,14 @@
  {
  	int error = 0;
  
@@ -691,7 +1143,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  }
  
  void
-@@ -1590,7 +1590,8 @@
+@@ -1590,7 +1576,8 @@
  	unsigned long flags;
  	dhd_pub_t *dhdp = NULL;
  	if (!g_dhd_bus) {
@@ -701,7 +1153,21 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		return;
  	}
  	dhdp = g_dhd_bus->dhd;
-@@ -1844,9 +1845,13 @@
+@@ -1639,6 +1626,13 @@
+ int __devinit
+ dhdpcie_pci_probe(struct pci_dev *pdev, const struct pci_device_id *ent)
+ {
++	/* Completely disable ASPM and L1SS on GS101 to prevent SoC ACPM hangs */
++	pci_disable_link_state(pdev, PCIE_LINK_STATE_ALL);
++	pcie_capability_clear_word(pdev, PCI_EXP_LNKCTL, PCI_EXP_LNKCTL_ASPMC);
++	if (pdev->bus && pdev->bus->self) {
++		pci_disable_link_state(pdev->bus->self, PCIE_LINK_STATE_ALL);
++		pcie_capability_clear_word(pdev->bus->self, PCI_EXP_LNKCTL, PCI_EXP_LNKCTL_ASPMC);
++	}
+ 
+ 	if (dhdpcie_chipmatch (pdev->vendor, pdev->device)) {
+ 		DHD_ERROR(("%s: chipmatch failed!!\n", __FUNCTION__));
+@@ -1844,9 +1838,13 @@
  			}
  		}
  
@@ -717,7 +1183,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			if (bus->d2h_intr_method == PCIE_MSI) {
  				dhdpcie_disable_msi(pdev);
  			}
-@@ -1931,16 +1936,18 @@
+@@ -1931,16 +1929,18 @@
  #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
  #endif /* EXYNOS_MODULE_PATCH */
  
@@ -746,7 +1212,25 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  	do {
  		if (pci_enable_device(pdev)) {
-@@ -2388,7 +2395,10 @@
+@@ -2248,6 +2248,17 @@
+ 		DHD_ERROR(("%s: rc_ep_aspm_cap: %d rc_ep_l1ss_cap: %d\n",
+ 			__FUNCTION__, bus->rc_ep_aspm_cap, bus->rc_ep_l1ss_cap));
+ 
++		/* Unconditionally disable ASPM & L1SS on GS101 for both EP and RC */
++		if (bus->dev) {
++			pci_disable_link_state(bus->dev, PCIE_LINK_STATE_ALL);
++			pcie_capability_clear_word(bus->dev, PCI_EXP_LNKCTL, PCI_EXP_LNKCTL_ASPMC);
++		}
++		if (bus->rc_dev) {
++			pci_disable_link_state(bus->rc_dev, PCIE_LINK_STATE_ALL);
++			pcie_capability_clear_word(bus->rc_dev, PCI_EXP_LNKCTL, PCI_EXP_LNKCTL_ASPMC);
++		}
++		dhd_bus_l1ss_enable_rc_ep(bus, FALSE);
++
+ #ifdef FORCE_TPOWERON
+ 		if (dhdpcie_chip_req_forced_tpoweron(bus)) {
+ 			dhd_bus_set_tpoweron(bus, tpoweron_scale);
+@@ -2388,7 +2399,10 @@
  #endif /* SET_PCIE_IRQ_CPU_CORE || DHD_CONTROL_PCIE_CPUCORE_WIFI_TURNON ||
  		* CLEAN_IRQ_AFFINITY_HINT
  		*/
@@ -758,7 +1242,26 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			bus->irq_registered = FALSE;
  			if (bus->d2h_intr_method == PCIE_MSI) {
  				dhdpcie_disable_msi(pdev);
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/asm/unaligned.h /tmp/opencode/gs101/bcmdhd73/include/asm/unaligned.h
+@@ -3271,6 +3285,10 @@
+ 
+ bool dhd_runtimepm_state(dhd_pub_t *dhd)
+ {
++#if defined(CONFIG_ARCH_EXYNOS) || defined(DHD_SET_PCIE_DMA_MASK_FOR_GS101)
++	/* On GS101, runtime PM / bus suspend is disabled; keep link active in D0 */
++	return FALSE;
++#else
+ 	dhd_bus_t *bus;
+ 	unsigned long flags;
+ #ifdef WL_CFG80211
+@@ -3432,6 +3450,7 @@
+ 
+ 	DHD_GENERAL_UNLOCK(dhd, flags);
+ 	return FALSE;
++#endif /* CONFIG_ARCH_EXYNOS || DHD_SET_PCIE_DMA_MASK_FOR_GS101 */
+ } /* dhd_runtimepm_state */
+ 
+ /*
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/asm/unaligned.h /tmp/opencode/gs101/bcmdhd73/include/asm/unaligned.h
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/asm/unaligned.h	1970-01-01 01:00:00.000000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/include/asm/unaligned.h	2026-11-28 11:35:58.847612998 +0100
 @@ -0,0 +1,4 @@
@@ -766,7 +1269,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
 +#define _ASM_UNALIGNED_H
 +#include <linux/unaligned.h>
 +#endif
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/linuxver.h /tmp/opencode/gs101/bcmdhd73/include/linuxver.h
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/linuxver.h /tmp/opencode/gs101/bcmdhd73/include/linuxver.h
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/linuxver.h	2026-11-28 10:50:22.941000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/include/linuxver.h	2026-11-28 11:38:00.784489841 +0100
 @@ -190,7 +190,7 @@
@@ -829,7 +1332,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
 +#endif
 +
  #endif /* _linuxver_h_ */
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/stdarg.h /tmp/opencode/gs101/bcmdhd73/include/stdarg.h
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/stdarg.h /tmp/opencode/gs101/bcmdhd73/include/stdarg.h
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/stdarg.h	1970-01-01 01:00:00.000000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/include/stdarg.h	2026-11-28 11:38:00.774016670 +0100
 @@ -0,0 +1,4 @@
@@ -837,9 +1340,9 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
 +#define _STDARG_H
 +#include <linux/stdarg.h>
 +#endif
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/Kbuild /tmp/opencode/gs101/bcmdhd73/Kbuild
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/Kbuild /tmp/opencode/gs101/bcmdhd73/Kbuild
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/Kbuild	2026-11-28 10:50:22.575000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/Kbuild	2026-11-29 15:41:51.570210228 +0100
++++ /tmp/opencode/gs101/bcmdhd73/Kbuild	2026-11-29 19:57:45.224475374 +0100
 @@ -22,16 +22,17 @@
  
  # Path to the module source, KERNEL_SRC is defined for out-of-tree Kbuild
@@ -865,7 +1368,53 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  # For pixel build, unset SOC related configs which are defined in DHD
  ifneq ($(CONFIG_SOC_GOOGLE),)
-@@ -409,7 +410,7 @@
+@@ -118,6 +119,7 @@
+ # Common feature
+ #################
+ DHDCFLAGS += -DWL_VIRTUAL_APSTA
++DHDCFLAGS += -DWL_REASSOC
+ DHDCFLAGS += -DDHD_EXPORT_CNTL_FILE
+ 
+ DHDCFLAGS += -DEWP_ECNTRS_LOGGING
+@@ -139,10 +141,10 @@
+ # Enable SBN feature
+ DHDCFLAGS += -DDHD_SBN
+ 
+-# Enable inband device wake feature
+-DHDCFLAGS += -DPCIE_INB_DW
+-# Enable DS ack extended wait
+-DHDCFLAGS += -DPCIE_INB_DSACK_EXT_WAIT
++# Disable inband device wake feature on GS101 to avoid PCIe link sleep / timeout
++# DHDCFLAGS += -DPCIE_INB_DW
++# DHDCFLAGS += -DPCIE_INB_DSACK_EXT_WAIT
++DHDCFLAGS += -DDHD_DISABLE_ASPM
+ 
+ # Prioritize ARP
+ DHDCFLAGS += -DPRIORITIZE_ARP
+@@ -263,7 +265,6 @@
+ 	DHDCFLAGS += -DDHD_TX_POST_BOUND=128
+ 	DHDCFLAGS += -DDHD_RX_CPL_POST_BOUND=156
+ 	DHDCFLAGS += -DDHD_CTRL_CPL_POST_BOUND=16
+-	DHDCFLAGS += -DDHD_LB_TXBOUND=32
+ endif
+ 
+ # Memory consumed by DHD
+@@ -286,14 +287,6 @@
+ endif
+ 
+ ifneq ($(CONFIG_BCMDHD_PCIE),)
+-# Enable Load Balancing support by default.
+-# DHD_LB_RXP - Perform RX Packet processing in parallel, default enabled
+-# DHD_LB_TXP - Perform TX Packet processing in parallel, default disabled, enabled using DHD_LB_TXP_DEFAULT_ENAB
+-# DHD_LB_STATS - To display the Load Blancing statistics
+-	DHDCFLAGS += -DDHD_LB -DDHD_LB_RXP -DDHD_LB_TXP -DDHD_LB_STATS
+-	DHDCFLAGS += -DDHD_LB_PRIMARY_CPUS=0xF0 -DDHD_LB_SECONDARY_CPUS=0x0E
+-# GRO (Generic Receive Offload) feature
+-	DHDCFLAGS += -DENABLE_DHD_GRO
+ # Support Monitor Mode
+ 	DHDCFLAGS += -DWL_MONITOR
+ # WLBR Regon coordinator
+@@ -409,7 +402,7 @@
  DHDCFLAGS += -DWL_CUSTOM_MAPPING_OF_DSCP
  # Enable below define for production
  ifneq ($(CONFIG_SOC_GOOGLE),)
@@ -874,7 +1423,20 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  endif
  ifneq ($(CONFIG_BCMDHD_PCIE),)
  	DHDCFLAGS += -DDHD_WAKE_STATUS
-@@ -565,8 +566,8 @@
+@@ -476,10 +469,10 @@
+ 
+ # Suspend/Resume
+ DHDCFLAGS += -DENABLE_MAX_DTIM_IN_SUSPEND
+-DHDCFLAGS += -DSUPPORT_DEEP_SLEEP
++# DHDCFLAGS += -DSUPPORT_DEEP_SLEEP
+ # Misc Features
+ DHDCFLAGS += -DDHD_BLOB_EXISTENCE_CHECK
+-DHDCFLAGS += -DSUPPORT_PM2_ONLY
++# DHDCFLAGS += -DSUPPORT_PM2_ONLY
+ DHDCFLAGS += -DSUPPORT_AMPDU_MPDU_CMD
+ DHDCFLAGS += -DWL_RELMCAST
+ DHDCFLAGS += -DWL_SUPP_EVENT
+@@ -565,8 +558,8 @@
  ifeq ($(CONFIG_SOC_GS201),)
  	DHDCFLAGS += -DDHD_ALLOC_COHERENT_MEM_FROM_ATOMIC_POOL
  endif
@@ -885,7 +1447,16 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  #AXI error logging
  DHDCFLAGS += -DDNGL_AXI_ERROR_LOGGING
-@@ -799,6 +800,7 @@
+@@ -619,7 +612,7 @@
+ DHDCFLAGS += -DIPV6_NDO_SUPPORT
+ 
+ #Debugaility
+-DHDCFLAGS += -DDBG_PKT_MON -DDBG_PKT_MON_INIT_DEFAULT
++#DHDCFLAGS += -DDBG_PKT_MON -DDBG_PKT_MON_INIT_DEFAULT
+ DHDCFLAGS += -DDNGL_EVENT_SUPPORT -DPARSE_DONGLE_HOST_EVENT
+ DHDCFLAGS += -DWL_CFGVENDOR_SEND_ALERT_EVENT
+ 
+@@ -799,6 +792,7 @@
  
  ifneq ($(CONFIG_BCMDHD_PCIE),)
    DHDCFLAGS += -DPCIE_FULL_DONGLE -DBCMPCIE -DCUSTOM_DPC_PRIO_SETTING=-1
@@ -893,7 +1464,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  # tput enhancement
    DHDCFLAGS += -DCUSTOM_AMPDU_BA_WSIZE=64
    DHDCFLAGS += -DPROP_TXSTATUS_VSDB
-@@ -864,6 +866,7 @@
+@@ -864,6 +858,7 @@
  
  ifneq ($(CONFIG_BCMDHD_PCIE),)
    DHDCFLAGS += -DPCIE_FULL_DONGLE -DBCMPCIE -DCUSTOM_DPC_PRIO_SETTING=-1
@@ -901,7 +1472,18 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  # tput enhancement
    DHDCFLAGS += -DCUSTOM_AMPDU_BA_WSIZE=64
    DHDCFLAGS += -DPROP_TXSTATUS_VSDB
-@@ -940,7 +943,7 @@
+@@ -929,18 +924,15 @@
+ 	DHDCFLAGS += -DCONFIG_ARCH_EXYNOS
+ 	DHDCFLAGS += -DDHD_MODULE_INIT_FORCE_SUCCESS
+ 	DHDCFLAGS += -DSUPPORT_MULTIPLE_NVRAM -DSUPPORT_MULTIPLE_CLMBLOB
+-	DHDCFLAGS += -DDHD_LB_TXP_DEFAULT_ENAB
+ 	DHDCFLAGS += -DDHD_SSSR_COREDUMP
+ 	DHDCFLAGS += -DDHD_REDUCE_PM_LOG
+-	# LB RXP Flow control to avoid OOM
+-	DHDCFLAGS += -DLB_RXP_STOP_THR=500 -DLB_RXP_STRT_THR=499
+ 	# Dongle init fail
+ 	DHDCFLAGS += -DPOWERUP_MAX_RETRY=1
+ 	# Explicitly disable Softap 6G
  	DHDCFLAGS += -DWL_DISABLE_SOFTAP_6G
  ifneq ($(filter y, $(CONFIG_BCM4389)),)
  	# Add chip specific suffix to the output on customer release
@@ -910,7 +1492,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	DHDCFLAGS += -DBCMPCI_DEV_ID=0x4441
  	DHDCFLAGS += -DBCMPCI_NOOTP_DEV_ID=0x4389
  	DHDCFLAGS += -DBCM4389_CHIP_DEF -DSUPPORT_MULTIPLE_REVISION -DSUPPORT_MULTIPLE_REVISION_MAP
-@@ -995,7 +998,7 @@
+@@ -995,7 +987,7 @@
  DHDCFLAGS += -DDHD_DEBUG
  DHDCFLAGS += -DDHD_COMPILED=\"$(BCMDHD_ROOT)\"
  DHDCFLAGS += -I$(BCMDHD_ROOT)/include/ -I$(BCMDHD_ROOT)/
@@ -919,7 +1501,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  ifeq ($(KERNEL_SRC),)
  KBUILD_CFLAGS += -I$(LINUXDIR)/include -I$(CURDIR)
  endif
-@@ -1033,7 +1036,7 @@
+@@ -1033,7 +1025,7 @@
  endif
  
  ifneq ($(filter y, $(CONFIG_SOC_GOOGLE) $(CONFIG_SOC_EXYNOS9820)),)
@@ -928,7 +1510,60 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  else ifneq ($(CONFIG_ARCH_HISI),)
  	DHDOFILES += dhd_custom_hikey.o
  endif
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wb_regon_coordinator.c /tmp/opencode/gs101/bcmdhd73/wb_regon_coordinator.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/linux_osl.c /tmp/opencode/gs101/bcmdhd73/linux_osl.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/linux_osl.c	2026-11-28 10:50:23.042000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/linux_osl.c	2026-11-29 19:33:47.305693621 +0100
+@@ -2079,6 +2079,8 @@
+ void
+ osl_timer_add(osl_t *osh, osl_timer_t *t, uint32 ms, bool periodic)
+ {
++	unsigned long delta;
++
+ 	if (t == NULL) {
+ 		OSL_PRINT(("%s: Timer handle is NULL\n", __FUNCTION__));
+ 		return;
+@@ -2090,10 +2092,13 @@
+ 		OSL_PRINT(("Periodic timers are not supported by Linux timer apis\n"));
+ 	}
+ #if defined(BCMSLTGT)
+-	timer_expires(t->timer) = jiffies + ms*HZ/1000*htclkratio;
++	delta = ms*HZ/1000*htclkratio;
+ #else
+-	timer_expires(t->timer) = jiffies + ms*HZ/1000;
++	delta = ms*HZ/1000;
+ #endif /* defined(BCMSLTGT) */
++	if (delta == 0 && ms > 0)
++		delta = 1;
++	timer_expires(t->timer) = jiffies + delta;
+ 
+ 	add_timer(t->timer);
+ 
+@@ -2103,6 +2108,8 @@
+ void
+ osl_timer_update(osl_t *osh, osl_timer_t *t, uint32 ms, bool periodic)
+ {
++	unsigned long delta;
++
+ 	if (t == NULL) {
+ 		OSL_PRINT(("%s: Timer handle is NULL\n", __FUNCTION__));
+ 		return;
+@@ -2112,10 +2119,13 @@
+ 	}
+ 	t->set = TRUE;
+ #if defined(BCMSLTGT)
+-	timer_expires(t->timer) = jiffies + ms*HZ/1000*htclkratio;
++	delta = ms*HZ/1000*htclkratio;
+ #else
+-	timer_expires(t->timer) = jiffies + ms*HZ/1000;
++	delta = ms*HZ/1000;
+ #endif /* defined(BCMSLTGT) */
++	if (delta == 0 && ms > 0)
++		delta = 1;
++	timer_expires(t->timer) = jiffies + delta;
+ 
+ 	mod_timer(t->timer, timer_expires(t->timer));
+ 
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wb_regon_coordinator.c /tmp/opencode/gs101/bcmdhd73/wb_regon_coordinator.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wb_regon_coordinator.c	2026-11-28 10:50:23.065000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/wb_regon_coordinator.c	2026-11-29 17:34:59.673229927 +0100
 @@ -99,9 +99,9 @@
@@ -1023,7 +1658,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	pr_info("%s\n", __func__);
  
  	wbrc_data->wlan_reset_ack = FALSE;
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_android.c /tmp/opencode/gs101/bcmdhd73/wl_android.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_android.c /tmp/opencode/gs101/bcmdhd73/wl_android.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_android.c	2026-11-28 10:50:23.069000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/wl_android.c	2026-11-28 11:39:19.211276358 +0100
 @@ -4914,6 +4914,7 @@
@@ -1034,9 +1669,9 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #define MAC_ADDR_STR_LEN 18
  	if (total_len < MAC_ADDR_STR_LEN) {
  		DHD_ERROR(("wl_android_get_p2p_dev_addr: buflen %d is less than p2p dev addr\n",
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfg80211.c /tmp/opencode/gs101/bcmdhd73/wl_cfg80211.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfg80211.c /tmp/opencode/gs101/bcmdhd73/wl_cfg80211.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfg80211.c	2026-11-28 10:50:23.095000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/wl_cfg80211.c	2026-11-29 15:42:37.607414543 +0100
++++ /tmp/opencode/gs101/bcmdhd73/wl_cfg80211.c	2026-11-29 22:17:52.366846931 +0100
 @@ -507,7 +507,11 @@
  /*
   * cfg80211_ops api/callback list
@@ -1126,7 +1761,15 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #endif /* WL_CFG80211_MONITOR */
  #ifdef GTK_OFFLOAD_SUPPORT
  #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 1, 0))
-@@ -1318,8 +1345,10 @@
+@@ -783,6 +810,7 @@
+ static s32 wl_update_bss_info(struct bcm_cfg80211 *cfg, struct net_device *ndev,
+ 	bool update_ssid, u8 *mac);
+ static void wl_cfg80211_work_handler(struct work_struct *work);
++static void wl_cfg80211_wlan_work_handler(struct work_struct *work);
+ static s32 wl_add_keyext(struct wiphy *wiphy, struct net_device *dev,
+ 	u8 key_idx, const u8 *mac_addr,
+ 	struct key_params *params);
+@@ -1318,8 +1346,10 @@
  #ifdef WL_GCMP
  	WLAN_CIPHER_SUITE_GCMP,
  	WLAN_CIPHER_SUITE_GCMP_256,
@@ -1137,7 +1780,44 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #endif /* WL_GCMP */
  };
  
-@@ -3340,7 +3369,11 @@
+@@ -1559,6 +1589,7 @@
+ 
+ #if defined(BCMDONGLEHOST)
+ 	dhd = (dhd_pub_t *)(cfg->pub);
++	(void)dhd;
+ #endif /* BCMDONGLEHOST && OEM_ANDROID */
+ 
+ 	mutex_lock(&cfg->pm_sync);
+@@ -1582,23 +1613,11 @@
+ 		wq_duration = (WL_PM_ENABLE_TIMEOUT*2);
+ 	}
+ 
+-	/* It should schedule work item only if driver is up */
+-	if (wq_duration) {
+-#if defined(BCMDONGLEHOST)
+-		if (dhd->up)
+-#endif
+-		{
+-			if (schedule_delayed_work(&cfg->pm_enable_work,
+-				msecs_to_jiffies((const unsigned int)wq_duration))) {
+-
+-#if defined(BCMDONGLEHOST)
+-				DHD_PM_WAKE_LOCK_TIMEOUT(cfg->pub, wq_duration);
+-#endif /* BCMDONGLEHOST && OEM_ANDROID */
+-			} else {
+-				WL_ERR(("Can't schedule pm work handler\n"));
+-			}
+-		}
+-	}
++	/* On GS101 Exynos RC, power save (PM_FAST) causes PCIe link drop/timeout.
++	 * Keep the interface in PM_OFF for stable networking and do not schedule
++	 * automatic PM_FAST re-enablement.
++	 */
++	(void)wq_duration;
+ 	mutex_unlock(&cfg->pm_sync);
+ }
+ 
+@@ -3340,7 +3359,11 @@
  	return err;
  }
  
@@ -1149,7 +1829,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  {
  	struct bcm_cfg80211 *cfg = (struct bcm_cfg80211 *)wiphy_priv(wiphy);
  	struct net_device *ndev = bcmcfg_to_prmry_ndev(cfg);
-@@ -7316,7 +7349,11 @@
+@@ -7316,7 +7339,11 @@
  	return err;
  }
  
@@ -1162,7 +1842,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  static s32
  wl_cfg80211_set_tx_power(struct wiphy *wiphy, struct wireless_dev *wdev,
  	enum nl80211_tx_power_setting type, s32 mbm)
-@@ -7330,7 +7367,7 @@
+@@ -7330,7 +7357,7 @@
  	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
  	struct net_device *ndev = bcmcfg_to_prmry_ndev(cfg);
  	s32 err = 0;
@@ -1171,7 +1851,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	s32 dbm = MBM_TO_DBM(mbm);
  #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 3, 0)) || \
  	defined(WL_COMPAT_WIRELESS) || defined(WL_SUPPORT_BACKPORTED_KPATCHES)
-@@ -7366,7 +7403,10 @@
+@@ -7366,7 +7393,10 @@
  	return err;
  }
  
@@ -1183,7 +1863,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  static s32 wl_cfg80211_get_tx_power(struct wiphy *wiphy,
  	struct wireless_dev *wdev, s32 *dbm)
  #else
-@@ -7615,18 +7655,27 @@
+@@ -7615,18 +7645,27 @@
  }
  #endif /* PKT_FILTER_SUPPORT && APSTA_BLOCK_ARP_DURING_DHCP */
  
@@ -1213,7 +1893,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	struct wl_wsec_key key = {0};
  	s32 val = 0;
  	s32 wsec = 0;
-@@ -7848,16 +7897,24 @@
+@@ -7848,16 +7887,24 @@
  	return err;
  }
  
@@ -1240,7 +1920,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	struct wl_wsec_key key = {0};
  	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
  	s32 err = 0;
-@@ -7919,18 +7976,27 @@
+@@ -7919,18 +7966,27 @@
  }
  
  /* NOTE : this function cannot work as is and is never called */
@@ -1270,7 +1950,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	struct key_params params;
  	struct wl_wsec_key key;
  	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
-@@ -8000,7 +8066,11 @@
+@@ -8000,7 +8056,11 @@
  	return err;
  }
  
@@ -1283,7 +1963,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  static s32
  wl_cfg80211_config_default_mgmt_key(struct wiphy *wiphy,
  	struct net_device *dev, int link_id, u8 key_idx)
-@@ -8441,16 +8511,24 @@
+@@ -8441,16 +8501,24 @@
  }
  
  #undef IF_COUNTERS_PARAM_CONTAINER_LEN_MAX
@@ -1310,7 +1990,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
  	s32 rssi = 0;
  #if defined(SUPPORT_RSSI_SUM_REPORT) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, \
-@@ -8809,10 +8887,19 @@
+@@ -8809,10 +8877,19 @@
  	return err;
  }
  
@@ -1330,7 +2010,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
  	struct maclist *assoc_maclist = (struct maclist *)&(cfg->assoclist);
  	int err;
-@@ -8832,7 +8919,11 @@
+@@ -8832,7 +8909,11 @@
  
  	if (idx < le32_to_cpu(cfg->assoclist.count)) {
  		(void)memcpy_s(mac, ETH_ALEN, cfg->assoclist.mac[idx], ETH_ALEN);
@@ -1342,7 +2022,33 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	}
  
  	return -ENOENT;
-@@ -10498,7 +10589,11 @@
+@@ -8872,7 +8953,8 @@
+ #endif /* BCMDONGLEHOST && OEM_ANDROID */
+ 	mutex_unlock(&cfg->pm_sync);
+ 
+-	pm = enabled ? PM_FAST : PM_OFF;
++	/* Always keep PM_OFF on GS101 to avoid PCIe link sleep / timeout */
++	pm = PM_OFF;
+ 	if (_net_info->pm_block) {
+ 		WL_ERR(("%s:Do not enable the power save for pm_block %d\n",
+ 			dev->name, _net_info->pm_block));
+@@ -9209,12 +9291,11 @@
+ 	}
+ #endif /* ENABLE_IPMCAST_FILTER */
+ 
+-#ifndef SUPPORT_PM2_ONLY
+ 	{
+-		u32 power_mode = suspend ? PM_MAX : PM_FAST;
+-		wldev_ioctl_no_wl(dev, WLC_SET_PM, &power_mode, sizeof(u32), TRUE);
++		/* Force PM_OFF on GS101 to eliminate all dongle power-saving sleep */
++		s32 power_mode = PM_OFF;
++		wldev_ioctl_set(dev, WLC_SET_PM, &power_mode, sizeof(power_mode));
+ 	}
+-#endif /* SUPPORT_PM2_ONLY */
+ 
+ #ifdef DHD_BCN_TIMEOUT_IN_SUSPEND
+ 	{
+@@ -10498,7 +10579,11 @@
  #endif /* WL_CLIENT_SAE */
  
  #define MAX_NUM_OF_ASSOCIATED_DEV       64
@@ -1355,7 +2061,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  static s32
  wl_cfg80211_mgmt_tx(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
  	struct cfg80211_mgmt_tx_params *params, u64 *cookie)
-@@ -10533,9 +10628,14 @@
+@@ -10533,9 +10618,14 @@
  	struct net_device *dev = NULL;
  	s32 err = BCME_OK;
  	s32 bssidx = 0;
@@ -1370,7 +2076,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  	WL_DBG(("Enter \n"));
  
-@@ -10581,11 +10681,16 @@
+@@ -10581,11 +10671,16 @@
  			return -EFAULT;
  		}
  	}
@@ -1387,7 +2093,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	mgmt = (const struct ieee80211_mgmt *)buf;
  	if (ieee80211_is_mgmt(mgmt->frame_control)) {
  		if (ieee80211_is_probe_resp(mgmt->frame_control)) {
-@@ -10596,7 +10701,7 @@
+@@ -10596,7 +10691,7 @@
  			}
  			wl_cfg80211_set_mgmt_vndr_ies(cfg, cfgdev, bssidx,
  				VNDR_IE_PRBRSP_FLAG, (const u8 *)(buf + ie_offset), ie_len);
@@ -1396,7 +2102,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #if defined(P2P_IE_MISSING_FIX)
  			if (!cfg->p2p_prb_noti) {
  				cfg->p2p_prb_noti = true;
-@@ -10645,7 +10750,7 @@
+@@ -10645,7 +10740,7 @@
  			if (num_associated > 0 && ETHER_ISBCAST(mgmt->da))
  				wl_delay(400);
  
@@ -1405,7 +2111,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			goto exit;
  
  		} else if (ieee80211_is_action(mgmt->frame_control)) {
-@@ -10665,8 +10770,13 @@
+@@ -10665,8 +10760,13 @@
  		}
  #ifdef WL_CLIENT_SAE
  		else if (ieee80211_is_auth(mgmt->frame_control)) {
@@ -1419,7 +2125,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			goto exit;
  		}
  #endif /* WL_CLIENT_SAE */
-@@ -10686,7 +10796,7 @@
+@@ -10686,7 +10786,7 @@
  	action_frame = &af_params->action_frame;
  
  	/* Add the packet Id */
@@ -1428,7 +2134,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	WL_DBG(("action frame %d\n", action_frame->packetId));
  	/* Add BSSID */
  	memcpy(&action_frame->da, &mgmt->da[0], ETHER_ADDR_LEN);
-@@ -10717,11 +10827,14 @@
+@@ -10717,11 +10817,14 @@
  
  	ack = wl_cfg80211_send_action_frame(wiphy, dev, cfgdev, af_params,
  		action_frame, action_frame->len, bssidx, mgmt->sa);
@@ -1445,7 +2151,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	return err;
  }
  
-@@ -10937,7 +11050,12 @@
+@@ -10937,7 +11040,12 @@
  
  #if defined(WL_SUPPORT_BACKPORTED_KPATCHES) || (LINUX_VERSION_CODE >= KERNEL_VERSION(3, \
  	2, 0))
@@ -1459,7 +2165,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  static s32
  wl_cfg80211_del_station(
  		struct wiphy *wiphy, struct net_device *ndev,
-@@ -10956,6 +11074,10 @@
+@@ -10956,6 +11064,10 @@
  	u8* mac_addr)
  #endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) */
  {
@@ -1470,7 +2176,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	struct net_device *dev;
  	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
  	scb_val_t scb_val;
-@@ -11085,7 +11207,14 @@
+@@ -11085,7 +11197,14 @@
  /* Currently adding support only for authorize/de-authorize flag
   * Need to be extended in future
   */
@@ -1486,7 +2192,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  static s32
  wl_cfg80211_change_station(
  	struct wiphy *wiphy,
-@@ -11101,6 +11230,10 @@
+@@ -11101,6 +11220,10 @@
  	struct station_parameters *params)
  #endif
  {
@@ -1497,7 +2203,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	int err = BCME_OK;
  	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
  #ifdef BCMSUP_4WAY_HANDSHAKE
-@@ -12075,21 +12208,25 @@
+@@ -12075,21 +12198,25 @@
  #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0) && WL_CROSS_AKM_BKPORT */
  
  	/* Now we can register wiphy with cfg80211 module */
@@ -1523,7 +2229,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	}
  	return err;
  }
-@@ -17167,12 +17304,14 @@
+@@ -17167,12 +17294,14 @@
  
  	if (!wl_cfg80211_netdev_notifier_registered) {
  		wl_cfg80211_netdev_notifier_registered = TRUE;
@@ -1538,7 +2244,100 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	}
  
  	cfg->btcoex_info = wl_cfg80211_btcoex_init(cfg->wdev->netdev);
-@@ -24725,15 +24864,23 @@
+@@ -17196,7 +17325,7 @@
+ #if defined(DHCP_SCAN_SUPPRESS)
+ 	/* wlan scan_supp timer and work thread info */
+ 	init_timer_compat(&cfg->scan_supp_timer, wl_cfg80211_scan_supp_timerfunc, cfg);
+-	INIT_WORK(&cfg->wlan_work, wl_cfg80211_work_handler);
++	INIT_WORK(&cfg->wlan_work, wl_cfg80211_wlan_work_handler);
+ #endif /* DHCP_SCAN_SUPPRESS */
+ 
+ #ifdef WL_SCHED_SCAN
+@@ -18787,7 +18916,7 @@
+ #if defined(DHCP_SCAN_SUPPRESS)
+ 	/* wlan scan_supp timer and work thread info */
+ 	init_timer_compat(&cfg->scan_supp_timer, wl_cfg80211_scan_supp_timerfunc, cfg);
+-	INIT_WORK(&cfg->wlan_work, wl_cfg80211_work_handler);
++	INIT_WORK(&cfg->wlan_work, wl_cfg80211_wlan_work_handler);
+ #endif /* DHCP_SCAN_SUPPRESS */
+ 
+ 	INIT_DELAYED_WORK(&cfg->pm_enable_work, wl_cfg80211_work_handler);
+@@ -20768,12 +20897,25 @@
+ 	return false;
+ }
+ 
++static void wl_cfg80211_wlan_work_handler(struct work_struct *work)
++{
++#if defined(DHCP_SCAN_SUPPRESS)
++	struct bcm_cfg80211 *cfg = container_of(work, struct bcm_cfg80211, wlan_work);
++
++	if (cfg && cfg->scan_suppressed) {
++		WL_ERR(("Clean up from timer after %d msec\n", WL_SCAN_SUPPRESS_TIMEOUT));
++		wl_cfg80211_scan_suppress(bcmcfg_to_prmry_ndev(cfg), 0);
++	}
++#endif /* DHCP_SCAN_SUPPRESS */
++}
++
+ static void wl_cfg80211_work_handler(struct work_struct * work)
+ {
+ 	struct bcm_cfg80211 *cfg = NULL;
+ 	struct net_info *iter, *next;
+ 	s32 err = BCME_OK;
+-	s32 pm = PM_FAST;
++	/* Always keep PM_OFF on GS101 to avoid PCIe link sleep / timeout */
++	s32 pm = PM_OFF;
+ 	BCM_SET_CONTAINER_OF(cfg, work, struct bcm_cfg80211, pm_enable_work.work);
+ 	WL_DBG(("Enter \n"));
+ 	GCC_DIAGNOSTIC_PUSH_SUPPRESS_CAST();
+@@ -20803,15 +20945,6 @@
+ #if defined(BCMDONGLEHOST)
+ 	DHD_PM_WAKE_UNLOCK(cfg->pub);
+ #endif /* BCMDONGLEHOST && OEM_ANDROID */
+-
+-#if defined(DHCP_SCAN_SUPPRESS)
+-	if (cfg->scan_suppressed) {
+-		/* There is pending scan_suppress. Clean it */
+-		WL_ERR(("Clean up from timer after %d msec\n", WL_SCAN_SUPPRESS_TIMEOUT));
+-		wl_cfg80211_scan_suppress(bcmcfg_to_prmry_ndev(cfg), 0);
+-	}
+-#endif /* DHCP_SCAN_SUPPRESS */
+-
+ }
+ 
+ u8
+@@ -22137,29 +22270,8 @@
+ void
+ wl_flush_fw_log_buffer(struct net_device *dev, uint32 logset_mask)
+ {
+-	struct bcm_cfg80211 *cfg = wl_get_cfg(dev);
+-	dhd_pub_t *dhd = (dhd_pub_t *)(cfg->pub);
+-	int i;
+-	int err = 0;
+-	u8 buf[WLC_IOCTL_SMLEN] = {0};
+-	wl_el_set_params_t set_param;
+-
+-	/* Set the size of data to retrieve */
+-	memset(&set_param, 0, sizeof(set_param));
+-	set_param.size = WLC_IOCTL_SMLEN;
+-
+-	for (i = 0; i < dhd->event_log_max_sets; i++)
+-	{
+-		if ((0x01u << i) & logset_mask) {
+-			set_param.set = i;
+-			err = wldev_iovar_setbuf(dev, "event_log_get", &set_param,
+-				sizeof(struct wl_el_set_params_s), buf, WLC_IOCTL_SMLEN,
+-				NULL);
+-			if (err) {
+-				WL_DBG(("Failed to get fw preserve logs, err=%d\n", err));
+-			}
+-		}
+-	}
++	/* No-op: prevent blocking event_log_get IOVAR loops under rtnl_lock */
++	return;
+ }
+ 
+ #ifdef USE_WFA_CERT_CONF
+@@ -24725,15 +24837,23 @@
  void
  wl_cfg80211_wdev_lock(struct wireless_dev *wdev)
  {
@@ -1562,7 +2361,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  }
  
  #ifdef WL_CLIENT_SAE
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.c /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.c /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.c	2026-11-28 10:50:23.244000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.c	2026-11-29 13:58:36.890304703 +0100
 @@ -5402,7 +5402,11 @@
@@ -1631,7 +2430,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		wl_flush_fw_log_buffer(ndev, FW_LOGSET_MASK_ALL);
  	}
  	return err;
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.h /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.h
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.h /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.h
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.h	2026-11-28 10:50:23.258000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.h	2026-11-29 13:54:55.305567893 +0100
 @@ -147,7 +147,10 @@
@@ -1646,7 +2445,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  extern s32 wl_cfgscan_remain_on_channel(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
  	struct ieee80211_channel *channel, unsigned int duration, u64 *cookie);
  #else
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.c /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.c
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.c /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.c	2026-11-28 10:50:23.280000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.c	2026-11-29 13:56:19.713848566 +0100
 @@ -4256,12 +4256,22 @@
@@ -1743,7 +2542,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 2)) || defined(WL_MLO_BKPORT)
  	cfg80211_ch_switch_notify(dev, &chandef, 0);
  #else
-diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.h /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.h
+diff -urN '--exclude=*.o' '--exclude=*.ko' '--exclude=.*' '--exclude=*.cmd' '--exclude=*.mod' '--exclude=*.mod.c' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.h /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.h
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.h	2026-11-28 10:50:23.289000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.h	2026-11-29 13:55:47.134740235 +0100
 @@ -160,6 +160,10 @@

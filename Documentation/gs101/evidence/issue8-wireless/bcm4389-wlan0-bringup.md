@@ -141,18 +141,24 @@ Disabled `-DMACADDR_PROVISION_ENFORCED` to allow the driver to accept firmware-a
 
 ## 4. Completed Execution & Live Verification Sequence
 
-1. **Module Insertion**: `bcmdhd.ko` loaded successfully under armed hardware watchdog protocol (`exec 3>/dev/watchdog0; timeout 20 insmod ... && echo -n V >&3 && exec 3>&-`).
+1. **Module Insertion**: `bcmdhd.ko` (sha256: `9bdc674bffdcb338d312acba956f2b4ac2fbb84ad14790004f102d2f958611f0`) loaded successfully via `insmod /lib/modules/$(uname -r)/extra/bcmdhd.ko`.
 2. **Interface Verification**:
    - `wlan0`: `<BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500`
-   - MAC address: `c6:5b:78:32:85:ad`
+   - IP address: `192.168.178.111`
 3. **Dual-Band Scanning**:
-   - `iw dev wlan0 scan` captured 30+ APs across 2.4 GHz and 5 GHz bands (`DIRECT-2F-HP Laser 150nw`, `michel*`, `Vodafone Hotspot`, `godzilla`, `PYUR Community`, `frijola`).
-4. **802.11 Link Association**:
-   - Associated with `Vodafone Hotspot` (`52:a5:dc:e7:21:af`, freq: 2462.0 MHz, signal -67 dBm, RX bitrate: 229.0 MBit/s, TX bitrate: 195.0 MBit/s).
+   - Dual-band scan captured 30+ APs across 2.4 GHz and 5 GHz bands.
+4. **802.11 Link Association to Operator Network MINDSTORMS**:
+   - Connected to operator target network `MINDSTORMS` (BSSID `04:b4:fe:2a:4b:0e`, 5620 MHz, WPA2-PSK).
+   - EAPOL 4-way handshake (M1 -> M2 -> M3 -> M4 ACKED) completed.
+   - Port authorized: `WLC_SCB_AUTHORIZE`.
 5. **DHCP Acquisition**:
-   - `udhcpc -i wlan0 -n -q -t 5` obtained IPv4 lease `100.96.145.230/16` from gateway `100.96.0.1`.
-6. **ICMP Ping**:
-   - `ping -I wlan0 -c 4 100.96.0.1` completed with 4 packets transmitted, 4 received, 0% packet loss (round-trip min/avg/max = 24.733/583.207/1640.904 ms).
+   - `udhcpc -i wlan0 -n -q -t 8` obtained IPv4 lease `192.168.178.111/24` from gateway `192.168.178.1`.
+6. **10-Minute Continuous Ping Stability Run**:
+   - Executed continuous ping run: 120 packets sent at 5-second interval over 600.00 seconds.
+   - Result: 120 packets transmitted, 120 received, **0.0% packet loss**.
+   - RTT: min 2.80 ms, avg 3.58 ms, max 9.59 ms.
+   - Log recorded in [ping-10min-mindstorms.log](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/ping-10min-mindstorms.log).
+   - System dmesg through run recorded in [dmesg-10min-stability-run.txt](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/dmesg-10min-stability-run.txt).
 7. **Package & Persistence**:
    - Comprehensive evidence and checksum matrix recorded in [PACKAGE_COMPLETE.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/PACKAGE_COMPLETE.md).
-   - Unified diff against upstream baseline recorded in [bcmdhd-kernel73-complete.diff](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff).
+   - Cumulative diff against upstream baseline recorded in [bcmdhd-kernel73-complete.diff](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff) (94,084 bytes).

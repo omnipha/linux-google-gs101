@@ -1,0 +1,1041 @@
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+[    0.000000] Linux version 7.3.0-rc6-gs101 (gregor@vmware007) (Ubuntu clang version 21.1.8 (6ubuntu1), Ubuntu LLD 21.1.8) #17 SMP PREEMPT Sat Nov 28 06:45:21 CET 2026
+[    0.000000] KASLR enabled
+[    0.000000] Machine model: Raven DVT
+[    0.000000] WARNING: 'bootconfig' found on the kernel command line but CONFIG_BOOT_CONFIG is not set.
+[    0.000000] efi: UEFI not found.
+[    0.000000] OF: reserved mem: 0x00000000fd3fe000..0x00000000fd3fefff (4 KiB) nomap non-reusable debug_kinfo_reserved@fd3fe000
+[    0.000000] OF: reserved mem: 0x00000000e0000000..0x00000000e24fffff (37888 KiB) nomap non-reusable sec_pt
+[    0.000000] OF: reserved mem: 0x00000000b7200000..0x00000000bfffffff (145408 KiB) nomap non-reusable sec_dram
+[    0.000000] OF: reserved mem: 0x0000000090200000..0x00000000905fffff (4096 KiB) nomap non-reusable gsa@90200000
+[    0.000000] OF: reserved mem: 0x0000000093000000..0x0000000093ffffff (16384 KiB) nomap non-reusable tpu-fw@93000000
+[    0.000000] OF: reserved mem: 0x0000000094000000..0x0000000096ffffff (49152 KiB) nomap non-reusable aoc@94000000
+[    0.000000] OF: reserved mem: 0x00000000f8800000..0x00000000f97fffff (16384 KiB) nomap non-reusable abl@f8800000
+[    0.000000] OF: reserved mem: 0x00000000fd3f0000..0x00000000fd3fdfff (56 KiB) nomap non-reusable dss-log-reserved@fd3f0000
+[    0.000000] OF: reserved mem: 0x00000000fd3fe000..0x00000000fd3fefff (4 KiB) nomap non-reusable debug-kinfo-reserved@fd3fe000
+[    0.000000] OF: reserved mem: 0x00000000fd3ff000..0x00000000fd7fefff (4096 KiB) map non-reusable ramoops@fd3ff000
+[    0.000000] OF: reserved mem: 0x00000000fd800000..0x00000000fd8fffff (1024 KiB) nomap non-reusable bldr-log-reserved@fd800000
+[    0.000000] OF: reserved mem: 0x00000000fd900000..0x00000000fd901fff (8 KiB) nomap non-reusable bldr-log-hist-reserved@fd900000
+[    0.000000] OF: reserved mem: 0x00000000fac00000..0x00000000fbd237ff (17550 KiB) nomap non-reusable splash@fac00000
+[    0.000000] OF: reserved mem: OVERLAP DETECTED!
+[    0.000000] debug-kinfo-reserved@fd3fe000 (0x00000000fd3fe000--0x00000000fd3ff000) overlaps with debug_kinfo_reserved@fd3fe000 (0x00000000fd3fe000--0x00000000fd3ff000)
+[    0.000000] NUMA: Faking a node at [mem 0x0000000080000000-0x0000000affffffff]
+[    0.000000] NODE_DATA(0) allocated [mem 0xafe777180-0xafe77997f]
+[    0.000000] cma: Reserved 16 MiB at 0x00000000ff000000
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.1 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+[    0.000000] psci: SMC Calling Convention v1.1
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000080000000-0x00000000ffffffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   [mem 0x0000000100000000-0x0000000affffffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x00000000901fffff]
+[    0.000000]   node   0: [mem 0x0000000090200000-0x00000000905fffff]
+[    0.000000]   node   0: [mem 0x0000000090600000-0x0000000092ffffff]
+[    0.000000]   node   0: [mem 0x0000000093000000-0x0000000096ffffff]
+[    0.000000]   node   0: [mem 0x0000000097000000-0x00000000b71fffff]
+[    0.000000]   node   0: [mem 0x00000000b7200000-0x00000000bfffffff]
+[    0.000000]   node   0: [mem 0x00000000c0000000-0x00000000dfffffff]
+[    0.000000]   node   0: [mem 0x00000000e0000000-0x00000000e24fffff]
+[    0.000000]   node   0: [mem 0x00000000e2500000-0x00000000f87fffff]
+[    0.000000]   node   0: [mem 0x00000000f8800000-0x00000000f97fffff]
+[    0.000000]   node   0: [mem 0x00000000f9800000-0x00000000fabfffff]
+[    0.000000]   node   0: [mem 0x00000000fac00000-0x00000000fbd22fff]
+[    0.000000]   node   0: [mem 0x00000000fbd24000-0x00000000fd3effff]
+[    0.000000]   node   0: [mem 0x00000000fd3f0000-0x00000000fd3fefff]
+[    0.000000]   node   0: [mem 0x00000000fd3ff000-0x00000000fd7fffff]
+[    0.000000]   node   0: [mem 0x00000000fd800000-0x00000000fd901fff]
+[    0.000000]   node   0: [mem 0x00000000fd902000-0x00000000ffffffff]
+[    0.000000]   node   0: [mem 0x0000000880000000-0x0000000affffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x0000000affffffff]
+[    0.000000] On node 0, zone DMA: 1 pages in unavailable ranges
+[    0.000000] percpu: Embedded 33 pages/cpu s96600 r8192 d30376 u135168
+[    0.000000] pcpu-alloc: s96600 r8192 d30376 u135168 alloc=33*4096
+[    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 [0] 4 [0] 5 [0] 6 [0] 7 
+[    0.000000] Detected VIPT I-cache on CPU0
+[    0.000000] CPU features: SYS_ID_AA64MMFR1_EL1[11:8]: forced to 0
+[    0.000000] CPU features: detected: GICv3 CPU interface
+[    0.000000] CPU features: kernel page table isolation forced ON by KASLR
+[    0.000000] CPU features: detected: Kernel page table isolation (KPTI)
+[    0.000000] CPU features: detected: Broken broadcast TLBI completion
+[    0.000000] CPU features: detected: ARM errata 1165522, 1319367, or 1530923
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: clocksource=arch_sys_counter root=/dev/ram0 firmware_class.path=/vendor/firmware reserve-fimc=0xffffff90f9fe0000 clk_ignore_unused loop.max_part=7 coherent_pool=4M no_console_suspend softlockup_panic=1 loglevel=8 regulator_ignore_unused fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults loglevel=8 clk_ignore_unused regulator_ignore_unused loop.max_part=7 printk.devkmsg=on fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults console=null exynos_drm.panel_name=samsung-s6e3hc3 tcpci_max77759.conf_sbu=0 ufs_pixel_fips140.fips_first_lba=30086 ufs_pixel_fips140.fips_last_lba=30597 ufs_pixel_fips140.fips_lu=0 ufs_pixel_fips140.use_hw_keys=true id_aa64mmfr1.vh=0 kvm-arm.mode=nvhe  bootconfig console=tty0
+[    0.000000] Unknown kernel command line parameters "reserve-fimc=0xffffff90f9fe0000 softlockup_panic=1 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults", will be passed to user space.
+[    0.000000] random: crng init done
+[    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+[    0.000000] Dentry cache hash table entries: 2097152 (order: 12, 16777216 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 1048576 (order: 11, 8388608 bytes, linear)
+[    0.000000] software IO TLB: area num 8.
+[    0.000000] software IO TLB: mapped [mem 0x00000000f4800000-0x00000000f8800000] (64MB)
+[    0.000000] Fallback order for Node 0: 0 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 3145727
+[    0.000000] Policy zone: Normal
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+[    0.000000] ftrace: allocating 51570 entries in 202 pages
+[    0.000000] ftrace: allocated 202 pages with 4 groups
+[    0.000000] rcu: Preemptible hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU event tracing is enabled.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=8.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Rude variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=8
+[    0.000000] RCU Tasks: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    0.000000] RCU Tasks Rude: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] GICv3: GIC: Using split EOI/Deactivate mode
+[    0.000000] GICv3: 960 SPIs implemented
+[    0.000000] GICv3: 0 Extended SPIs implemented
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] GICv3: GICv3 features: 16 PPIs
+[    0.000000] GICv3: GICD_CTLR.DS=0, SCR_EL3.FIQ=1
+[    0.000000] GICv3: CPU0: found redistributor 0 region 0:0x0000000010440000
+[    0.000000] GICv3: GIC: PPI partition interrupt-partition-0[0] { /cpus/cpu@0[0] /cpus/cpu@100[1] /cpus/cpu@200[2] /cpus/cpu@300[3] }
+[    0.000000] GICv3: GIC: PPI partition interrupt-partition-1[1] { /cpus/cpu@400[4] /cpus/cpu@500[5] }
+[    0.000000] GICv3: GIC: PPI partition interrupt-partition-2[2] { /cpus/cpu@600[6] /cpus/cpu@700[7] }
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.000000] /soc@0/clock-controller@1e080000: Unable to get CMU sysreg
+[    0.000000] clocksource: mct-frc: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 77769386669 ns
+[    0.000001] sched_clock: 32 bits at 25MHz, resolution 40ns, wraps every 87381332971ns
+[    0.000377] arch_timer: cp15 timer running at 24.57MHz (phys).
+[    0.000385] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x5ab00a189, max_idle_ns: 440795202599 ns
+[    0.000393] sched_clock: 56 bits at 25MHz, resolution 40ns, wraps every 4398046511099ns
+[    0.000922] Console: colour dummy device 80x25
+[    0.000934] printk: legacy console [tty0] enabled
+[    0.001912] Calibrating delay loop (skipped), value calculated using timer frequency.. 49.15 BogoMIPS (lpj=98304)
+[    0.001932] pid_max: default: 32768 minimum: 301
+[    0.002488] LSM support for eBPF active
+[    0.002724] Mount-cache hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.002763] Mountpoint-cache hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.003050] VFS: Finished mounting rootfs on nullfs
+[    0.004813] rcu: Hierarchical SRCU implementation.
+[    0.004826] rcu: 	Max phase no-delay instances is 1000.
+[    0.005000] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.005511] EFI services will not be available.
+[    0.005767] smp: Bringing up secondary CPUs ...
+[    0.006455] Detected VIPT I-cache on CPU1
+[    0.006505] GICv3: CPU1: found redistributor 100 region 0:0x0000000010460000
+[    0.006554] CPU1: Booted secondary processor 0x0000000100 [0x412fd050]
+[    0.007201] Detected VIPT I-cache on CPU2
+[    0.007240] GICv3: CPU2: found redistributor 200 region 0:0x0000000010480000
+[    0.007282] CPU2: Booted secondary processor 0x0000000200 [0x412fd050]
+[    0.007859] Detected VIPT I-cache on CPU3
+[    0.007891] GICv3: CPU3: found redistributor 300 region 0:0x00000000104a0000
+[    0.007928] CPU3: Booted secondary processor 0x0000000300 [0x412fd050]
+[    0.008763] CPU features: detected: Spectre-v4
+[    0.008767] CPU features: detected: Spectre-BHB
+[    0.008772] CPU features: detected: SSBS not fully self-synchronizing
+[    0.008774] Detected PIPT I-cache on CPU4
+[    0.008802] GICv3: CPU4: found redistributor 400 region 0:0x00000000104c0000
+[    0.008834] CPU4: Booted secondary processor 0x0000000400 [0x414fd0b0]
+[    0.009418] Detected PIPT I-cache on CPU5
+[    0.009451] GICv3: CPU5: found redistributor 500 region 0:0x00000000104e0000
+[    0.009483] CPU5: Booted secondary processor 0x0000000500 [0x414fd0b0]
+[    0.010350] Detected PIPT I-cache on CPU6
+[    0.010387] GICv3: CPU6: found redistributor 600 region 0:0x0000000010500000
+[    0.010419] CPU6: Booted secondary processor 0x0000000600 [0x411fd440]
+[    0.011038] Detected PIPT I-cache on CPU7
+[    0.011077] GICv3: CPU7: found redistributor 700 region 0:0x0000000010520000
+[    0.011110] CPU7: Booted secondary processor 0x0000000700 [0x411fd440]
+[    0.011184] smp: Brought up 1 node, 8 CPUs
+[    0.011354] SMP: Total of 8 processors activated.
+[    0.011364] CPU: All CPU(s) started at EL2
+[    0.011374] CPU features: detected: 32-bit EL0 Support
+[    0.011384] CPU features: detected: Data cache clean to the PoU not required for I/D coherence
+[    0.011399] CPU features: detected: Common not Private translations
+[    0.011410] CPU features: detected: CRC32 instructions
+[    0.011422] CPU features: detected: RCpc load-acquire (LDAPR)
+[    0.011433] CPU features: detected: LSE atomic instructions
+[    0.011443] CPU features: detected: Privileged Access Never
+[    0.011454] CPU features: detected: PMUv3
+[    0.011463] CPU features: detected: RAS Extension Support
+[    0.011473] CPU features: detected: XNX
+[    0.011485] CPU features: detected: Speculative Store Bypassing Safe (SSBS)
+[    0.011543] alternatives: applying system-wide alternatives
+[    0.016874] CPU features: detected: ICV_DIR_EL1 trapping
+[    0.016889] CPU features: detected: Hardware dirty bit management on CPU4-7
+[    0.017358] Memory: 11900360K/12582908K available (17600K kernel code, 2230K rwdata, 6504K rodata, 2176K init, 517K bss, 658620K reserved, 16384K cma-reserved)
+[    0.018241] devtmpfs: initialized
+[    0.030125] posixtimers hash table entries: 4096 (order: 4, 65536 bytes, linear)
+[    0.030188] futex hash table entries: 2048 (131072 bytes on 1 NUMA nodes, total 128 KiB, linear).
+[    0.030313] 2G module region forced by RANDOMIZE_MODULE_REGION_FULL
+[    0.030320] 0 pages in range for non-PLT usage
+[    0.030322] 516976 pages in range for PLT usage
+[    0.031161] DMI: not present or invalid.
+[    0.032185] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.032833] DMA: preallocated 4096 KiB GFP_KERNEL pool for atomic allocations
+[    0.033074] DMA: preallocated 4096 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.033098] audit: initializing netlink subsys (disabled)
+[    0.033169] audit: type=2000 audit(0.028:1): state=initialized audit_enabled=0 res=1
+[    0.033420] thermal_sys: Registered thermal governor 'step_wise'
+[    0.033423] thermal_sys: Registered thermal governor 'user_space'
+[    0.033430] thermal_sys: Registered thermal governor 'power_allocator'
+[    0.033461] cpuidle: using governor ladder
+[    0.033485] cpuidle: using governor menu
+[    0.033590] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.033701] ASID allocator initialised with 32768 entries
+[    0.033782] Serial: AMBA PL011 UART driver
+[    0.033980] printk: legacy console [ramoops-1] enabled
+[    0.034381] pstore: Registered ramoops as persistent store backend
+[    0.034389] ramoops: using 0x400000@0xfd3ff000, ecc: 0
+[    0.038042] /soc@0/interrupt-controller@10400000: Fixed dependency cycle(s) with /soc@0/interrupt-controller@10400000
+[    0.038176] /soc@0/usb@11110000/usb@0: Fixed dependency cycle(s) with /soc@0/usi@10d500c0/i2c@10d50000/usb-typec@25/connector
+[    0.038193] /soc@0/phy@11100000: Fixed dependency cycle(s) with /soc@0/usi@10d500c0/i2c@10d50000/usb-typec@25/connector
+[    0.038211] /soc@0/usb@11110000/usb@0: Fixed dependency cycle(s) with /soc@0/phy@11100000
+[    0.038225] /soc@0/usi@10d500c0/i2c@10d50000/usb-typec@25/connector: Fixed dependency cycle(s) with /soc@0/usb@11110000/usb@0
+[    0.038245] /soc@0/usi@10d500c0/i2c@10d50000/usb-typec@25/connector: Fixed dependency cycle(s) with /soc@0/phy@11100000
+[    0.038274] /soc@0/usi@10d500c0/i2c@10d50000/max77759tcpc@25/connector: Fixed dependency cycle(s) with /soc@0/usi@10d500c0/i2c@10d50000/max77759tcpc@25
+[    0.038294] /soc@0/usi@10d500c0/i2c@10d50000/max77759tcpc@25: Fixed dependency cycle(s) with /soc@0/usi@10d500c0/i2c@10d50000/max77759tcpc@25/connector
+[    0.054633] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.054646] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.054654] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.054661] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.054667] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.054673] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.054681] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.054687] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.055708] raid6: using neon recovery algorithm
+[    0.056152] iommu: Default domain type: Translated
+[    0.056160] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.061299] SCSI subsystem initialized
+[    0.061353] usbcore: registered new interface driver usbfs
+[    0.061371] usbcore: registered new interface driver hub
+[    0.061388] usbcore: registered new device driver usb
+[    0.061537] pps_core: LinuxPPS API ver. 1 registered
+[    0.061543] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.061555] PTP clock support registered
+[    0.061575] EDAC MC: Ver: 3.0.0
+[    0.061697] scmi_core: SCMI protocol bus registered
+[    0.061809] FPGA manager framework
+[    0.061842] Advanced Linux Sound Architecture Driver Initialized.
+[    0.062142] vgaarb: loaded
+[    0.062305] clocksource: Switched to clocksource arch_sys_counter
+[    0.062483] VFS: Disk quotas dquot_6.6.0
+[    0.062495] VFS: Dquot-cache hash table entries: 512 (4096 bytes)
+[    0.065200] NET: Registered PF_INET protocol family
+[    0.065364] IP idents hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    0.070135] tcp_listen_portaddr_hash hash table entries: 8192 (order: 5, 131072 bytes, linear)
+[    0.070171] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.070182] TCP established hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.070325] TCP bind hash table entries: 65536 (order: 9, 2097152 bytes, linear)
+[    0.070620] TCP: Hash tables configured (established 131072 bind 65536)
+[    0.070666] UDP hash table entries: 8192 (order: 7, 524288 bytes, linear)
+[    0.070974] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.070992] PCI: CLS 0 bytes, default 64
+[    0.071070] Unpacking initramfs...
+[    0.074849] Initialise system trusted keyrings
+[    0.074929] workingset: timestamp_bits=42 (anon: 37) max_order=22 bucket_order=0 (anon: 0)
+[    0.092170] Key type asymmetric registered
+[    0.092182] Asymmetric key parser 'x509' registered
+[    0.092215] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 242)
+[    0.092290] io scheduler mq-deadline registered
+[    0.092296] io scheduler kyber registered
+[    0.092413] xor: measuring software checksum speed
+[    0.092864]    neon            : 29431 MB/sec
+[    0.093605]    32regs          : 17848 MB/sec
+[    0.094342]    8regs           : 17931 MB/sec
+[    0.094351] xor: using function: neon (29431 MB/sec)
+[    0.104953] raid6: int64x1  gen()  2476 MB/s
+[    0.113295] raid6: int64x2  gen()  3145 MB/s
+[    0.120317] raid6: int64x4  gen()  3735 MB/s
+[    0.127233] raid6: int64x8  gen()  3793 MB/s
+[    0.131373] raid6: neonx1   gen()  6340 MB/s
+[    0.135025] raid6: neonx2   gen()  7187 MB/s
+[    0.137704] raid6: neonx4   gen()  9806 MB/s
+[    0.140002] raid6: neonx8   gen() 11433 MB/s
+[    0.140011] raid6: using algorithm neonx8 gen() 11433 MB/s
+[    0.140774] Freeing initrd memory: 23344K
+[    0.141534] raid6: .... xor() 8641 MB/s, rmw enabled
+[    0.150344] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.151369] exynos-clkout exynos-clkout: cannot match parent device
+[    0.151379] exynos-clkout exynos-clkout: probe with driver exynos-clkout failed with error -22
+[    0.155816] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    0.156872] Serial: AMBA driver
+[    0.157218] 10a00000.serial: ttySAC0 MMIO32:0x0000000010a00000 (irq = 95, base_baud = 0) is a S3C6400/10
+[    0.157511] 175b0000.serial: ttySAC1 MMIO32:0x00000000175b0000 (irq = 96, base_baud = 0) is a S3C6400/10
+[    0.157630] serial serial0: tty port ttySAC1 registered
+[    0.157873] exynos-trng 10141400.rng: Exynos True Random Number Generator.
+[    0.162772] loop: module loaded
+[    0.162963] zram: Added device: zram0
+[    0.163318] megasas: 07.734.00.00-rc1
+[    0.163929] spi spi0.0: feedback delay set to default (0)
+[    0.164442] VFIO - User Level meta-driver version: 0.3
+[    0.228020] i2c_dev: i2c /dev entries driver
+[    0.228389] i2c i2c-0: Failed to register i2c client 24c08 at 0x50 (-16)
+[    0.228399] i2c i2c-0: of_i2c: Failure registering /soc@0/usi@109700c0/i2c@10970000/m24c08@50
+[    0.228411] i2c i2c-0: Failed to create I2C device for /soc@0/usi@109700c0/i2c@10970000/m24c08@50
+[    0.242046] platform max77759-gpio.0.auto: DMA mask not set
+[    0.243006] max77759 1-0066: unexpected opcode response for 0x23: 81 08
+[    0.243155] platform max77759-nvmem.2.auto: DMA mask not set
+[    0.243376] i2c i2c-1: Failed to register i2c client max77759tcpc at 0x25 (-16)
+[    0.243387] i2c i2c-1: of_i2c: Failure registering /soc@0/usi@10d500c0/i2c@10d50000/max77759tcpc@25
+[    0.243401] i2c i2c-1: Failed to create I2C device for /soc@0/usi@10d500c0/i2c@10d50000/max77759tcpc@25
+[    0.243418] i2c i2c-1: Failed to register i2c client max77729pmic at 0x66 (-16)
+[    0.243427] i2c i2c-1: of_i2c: Failure registering /soc@0/usi@10d500c0/i2c@10d50000/max77729pmic@66
+[    0.243441] i2c i2c-1: Failed to create I2C device for /soc@0/usi@10d500c0/i2c@10d50000/max77729pmic@66
+[    0.243458] i2c i2c-1: Failed to register i2c client max77759 at 0x36 (-16)
+[    0.243466] i2c i2c-1: of_i2c: Failure registering /soc@0/usi@10d500c0/i2c@10d50000/max77759fg@36
+[    0.243480] i2c i2c-1: Failed to create I2C device for /soc@0/usi@10d500c0/i2c@10d50000/max77759fg@36
+[    0.243496] i2c i2c-1: Failed to register i2c client max77759chrg at 0x69 (-16)
+[    0.243504] i2c i2c-1: of_i2c: Failure registering /soc@0/usi@10d500c0/i2c@10d50000/max77759chrg@69
+[    0.243518] i2c i2c-1: Failed to create I2C device for /soc@0/usi@10d500c0/i2c@10d50000/max77759chrg@69
+[    0.245187] s3c2410-wdt 10060000.watchdog: watchdog inactive, reset disabled, irq disabled
+[    0.245579] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[    0.247873] exynos-ufshc 14700000.ufs: ufshcd_populate_vreg: Unable to find vdd-hba-supply regulator, assuming enabled
+[    0.247892] exynos-ufshc 14700000.ufs: ufshcd_populate_vreg: unable to find vcc-max-microamp
+[    0.247901] exynos-ufshc 14700000.ufs: ufshcd_populate_vreg: Unable to find vccq-supply regulator, assuming enabled
+[    0.247911] exynos-ufshc 14700000.ufs: ufshcd_populate_vreg: Unable to find vccq2-supply regulator, assuming enabled
+[    0.249711] scsi host0: ufshcd
+[    0.284486] exynos-ufshc 14700000.ufs: Power mode changed to : FAST series_B G_4 L_2
+[    0.285034] scsi 0:0:0:49488: Well-known LUN    KIOXIA   THGJFAT0T44BAILB 1001 PQ: 0 ANSI: 6
+[    0.285441] hid: raw HID events driver (C) Jiri Kosina
+[    0.285520] usbcore: registered new interface driver usbhid
+[    0.285527] usbhid: USB HID core driver
+[    0.285813] scsi 0:0:0:49476: Well-known LUN    KIOXIA   THGJFAT0T44BAILB 1001 PQ: 0 ANSI: 6
+[    0.286166] hw perfevents: enabled with armv8_cortex_a55 PMU driver, 7 (0,8000003f) counters available
+[    0.286477] hw perfevents: enabled with armv8_cortex_a76 PMU driver, 7 (0,8000003f) counters available
+[    0.287012] hw perfevents: enabled with armv8_cortex_x1 PMU driver, 7 (0,8000003f) counters available
+[    0.287044] scsi 0:0:0:49456: Well-known LUN    KIOXIA   THGJFAT0T44BAILB 1001 PQ: 0 ANSI: 6
+[    0.287947] scsi 0:0:0:0: Direct-Access     KIOXIA   THGJFAT0T44BAILB 1001 PQ: 0 ANSI: 6
+[    0.288510] NET: Registered PF_INET6 protocol family
+[    0.288801] scsi 0:0:0:1: Direct-Access     KIOXIA   THGJFAT0T44BAILB 1001 PQ: 0 ANSI: 6
+[    0.288914] sd 0:0:0:0: [sda] 31196160 4096-byte logical blocks: (128 GB/119 GiB)
+[    0.288936] Segment Routing with IPv6
+[    0.288956] In-situ OAM (IOAM) with IPv6
+[    0.288977] sd 0:0:0:0: [sda] Write Protect is off
+[    0.288995] sd 0:0:0:0: [sda] Mode Sense: 00 32 00 10
+[    0.288996] NET: Registered PF_PACKET protocol family
+[    0.289019] Key type dns_resolver registered
+[    0.289085] sd 0:0:0:0: [sda] Write cache: enabled, read cache: enabled, supports DPO and FUA
+[    0.289147] sd 0:0:0:0: [sda] Preferred minimum I/O size 4096 bytes
+[    0.289165] sd 0:0:0:0: [sda] Optimal transfer size 524288 bytes
+[    0.290006] sd 0:0:0:1: [sdb] 8192 4096-byte logical blocks: (33.6 MB/32.0 MiB)
+[    0.290069] sd 0:0:0:1: [sdb] Write Protect is off
+[    0.290080] sd 0:0:0:1: [sdb] Mode Sense: 00 32 00 10
+[    0.290121] scsi 0:0:0:2: Direct-Access     KIOXIA   THGJFAT0T44BAILB 1001 PQ: 0 ANSI: 6
+[    0.290162] sd 0:0:0:1: [sdb] Write cache: enabled, read cache: enabled, supports DPO and FUA
+[    0.290203] sd 0:0:0:1: [sdb] Preferred minimum I/O size 4096 bytes
+[    0.290212] sd 0:0:0:1: [sdb] Optimal transfer size 524288 bytes
+[    0.291525] sd 0:0:0:2: [sdc] 8192 4096-byte logical blocks: (33.6 MB/32.0 MiB)
+[    0.291580] sd 0:0:0:2: [sdc] Write Protect is off
+[    0.291592] sd 0:0:0:2: [sdc] Mode Sense: 00 32 00 10
+[    0.291660] sd 0:0:0:2: [sdc] Write cache: enabled, read cache: enabled, supports DPO and FUA
+[    0.291664] scsi 0:0:0:3: Direct-Access     KIOXIA   THGJFAT0T44BAILB 1001 PQ: 0 ANSI: 6
+[    0.291699] sd 0:0:0:2: [sdc] Preferred minimum I/O size 4096 bytes
+[    0.291707] sd 0:0:0:2: [sdc] Optimal transfer size 524288 bytes
+[    0.293287] sd 0:0:0:3: [sdd] 1024 4096-byte logical blocks: (4.19 MB/4.00 MiB)
+[    0.293380] sd 0:0:0:3: [sdd] Write Protect is off
+[    0.293397] sd 0:0:0:3: [sdd] Mode Sense: 00 32 00 10
+[    0.293494] sd 0:0:0:3: [sdd] Write cache: enabled, read cache: enabled, supports DPO and FUA
+[    0.293558] sd 0:0:0:3: [sdd] Preferred minimum I/O size 4096 bytes
+[    0.293575] sd 0:0:0:3: [sdd] Optimal transfer size 524288 bytes
+[    0.295433] registered taskstats version 1
+[    0.295598] Loading compiled-in X.509 certificates
+[    0.300390] Demotion targets for Node 0: null
+[    0.300415] Key type .fscrypt registered
+[    0.300422] Key type fscrypt-provisioning registered
+[    0.301022] Btrfs loaded, zoned=no, fsverity=no
+[    0.303275]  sdb: sdb1 sdb2 sdb3 sdb4 sdb5 sdb6 sdb7 sdb8 sdb9 sdb10
+[    0.303793] sd 0:0:0:1: [sdb] Attached SCSI disk
+[    0.307175]  sda: sda1 sda2 sda3 sda4 sda5 sda6 sda7 sda8 sda9 sda10 sda11 sda12 sda13 sda14 sda15 sda16 sda17 sda18 sda19 sda20 sda21 sda22 sda23 sda24 sda25 sda26 sda27
+[    0.307215]  sdc: sdc1 sdc2 sdc3 sdc4 sdc5 sdc6 sdc7 sdc8 sdc9 sdc10
+[    0.308177] sd 0:0:0:2: [sdc] Attached SCSI disk
+[    0.308553] sd 0:0:0:0: [sda] Attached SCSI disk
+[    0.315173] input: gpio-keys as /devices/platform/gpio-keys/input/input0
+[    0.315676] clk: Not disabling unused clocks
+[    0.315685] PM: genpd: Disabling unused power domains
+[    0.315694] ALSA device list:
+[    0.315700]   No soundcards found.
+[    0.323558]  sdd: sdd1 sdd2
+[    0.323805] sd 0:0:0:3: [sdd] Attached SCSI disk
+[    0.325847] Freeing unused kernel memory: 2176K
+[    0.325937] Run /init as init process
+[    0.325945]   with arguments:
+[    0.325951]     /init
+[    0.325957]   with environment:
+[    0.325964]     HOME=/
+[    0.325970]     TERM=linux
+[    0.325976]     reserve-fimc=0xffffff90f9fe0000
+[    0.325983]     softlockup_panic=1
+[    0.325989]     pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1
+[    0.325996]     pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf
+[    0.326004]     pmos_rootfsopts=defaults
+[    0.358456] syslogd started: BusyBox v1.38.0
+[    0.359909] [pmOS-rd]:   ❬❬ PMOS STAGE 1 ❭❭
+[    0.359933] [pmOS-rd]: initramfs version: 3.12.7-r0
+[    0.359951] [pmOS-rd]:   ❬❬ PMOS STAGE 2 ❭❭
+[    0.650279] at24 0-0050: supply vcc not found, using dummy regulator
+[    0.687346] at24 0-0050: 1024 byte 24c08 EEPROM, writable, 1 bytes/write
+[    0.698432] /firmware/power-management/pmic-1: Fixed dependency cycle(s) with /firmware/power-management/pmic-1/regulators/buck9m
+[    0.698468] /firmware/power-management/pmic-1: Fixed dependency cycle(s) with /firmware/power-management/pmic-1/regulators/buck8m
+[    0.741950] /firmware/power-management/pmic-2: Fixed dependency cycle(s) with /firmware/power-management/pmic-2/regulators/buckboost
+[    0.742027] /firmware/power-management/pmic-2: Fixed dependency cycle(s) with /firmware/power-management/pmic-2/regulators/buck7s
+[    0.742061] /firmware/power-management/pmic-2: Fixed dependency cycle(s) with /firmware/power-management/pmic-2/regulators/buck6s
+[    0.742097] /firmware/power-management/pmic-1: Fixed dependency cycle(s) with /firmware/power-management/pmic-2/regulators/buckboost
+[    0.742130] /firmware/power-management/pmic-1: Fixed dependency cycle(s) with /firmware/power-management/pmic-2/regulators/bucka
+[    0.742162] /firmware/power-management/pmic-1: Fixed dependency cycle(s) with /firmware/power-management/pmic-2/regulators/buck7s
+[    0.742194] /firmware/power-management/pmic-1: Fixed dependency cycle(s) with /firmware/power-management/pmic-2/regulators/buck6s
+[    0.742227] /firmware/power-management/pmic-1: Fixed dependency cycle(s) with /firmware/power-management/pmic-2/regulators/buck3s
+[    0.742265] /firmware/power-management/pmic-2: Fixed dependency cycle(s) with /firmware/power-management/pmic-1/regulators/buck8m
+[    0.804159] maxtcpc 1-0025: dummy supplies not allowed for exclusive requests (id=vbus)
+[    0.804192] maxtcpc 1-0025: Failed to get vbus regulator handle
+[    0.808098] maxtcpc 1-0025: dummy supplies not allowed for exclusive requests (id=vbus)
+[    0.808123] maxtcpc 1-0025: Failed to get vbus regulator handle
+[    0.812885] s2mpg11-gpio: Failed to locate of_node [id: -1]
+[    0.816393] cpu cpu0: EM: created perf domain
+[    0.817422] s5m-rtc s2mpg10-rtc: registered as rtc0
+[    0.817814] s5m-rtc s2mpg10-rtc: setting system clock to 2026-11-29T21:11:06 UTC (1795986666)
+[    0.819859] cpu cpu4: EM: created perf domain
+[    0.831574] cpu cpu6: EM: created perf domain
+[    0.831602] energy_model: updating cpu0 cpu_cap=160 old capacity=250
+[    0.831622] energy_model: updating cpu4 cpu_cap=498 old capacity=620
+[    0.833142] s2mpg10-gpio: Failed to locate of_node [id: -1]
+[    0.905505] Bluetooth: Core ver 2.22
+[    0.905941] NET: Registered PF_BLUETOOTH protocol family
+[    0.905948] Bluetooth: HCI device and connection manager initialized
+[    0.905956] Bluetooth: HCI socket layer initialized
+[    0.905961] Bluetooth: L2CAP socket layer initialized
+[    0.905967] Bluetooth: SCO socket layer initialized
+[    0.907956] Bluetooth: HCI UART driver ver 2.3
+[    0.907966] Bluetooth: HCI UART protocol H4 registered
+[    0.907994] Bluetooth: HCI UART protocol LL registered
+[    0.908106] Bluetooth: HCI UART protocol Broadcom registered
+[    0.908124] Bluetooth: HCI UART protocol QCA registered
+[    0.908195] Bluetooth: HCI UART protocol Marvell registered
+[    0.908605] hci_uart_bcm serial0-0: supply vbat not found, using dummy regulator
+[    0.908752] hci_uart_bcm serial0-0: supply vddio not found, using dummy regulator
+[    0.918371] [drm] Initialized simpledrm 1.0.0 for chosen:framebuffer-0 on minor 0
+[    0.951411] Console: switching to colour frame buffer device 90x97
+[    0.972113] simple-framebuffer chosen:framebuffer-0: [drm] fb0: simpledrmdrmfb frame buffer device
+[    1.164667] maxtcpc 1-0025: dummy supplies not allowed for exclusive requests (id=vbus)
+[    1.164771] maxtcpc 1-0025: Failed to get vbus regulator handle
+[    1.186184] [pmOS-rd]:   Setting up USB gadget through configfs
+[    1.205039] configfs-gadget.g1 gadget.0: HOST MAC 76:75:e5:dd:1d:b5
+[    1.205312] configfs-gadget.g1 gadget.0: MAC 66:4a:4c:bb:a6:5f
+[    1.284362] [pmOS-rd]: Trying to start server with parameters: Server IP addr: 172.16.42.1:67, client IP addr: 172.16.42.2, interface: usb0
+[    1.286966] [pmOS-rd]: /dev/mem opened.
+[    1.287064] [pmOS-rd]: Memory mapped at address 0xffffb67ef000.
+[    1.287180] [pmOS-rd]: Read at address  0x1C300030 (0xffffb67ef030): 0x00003070
+[    1.287306] [pmOS-rd]: Write at address 0x1C300030 (0xffffb67ef030): 0x00003061, readback 0x00003061
+[    2.294594] [pmOS-rd]: Trying to mount subpartitions for 10 seconds...
+[    2.575032] [pmOS-rd]: Mount subpartitions of /dev/sda27
+[    2.576546] loop0: detected capacity change from 0 to 231248040
+[    2.578455]  loop0: p1 p2
+[    2.933886] [pmOS-rd]: Not resizing root partition (/dev/loop0p2): no free space left
+[    2.938251] [pmOS-rd]: Auto-repair and check 'ext' filesystem (/dev/loop0p2)
+[    2.941796] [pmOS-rd]: pmOS_root: recovering journal
+[    3.051271] [pmOS-rd]: pmOS_root: clean, 23774/12179424 files, 1410796/28781072 blocks
+[    3.065379] [pmOS-rd]: Resize 'ext4' root filesystem (/dev/loop0p2)
+[    3.071231] [pmOS-rd]: resize2fs 1.47.4 (6-Mar-2025)
+[    3.071903] [pmOS-rd]: Please run 'e2fsck -f /dev/loop0p2' first.
+[    3.072994] [pmOS-rd]: Mount root partition (/dev/loop0p2) to /sysroot (read-write) with options defaults
+[    3.087002] EXT4-fs (loop0p2): mounted filesystem 0bcaadf4-9a11-4422-9a03-e297f1e97aaf r/w with ordered data mode. Quota mode: none.
+[    3.093856] [pmOS-rd]: Switching root
+[    3.112833] syslogd exiting
+[    3.170347] Bluetooth: hci0: command 0xfc18 tx timeout
+[    3.170437] Bluetooth: hci0: BCM: failed to write update baudrate (-110)
+[    3.170585] Bluetooth: hci0: Failed to set baudrate
+[    3.211003] systemd[1]: systemd 262.2 running in system mode (+PAM +AUDIT -SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON -UTMP +LIBARCHIVE)
+[    3.211609] systemd[1]: Detected architecture arm64.
+[    3.216887] systemd[1]: Hostname set to <mb010>.
+[    3.328251] systemd[1]: bpf-restrict-fs: Failed to load BPF object: No such process
+[    3.329043] systemd[1]: Using hardware watchdog /dev/watchdog0: 'S3C2410 Watchdog', version 0.
+[    3.329168] systemd[1]: Watchdog running with a hardware timeout of 30s.
+[    3.516458] systemd[1]: Queued start job for default target Graphical Interface.
+[    3.540296] systemd[1]: Created slice Slice /system/getty.
+[    3.544199] systemd[1]: Created slice Slice /system/modprobe.
+[    3.545631] systemd[1]: Created slice Slice /system/unudhcpd.
+[    3.546648] systemd[1]: Created slice User and Session Slice.
+[    3.546984] systemd[1]: Started Dispatch Password Requests to Console Directory Watch.
+[    3.547287] systemd[1]: Started Forward Password Requests to Wall Directory Watch.
+[    3.547824] systemd[1]: Set up automount Arbitrary Executable File Formats File System Automount Point.
+[    3.548120] systemd[1]: Expecting device /dev/disk/by-uuid/dcca49fa-fc71-498e-9f4f-09f2b80edaf1...
+[    3.548356] systemd[1]: Reached target Local dm-clone Devices.
+[    3.548571] systemd[1]: Reached target Image Downloads.
+[    3.548750] systemd[1]: Reached target Local Integrity Protected Volumes.
+[    3.563399] systemd[1]: Reached target Remote Encrypted Volumes.
+[    3.572864] systemd[1]: Reached target Remote File Systems.
+[    3.583392] systemd[1]: Reached target Remote Integrity Protected Volumes.
+[    3.594022] systemd[1]: Reached target Remote Verity Protected Volumes.
+[    3.603165] systemd[1]: Reached target Slice Units.
+[    3.612384] systemd[1]: Reached target Local Verity Protected Volumes.
+[    3.623045] systemd[1]: Listening on Query the User Interactively for a Password.
+[    3.634025] systemd[1]: Listening on Process Core Dump Socket.
+[    3.644698] systemd[1]: Listening on Credential Encryption/Decryption.
+[    3.655372] systemd[1]: Listening on Disk Encryption Enrollment Service Socket.
+[    3.666575] systemd[1]: Listening on Factory Reset Management.
+[    3.676951] systemd[1]: Listening on Hostname Service Socket.
+[    3.687303] systemd[1]: Listening on Journal Socket (/dev/log).
+[    3.697123] systemd[1]: Listening on Journal Sockets.
+[    3.706942] systemd[1]: Listening on DDI File System Mounter Socket.
+[    3.717975] systemd[1]: Listening on Console Output Muting Service Socket.
+[    3.727838] systemd[1]: Listening on Namespace Resource Manager Socket.
+[    3.737869] systemd[1]: Listening on Userspace Out-Of-Memory (OOM) Killer Socket.
+[    3.747705] systemd[1]: TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+[    3.757138] systemd[1]: Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[    3.767781] systemd[1]: Listening on Disk Repartitioning Service Socket.
+[    3.779293] systemd[1]: Listening on Report System Basic Metrics Socket.
+[    3.790974] systemd[1]: Listening on CGroup Report Varlink Socket.
+[    3.802028] systemd[1]: Listening on Report Files Metrics Socket.
+[    3.813920] systemd[1]: Listening on Report Signing Socket (Local Software Key).
+[    3.823968] systemd[1]: Report Signing Socket (TPM2) skipped, unmet condition check ConditionSecurity=measured-uki
+[    3.833743] systemd[1]: Report Signing Socket (configfs-tsm) skipped, unmet condition check ConditionSecurity=cvm
+[    3.844684] systemd[1]: Listening on System Report Socket.
+[    3.855153] systemd[1]: Listening on Resolve Monitor Varlink Socket.
+[    3.865746] systemd[1]: Listening on Resolve Service Varlink Socket.
+[    3.877130] systemd[1]: Listening on Simple Block Device Backed Storage Provider.
+[    3.888693] systemd[1]: Listening on Simple File System Backed Storage Provider.
+[    3.900037] systemd[1]: Listening on System Install Tool.
+[    3.910432] systemd[1]: Recompute TPM PCR Policy on Completed System Update skipped, unmet condition check ConditionSecurity=measured-uki
+[    3.922134] systemd[1]: Listening on System Updates.
+[    3.932900] systemd[1]: Listening on udev Kernel Socket.
+[    3.943596] systemd[1]: Listening on udev Varlink Socket.
+[    3.971083] systemd[1]: Mounting Huge Pages File System...
+[    3.985254] systemd[1]: Mounting POSIX Message Queue File System...
+[    3.989986] systemd[1]: Mounting Kernel Debug File System...
+[    3.994409] systemd[1]: Mounting Kernel Trace File System...
+[    3.999268] systemd[1]: Starting Create List of Static Device Nodes...
+[    4.002669] systemd[1]: Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    4.005930] systemd[1]: Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    4.008975] systemd[1]: Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    4.013567] systemd[1]: Starting Load Kernel Module fuse...
+[    4.018650] systemd[1]: Starting Enable compressed swap in memory using zram...
+[    4.021742] systemd[1]: Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+[    4.028590] systemd[1]: Starting Journal Service...
+[    4.033743] systemd[1]: Starting Load Kernel Modules...
+[    4.037071] systemd[1]: TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    4.040239] systemd[1]: TPM PCR OS Separator skipped, unmet condition check ConditionSecurity=measured-os
+[    4.044712] systemd[1]: Starting Remount Root and Kernel File Systems...
+[    4.046047] module fuse: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    4.054080] systemd[1]: Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    4.057237] systemd[1]: TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    4.060380] systemd[1]: Reached target Local Encrypted Volumes.
+[    4.063609] systemd[1]: TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    4.067673] uhid: loading out-of-tree module taints kernel.
+[    4.068844] systemd[1]: Starting Load udev Rules from Credentials...
+[    4.075126] exynos-pcie: trimming pinctrl-0 from 20 to 8 bytes to drop overlay anchors
+[    4.078230] panfrost 1c500000.gpu: clock rate = 24576000
+[    4.078241] panfrost 1c500000.gpu: [drm:panfrost_devfreq_init [panfrost]] More than 1 supply is not supported yet
+[    4.078616] panfrost 1c500000.gpu: mali-g78 id 0x9202 major 0x0 minor 0x1 status 0x0
+[    4.078619] panfrost 1c500000.gpu: features: 00000000,000019f7, issues: 00000000,00000400
+[    4.078622] panfrost 1c500000.gpu: Features: L2:0x08130206 Shader:0x00000000 Tiler:0x00000809 Mem:0x301 MMU:0x00002830 AS:0xff JS:0x7
+[    4.078625] panfrost 1c500000.gpu: shader_present=0x779fff l2_present=0x1
+[    4.079241] panfrost 1c500000.gpu: [drm] Using Transparent Hugepage
+[    4.083292] systemd-journald[2271]: Collecting audit messages is disabled.
+[    4.084319] [drm] Initialized panfrost 1.6.0 for 1c500000.gpu on minor 1
+[    4.096337] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[    4.103715] exynos-pcie 14520000.pcie: host bridge /soc@0/pcie@14520000 ranges:
+[    4.110414] EXT4-fs (loop0p2): re-mounted 0bcaadf4-9a11-4422-9a03-e297f1e97aaf.
+[    4.112881] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[    4.113249] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[    4.113653] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[    4.113663] cfg80211: failed to load regulatory.db
+[    4.114160] exynos-pcie 14520000.pcie:      MEM 0x0060000000..0x0060feffff -> 0x0060000000
+[    4.163361] exynos-pcie 14520000.pcie: iATU: unroll T, 3 ob, 5 ib, align 4K, limit 4G
+[    4.174462] systemd[1]: Starting Coldplug All udev Devices...
+[    4.185258] systemd[1]: Started Journal Service.
+[    4.190530] exynos-pcie 14520000.pcie: Link UP: LTSSM state L0 (0x11) in 7 loops (~0 ms)
+[    4.194677] exynos-pcie 14520000.pcie: PCIe Gen.2 x1 link up
+[    4.207297] exynos-pcie 14520000.pcie: PCI host bridge to bus 0000:00
+[    4.208514] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    4.209932] pci_bus 0000:00: root bus resource [mem 0x60000000-0x60feffff]
+[    4.211433] pci 0000:00:00.0: [144d:a5a5] type 01 class 0x060400 PCIe Root Port
+[    4.213148] pci 0000:00:00.0: BAR 0 [mem 0x00000000-0x000fffff]
+[    4.213156] pci 0000:00:00.0: ROM [mem 0x00000000-0x0000ffff pref]
+[    4.213158] pci 0000:00:00.0: PCI bridge to [bus 01-ff]
+[    4.213162] pci 0000:00:00.0:   bridge window [io  0x0000-0x0fff]
+[    4.213164] pci 0000:00:00.0:   bridge window [mem 0x00000000-0x000fffff]
+[    4.213168] pci 0000:00:00.0:   bridge window [mem 0x00000000-0x000fffff 64bit pref]
+[    4.213211] pci 0000:00:00.0: PME# supported from D0 D3hot D3cold
+[    4.229777] pci 0000:01:00.0: [14e4:4441] type 00 class 0x028000 PCIe Endpoint
+[    4.229981] pci 0000:01:00.0: BAR 0 [mem 0x00000000-0x0000ffff 64bit]
+[    4.234822] pci 0000:01:00.0: BAR 2 [mem 0x00000000-0x003fffff 64bit]
+[    4.237460] pci 0000:01:00.0: supports D1 D2
+[    4.239545] pci 0000:01:00.0: PME# supported from D0 D1 D2 D3hot D3cold
+[    4.246339] pci 0000:01:00.0: ASPM: default states L1
+[    4.253910] pci 0000:00:00.0: bridge window [mem 0x60000000-0x604fffff]: assigned
+[    4.253918] pci 0000:00:00.0: BAR 0 [mem 0x60500000-0x605fffff]: assigned
+[    4.253936] pci 0000:00:00.0: ROM [mem 0x60600000-0x6060ffff pref]: assigned
+[    4.253940] pci 0000:01:00.0: BAR 2 [mem 0x60000000-0x603fffff 64bit]: assigned
+[    4.253977] pci 0000:01:00.0: BAR 0 [mem 0x60400000-0x6040ffff 64bit]: assigned
+[    4.254019] pci 0000:00:00.0: PCI bridge to [bus 01-ff]
+[    4.254023] pci 0000:00:00.0:   bridge window [mem 0x60000000-0x604fffff]
+[    4.254028] pci_bus 0000:00: resource 4 [mem 0x60000000-0x60feffff]
+[    4.254030] pci_bus 0000:01: resource 1 [mem 0x60000000-0x604fffff]
+[    4.254330] pcie_pme 0000:00:00.0:pcie001: probe with driver pcie_pme failed with error -22
+[    4.254382] aer 0000:00:00.0:pcie002: error -EINVAL: request_irq(141) aer_irq aer_isr aerdrv
+[    4.254398] pcieport 0000:00:00.0: AER: request AER IRQ 141 failed
+[    4.254405] aer 0000:00:00.0:pcie002: probe with driver aer failed with error -22
+[    4.254439] pcie_bwctrl 0000:00:00.0:pcie010: probe with driver pcie_bwctrl failed with error -22
+[    4.347375] systemd-journald[2271]: Received client request to flush runtime journal.
+[    4.347890] zram0: detected capacity change from 0 to 35850240
+[    4.353701] systemd-journald[2271]: File /var/log/journal/0d6d27a8b0914b88bd5a54c3d94f5f8f/system.journal corrupted or uncleanly shut down, renaming and replacing: Resource busy
+[    4.364334] Adding 17925116k swap on /dev/zram0.  Priority:300 extents:1 across:17925116k SS
+[    4.931561] module fuse: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    5.186693] Bluetooth: hci0: command 0xfc18 tx timeout
+[    5.209840] Bluetooth: hci0: BCM: Reset failed (-110)
+[    5.231788] EXT4-fs (loop0p1): mounting ext2 file system using the ext4 subsystem
+[    5.236457] EXT4-fs (loop0p1): warning: mounting unchecked fs, running e2fsck is recommended
+[    5.244438] EXT4-fs (loop0p1): mounted filesystem dcca49fa-fc71-498e-9f4f-09f2b80edaf1 r/w without journal. Quota mode: none.
+[    5.938589] s6sy761 spi0.0: the axis have not been set
+[    5.938845] input: s6sy761 as /devices/platform/soc@0/10d400c0.usi/10d40000.spi/spi_master/spi0/spi0.0/input/input1
+[   31.714692] regulator: Not disabling unused regulators
+[  445.649324] [21:18:31.556820][dhd][wlan]_dhd_module_init in
+[  445.649400] wbrc_init
+[  445.649573] device class created correctly
+[  445.649576] [21:18:31.557076][dhd][wlan]no wifi platform data, skip
+[  445.649752] [21:18:31.557252][dhd][wlan]PCI_PROBE:  bus 1, slot 0,vendor 14E4, device 4441(good PCI location)
+[  445.649757] [21:18:31.557257][dhd][wlan]dhdpcie_init: can't find adapter info for this chip
+[  445.649794] pcieh 0000:01:00.0: enabling device (0000 -> 0002)
+[  445.650142] [21:18:31.557642][dhd][wlan]Enable CTO
+[  445.650169] [21:18:31.557669][dhd][wlan]dhdpcie_cto_init: ctoctrl(0x8a049fb6) enable/disable 1 for chipid(0x4389)
+[  445.651214] si_sysmem_size: core not up, do si_core_reset, retry:4
+[  445.651270] si_sysmem_size: coreinfo:0x115 num_rom_banks:8 num_ram_baks:21
+[  445.651286] sysmem_banksize: bankidx:8 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651302] sysmem_banksize: bankidx:9 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651317] sysmem_banksize: bankidx:10 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651333] sysmem_banksize: bankidx:11 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651349] sysmem_banksize: bankidx:12 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651364] sysmem_banksize: bankidx:13 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651380] sysmem_banksize: bankidx:14 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651395] sysmem_banksize: bankidx:15 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651410] sysmem_banksize: bankidx:16 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651426] sysmem_banksize: bankidx:17 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651441] sysmem_banksize: bankidx:18 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651456] sysmem_banksize: bankidx:19 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651472] sysmem_banksize: bankidx:20 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651487] sysmem_banksize: bankidx:21 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651503] sysmem_banksize: bankidx:22 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651518] sysmem_banksize: bankidx:23 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651534] sysmem_banksize: bankidx:24 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651549] sysmem_banksize: bankidx:25 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651565] sysmem_banksize: bankidx:26 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651581] sysmem_banksize: bankidx:27 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651596] sysmem_banksize: bankidx:28 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.651613] [21:18:31.559113][dhd][wlan]DHD: dongle ram size is set to 2752512(orig 2752512) at 0x200000
+[  445.651663] [21:18:31.559163][dhd][wlan]dhd_bus_aspm_enable_dev: EP already disabled linkctrl: 0x10120040
+[  445.651834] [21:18:31.559334][dhd][wlan]dhd_check_htput_chip: htput_support:1
+[  445.652303] [21:18:31.559803][cfg80211][wlan] wl_setup_wiphy : Registering Vendor80211
+[  445.652309] [21:18:31.559809][cfg80211][wlan] wl_cfgvendor_attach : Vendor: Register BRCM cfg80211 vendor cmd(0x67) interface 
+[  445.652314] [21:18:31.559814][cfg80211][wlan] wl_cfgvendor_apply_cmd_policy : Apply CMD_RAW_DATA policy
+[  445.652427] OTP boardtype:
+[  445.652430]   0000: 84 09 
+[  445.652432] OTP VID:
+[  445.652434]   0000: 19 99 
+[  445.652440] [21:18:31.559940][cfg80211][wlan] wl_set_ota_nvram_ext : Nvram extension prefix is [_ES19].
+[  445.652443] [21:18:31.559943][cfg80211][wlan] wl_setup_wiphy : wl_setup_wiphy: registering wiphy
+[  445.652544] [21:18:31.560044][cfg80211][wlan] wl_setup_wiphy : wl_setup_wiphy: wiphy_register OK
+[  445.652549] [21:18:31.560049][cfg80211][wlan] wl_setup_wiphy : wl_setup_wiphy: notifying self-managed regd under rtnl_lock
+[  445.652556] [21:18:31.560056][cfg80211][wlan] wl_setup_wiphy : wl_setup_wiphy: self-managed regd notified
+[  445.652717] [21:18:31.560217][cfg80211][wlan] wl_cfg80211_attach : wl_cfg80211_attach: calling register_netdevice_notifier
+[  445.652728] [21:18:31.560228][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652733] [21:18:31.560233][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652737] [21:18:31.560238][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652741] [21:18:31.560241][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652745] [21:18:31.560246][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652749] [21:18:31.560249][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652754] [21:18:31.560254][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652758] [21:18:31.560258][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652767] [21:18:31.560268][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652771] [21:18:31.560271][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  445.652775] [21:18:31.560275][cfg80211][wlan] wl_cfg80211_attach : wl_cfg80211_attach: register_netdevice_notifier OK
+[  445.652979] [21:18:31.560479][cfg80211][wlan] wl_cfg80211_get_tx_power : device is not ready
+[  445.652985] [21:18:31.560485][cfg80211][wlan] wl_cfgnan_register_nmi_ndev : aware_nmi0: NMI Interface Registered
+[  445.652990] [21:18:31.560490][dhd][wlan]dhd_log_dump_init: kernel log buf size = 128KB; logdump_prsrv_tailsize = 80KB; limit prsrv tail size to = 19KB
+[  445.653279] [21:18:31.560775][dhd][wlan]EWPF-STARTED
+[  445.653329] mask:
+[  445.653331]   0000: ff ff 
+[  445.653334] pattern:
+[  445.653336]   0000: 88 8e 
+[  445.653342] mask:
+[  445.653344]   0000: ff ff 
+[  445.653346] pattern:
+[  445.653349]   0000: 08 06 
+[  445.653352] mask:
+[  445.653355]   0000: ff ff ff 00 00 00 00 00 00 00 00 ff 
+[  445.653357] pattern:
+[  445.653360]   0000: 08 00 45 00 00 00 00 00 00 00 00 01 
+[  445.653363] mask:
+[  445.653366]   0000: ff ff f0 00 00 00 00 00 ff 
+[  445.653369] pattern:
+[  445.653371]   0000: 86 dd 60 00 00 00 00 00 3a 
+[  445.653520] mask:
+[  445.653523]   0000: ff ff ff 00 00 00 00 00 00 00 00 ff 00 00 00 00 
+[  445.653525]   0010: 00 00 00 00 00 00 ff ff ff ff 
+[  445.653527] pattern:
+[  445.653529]   0000: 08 00 45 00 00 00 00 00 00 00 00 11 00 00 00 00 
+[  445.653531]   0010: 00 00 00 00 00 00 00 43 00 44 
+[  445.653537] mask:
+[  445.653540]   0000: ff ff ff 00 00 00 00 00 00 00 00 ff 00 00 00 00 
+[  445.653542]   0010: 00 00 00 00 00 00 ff ff ff ff 
+[  445.653544] pattern:
+[  445.653546]   0000: 08 00 45 00 00 00 00 00 00 00 00 11 00 00 00 00 
+[  445.653549]   0010: 00 00 00 00 00 00 00 44 00 43 
+[  445.653551] [21:18:31.561051][dhd][wlan]dhd_os_attach_pktlog(): dhd_os_attach_pktlog attach
+[  445.653762] [21:18:31.561262][dhd][wlan]dhd_rx_pktpool_init(): thread:dhd_rx_pktpool_thread:147f started
+[  445.653839] [21:18:31.561340][dhd][wlan]dhd_attach(): thread:dhd_watchdog_thread:1480 started
+[  445.653855] [21:18:31.561355][dhd][wlan]dhd_deferred_work_init: work queue initialized
+[  445.653913] [21:18:31.561413][dhd][wlan]dhd_init_logtrace_process(): thread:dhd_logtrace_thread:1481 started
+[  445.653917] [21:18:31.561417][dhd][wlan]dhd_init_logtrace_process: thr_logtrace_ctl(5249) not inited
+[  445.654297] [21:18:31.561797][dhd][wlan]dhd_get_memdump_info: MEMDUMP ENABLED = 2
+[  445.654307] [21:18:31.561807][dhd][wlan]dhdpcie_bus_attach: making DHD_BUS_DOWN
+[  445.654312] [21:18:31.561812][dhd][wlan]dhdpcie_chip_support_msi: buscorerev=72 chipid=0x4389
+[  445.654319] [21:18:31.561819][dhd][wlan]dhdpcie_init: rc_dev from dev->bus->self (144d:a5a5) is 00000000dc4d38a7
+[  445.654411] [21:18:31.561911][dhd][wlan]dhdpcie_init: rc_ep_aspm_cap: 1 rc_ep_l1ss_cap: 1
+[  445.654467] [21:18:31.561967][dhd][wlan]dhd_bus_l1ss_enable_dev: EP already disabled, l1ssctrl: 0x0
+[  445.654475] [21:18:31.561975][dhd][wlan]dhd_bus_l1ss_enable_dev: RC already disabled, l1ssctrl: 0xa00
+[  445.654522] [21:18:31.562022][dhd][wlan]dhd_bus_aspm_enable_dev: EP already disabled linkctrl: 0x10120040
+[  445.654530] [21:18:31.562030][dhd][wlan]dhd_bus_aspm_enable_dev: RC already disabled linkctrl: 0xb0120040
+[  445.654682] [21:18:31.562182][dhd][wlan]
+[  445.654682] Dongle Host Driver, version 101.102.28.12 (wlan=r1084299)
+[  445.654682] /tmp/opencode/gs101/bcmdhd73 compiled on Nov 29 2026 at 19:58:05
+[  445.654682] 
+[  445.654931] [21:18:31.562431][cfg80211][wlan] wl_cfg80211_get_tx_power : device is not ready
+[  445.654941] [21:18:31.562441][dhd][wlan]Register interface [wlan0]  MAC: 00:xx:xx:xx:x0:eb
+[  445.654941] 
+[  445.654984] [21:18:31.562484][dhd][wlan]wl_android_wifi_off g_wifi_on=1 force_off=1
+[  445.654993] [21:18:31.562493][dhd][wlan]dhd_bus_devreset: == Power OFF ==
+[  445.655077] [21:18:31.562578][dhd][wlan]dhd_dpc_kill: tasklet disabled
+[  445.655488] [21:18:31.562988][dhd][wlan]dhd_bus_devreset:  WLAN OFF Done
+[  445.655499] [21:18:31.562999][cfg80211][wlan] wl_cfg80211_register_static_if : [STATIC_IF] Enter (wlan%d) iftype:2
+[  445.655649] [21:18:31.563149][cfg80211][wlan] wl_cfg80211_get_tx_power : device is not ready
+[  445.655657] [21:18:31.563157][dhd][wlan]Register interface [wlan1]  MAC: 86:xx:xx:xx:xd:ac
+[  445.655657] 
+[  445.655660] [21:18:31.563160][cfg80211][wlan] wl_cfg80211_register_static_if : Static I/F (wlan1) Registered
+[  445.655709] [21:18:31.563209][dhd][wlan]wl_android_post_init: 0[21:18:31.563221][dhd][wlan]_dhd_module_init out
+[  445.690586] [21:18:31.598083][dhd][wlan]dhd_open: ENTER
+[  445.690604] [21:18:31.598104][dhd][wlan]dhd_init_logstrs_array : turned off logstr parsing
+[  445.690611] [21:18:31.598111][dhd][wlan]dhd_open: ######### called for ifidx=0 #########
+[  445.690615] [21:18:31.598115][dhd][wlan]dhd_verify_firmware_mode_change: do_chip_bighammer:0
+[  445.690622] [21:18:31.598122][dhd][wlan]dhd_verify_firmware_mode_change: current_mode 0x1, prev_opmode 0x0
+[  445.690626] [21:18:31.598126][dhd][wlan]dhd_verify_firmware_mode_change: firmware path has changed, set force reg on
+[  445.690630] [21:18:31.598130][dhd][wlan]
+[  445.690630] 
+[  445.690630] Dongle Host Driver, version 101.102.28.12 (wlan=r1084299)
+[  445.690630] /tmp/opencode/gs101/bcmdhd73 compiled on Nov 29 2026 at 19:58:05
+[  445.690630] 
+[  445.690637] [21:18:31.598137][dhd][wlan]wl_android_wifi_accel_on: force_reg_on:1 g_wifi_accel_on:0
+[  445.690642] [21:18:31.598142][dhd][wlan]wl_android_wifi_on g_wifi_on=0
+[  445.690647] wbrc_wlan_on_started: reset wlan_on_ack
+[  445.690653] [21:18:31.598153][dhd][wlan]dhd_bus_devreset: == Power ON ==
+[  445.691098] [21:18:31.598598][dhd][wlan]******** Perform FLR ********
+[  445.691114] [21:18:31.598614][dhd][wlan]config space 0x88 is 0x80380
+[  445.691117] [21:18:31.598618][dhd][wlan]******** device not in FLR ********
+[  445.691437] [21:18:31.598937][dhd][wlan]******** device force FLR only not set ********
+[  445.765034] [21:18:31.672534][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765085] [21:18:31.672585][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765135] [21:18:31.672635][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765184] [21:18:31.672684][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765234] [21:18:31.672734][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765283] [21:18:31.672783][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765333] [21:18:31.672833][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765382] [21:18:31.672883][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765432] [21:18:31.672932][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765481] [21:18:31.672982][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765531] [21:18:31.673031][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765580] [21:18:31.673080][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765629] [21:18:31.673129][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765679] [21:18:31.673179][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765728] [21:18:31.673228][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765778] [21:18:31.673278][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765827] [21:18:31.673328][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765877] [21:18:31.673377][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765926] [21:18:31.673427][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.765976] [21:18:31.673476][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766026] [21:18:31.673526][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766075] [21:18:31.673576][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766125] [21:18:31.673625][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766174] [21:18:31.673675][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766224] [21:18:31.673724][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766274] [21:18:31.673774][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766324] [21:18:31.673824][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766373] [21:18:31.673873][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766423] [21:18:31.673923][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766473] [21:18:31.673973][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766522] [21:18:31.674022][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766571] [21:18:31.674072][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766621] [21:18:31.674121][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766671] [21:18:31.674171][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766720] [21:18:31.674220][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766770] [21:18:31.674270][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766819] [21:18:31.674320][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766869] [21:18:31.674369][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766919] [21:18:31.674419][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.766969] [21:18:31.674469][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767018] [21:18:31.674519][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767068] [21:18:31.674568][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767118] [21:18:31.674618][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767168] [21:18:31.674668][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767217] [21:18:31.674718][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767267] [21:18:31.674768][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767317] [21:18:31.674817][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767367] [21:18:31.674867][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767417] [21:18:31.674917][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767466] [21:18:31.674967][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767516] [21:18:31.675016][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767565] [21:18:31.675065][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767614] [21:18:31.675115][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767664] [21:18:31.675164][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767713] [21:18:31.675213][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767763] [21:18:31.675263][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767812] [21:18:31.675312][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767862] [21:18:31.675362][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767911] [21:18:31.675411][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.767960] [21:18:31.675461][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768010] [21:18:31.675510][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768059] [21:18:31.675559][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768108] [21:18:31.675609][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768157] [21:18:31.675658][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768207] [21:18:31.675707][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768256] [21:18:31.675756][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768306] [21:18:31.675806][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768355] [21:18:31.675855][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768404] [21:18:31.675905][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768454] [21:18:31.675954][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768503] [21:18:31.676004][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768553] [21:18:31.676053][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768602] [21:18:31.676102][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768652] [21:18:31.676152][dhd][wlan]read_config: reg=0x88 read val=0x82380
+[  445.768701] [21:18:31.676201][dhd][wlan]read_config: reg=0x88 read val=0x80380
+[  445.769107] [21:18:31.676608][dhd][wlan]******** FLR Succedeed ********
+[  445.769124] [21:18:31.676625][dhd][wlan]Enable CTO
+[  445.769152] [21:18:31.676652][dhd][wlan]dhdpcie_cto_init: ctoctrl(0x8a049fb6) enable/disable 1 for chipid(0x4389)
+[  445.770118] [21:18:31.677618][dhd][wlan]dhd_dump_pcie_slave_wrapper_regs: ##### Dumping PCIe slave wrapper regs #####
+[  445.770132] [21:18:31.677632][dhd][wlan]sbreg: addr:0x18102900 val:0x40 read:1
+[  445.770140] [21:18:31.677641][dhd][wlan]sbreg: addr:0x18102904 val:0x0 read:1
+[  445.770148] [21:18:31.677649][dhd][wlan]sbreg: addr:0x18102908 val:0x0 read:1
+[  445.770156] [21:18:31.677656][dhd][wlan]sbreg: addr:0x1810290c val:0x0 read:1
+[  445.770163] [21:18:31.677663][dhd][wlan]sbreg: addr:0x18102910 val:0x0 read:1
+[  445.770171] [21:18:31.677671][dhd][wlan]sbreg: addr:0x18102914 val:0x0 read:1
+[  445.770179] [21:18:31.677679][dhd][wlan]sbreg: addr:0x18102918 val:0x0 read:1
+[  445.770186] [21:18:31.677687][dhd][wlan]sbreg: addr:0x1810291c val:0x0 read:1
+[  445.770190] [21:18:31.677690][dhd][wlan]dhd_dump_pcie_slave_wrapper_regs: ##### ##### #####
+[  445.770266] si_sysmem_size: core not up, do si_core_reset, retry:4
+[  445.770322] si_sysmem_size: coreinfo:0x115 num_rom_banks:8 num_ram_baks:21
+[  445.770339] sysmem_banksize: bankidx:8 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770356] sysmem_banksize: bankidx:9 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770372] sysmem_banksize: bankidx:10 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770387] sysmem_banksize: bankidx:11 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770403] sysmem_banksize: bankidx:12 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770419] sysmem_banksize: bankidx:13 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770435] sysmem_banksize: bankidx:14 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770450] sysmem_banksize: bankidx:15 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770466] sysmem_banksize: bankidx:16 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770482] sysmem_banksize: bankidx:17 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770498] sysmem_banksize: bankidx:18 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770514] sysmem_banksize: bankidx:19 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770529] sysmem_banksize: bankidx:20 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770545] sysmem_banksize: bankidx:21 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770561] sysmem_banksize: bankidx:22 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770576] sysmem_banksize: bankidx:23 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770592] sysmem_banksize: bankidx:24 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770608] sysmem_banksize: bankidx:25 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770623] sysmem_banksize: bankidx:26 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770639] sysmem_banksize: bankidx:27 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770655] sysmem_banksize: bankidx:28 bankinfo:0xf00060f banksize:131072(0x20000)
+[  445.770671] [21:18:31.678172][dhd][wlan]DHD: dongle ram size is set to 2752512(orig 2752512) at 0x200000
+[  445.770723] [21:18:31.678223][dhd][wlan]dhd_bus_aspm_enable_dev: EP already disabled linkctrl: 0x10120040
+[  445.770731] [21:18:31.678232][dhd][wlan]dhd_bus_aspm_enable_dev: RC already disabled linkctrl: 0xb0120040
+[  445.770897] [21:18:31.678397][dhd][wlan]dhd_check_module_bcm: failed to get module infomaion
+[  445.771010] OTP boardtype:
+[  445.771013]   0000: 84 09 
+[  445.771015] OTP VID:
+[  445.771017]   0000: 19 99 
+[  445.771023] [21:18:31.678524][dhd][wlan]dhd_bus_download_firmware: Platform's NVRAMs file don't exist. Download default NVRAM file.
+[  445.771424] [21:18:31.678924][dhd][wlan]dhd_set_blob_support: ----- blob file exists (bcmdhd_clm.blob) -----
+[  445.771431] [21:18:31.678931][dhd][wlan]dhd_bus_download_firmware: firmware path=fw_bcmdhd.bin, nvram path=bcmdhd.cal_ES19
+[  445.771599] [21:18:31.679099][dhd][wlan]dhdpcie_download_code_file: dhd_tcm_test_enable 0, dhd_tcm_test_status 0, dhd_tcm_test_mode 2
+[  445.771604] [21:18:31.679104][dhd][wlan]dhdpcie_download_code_file: download firmware fw_bcmdhd.bin
+[  445.774171] [21:18:31.681671][dhd][wlan]dhd_os_get_img(Request Firmware API) success
+[  446.090808] [21:18:31.998308][dhd][wlan]dhd_os_get_img(Request Firmware API) success
+[  446.174790] [21:18:32.082291][dhd][wlan]dhdpcie_bus_write_vars: Download, Upload and compare of NVRAM succeeded.
+[  446.174795] [21:18:32.082296][dhd][wlan]New varsize is 21280, length token(nvram_csm)=0xeb3714c8
+[  446.175421] [21:18:32.082922][dhd][wlan]Download and compare of TLV 0xfeedc0de succeeded (size 128, addr 49ac54).
+[  446.175478] [21:18:32.082979][dhd][wlan]dhd_bus_support_dar_sec_status: buscorerev=72 chipid=0x4389
+[  446.175559] [21:18:32.083060][dhd][wlan]dhdpcie_bus_download_state: Took ARM out of Reset
+[  446.739600] [21:18:32.647100][dhd][wlan]dhdpcie_readshared: addr=0x3cfb50 nvram_csm=0xeb3714c8
+[  446.739610] [21:18:32.647112][dhd][wlan]### Total time ARM OOR to Readshared pass took 564087 usec ###
+[  446.739614] [21:18:32.647116][dhd][wlan]PCIe shared addr (0x003cfb50) read took 520000 usec before dongle is ready
+[  446.739716] [21:18:32.647218][dhd][wlan]FW supports DAR ? N
+[  446.740067] [21:18:32.647569][dhd][wlan]H2D DMA WR INDX : array size 172 = 4 * 43
+[  446.740072] [21:18:32.647574][dhd][wlan]D2H DMA RD INDX : array size 16 = 4 * 4
+[  446.740076] [21:18:32.647578][dhd][wlan]D2H DMA WR INDX : array size 16 = 4 * 4
+[  446.740080] [21:18:32.647582][dhd][wlan]H2D DMA RD INDX : array size 172 = 4 * 43
+[  446.740085] [21:18:32.647587][dhd][wlan]dhdpcie_readshared: max H2D queues 40
+[  446.740089] [21:18:32.647591][dhd][wlan]FW supports minidump ? N 
+[  446.740093] [21:18:32.647595][dhd][wlan]d2h_minidump: 0 d2h_minidump_override: 0
+[  446.740097] [21:18:32.647599][dhd][wlan]Dongle EDL support: 1
+[  446.740101] [21:18:32.647603][dhd][wlan]FW supports MD ring ? N
+[  446.740145] [21:18:32.647647][dhd][wlan]dhd_bus_init: Enabling bus->intr_enabled
+[  446.740170] [21:18:32.647672][dhd][wlan]dhd_prot_init:4213: h2d_max_txpost = 512
+[  446.740175] [21:18:32.647677][dhd][wlan]dhd_prot_init:4219: h2d_htput_max_txpost = 2048
+[  446.740193] [21:18:32.647695][dhd][wlan]dhd_prot_init: max_rxbufpost:1535 rx_buf_burst:64 rx_bufpost_threshold:64
+[  446.740198] [21:18:32.647700][dhd][wlan]ENABLING DW:0
+[  446.740203] [21:18:32.647705][dhd][wlan]Enable EDL host cap
+[  446.740608] [21:18:32.648110][dhd][wlan]dhd_prot_d2h_sync_init(): D2H sync mechanism is XORCSUM 
+[  446.740663] [21:18:32.648165][dhd][wlan]Attach flowrings pool for 40 rings
+[  446.740746] [21:18:32.648248][dhd][wlan]dhd_check_create_edl_rings: about to create EDL ring, ringid: 46 
+[  446.740752] [21:18:32.648254][dhd][wlan]dhd_send_d2h_ringcreate ringid: 3 idx: 46 max_h2d: 43
+[  446.740756] [21:18:32.648258][dhd][wlan]dhd_send_d2h_ringcreate: sending d2h EDL ring create: 
+[  446.740756]  max items=256; len_item=2048; ring_id=3; low_addr=0xff900000; high_addr=0x0
+[  446.742728] [21:18:32.650193][dhd][wlan]dhd_prot_process_d2h_ring_create_complete ring create Response status = 0 ring 3, id 0xfffc
+[  446.743070] [21:18:32.650572][dhd][wlan]
+[  446.743070] wlc_ver_major 14, wlc_ver_minor 4
+[  446.743074] [21:18:32.650576][dhd][wlan]dhd_get_memdump_info: MEMDUMP ENABLED = 2
+[  446.743573] [21:18:32.651075][dhd][wlan]dhd_sync_with_dongle: GET_REVINFO device 0x4441, vendor 0x14e4, chipnum 0x4389
+[  446.744078] [21:18:32.651580][dhd][wlan]dhd_sync_with_dongle: RxBuf Post : 2040
+[  446.744082] [21:18:32.651584][dhd][wlan]dhd_sync_with_dongle: RxBuf Post Alloc : 2040
+[  446.745759] [21:18:32.653261][dhd][wlan]dhd_alloc_cis: Local CIS buffer is alloced
+[  446.746420] [21:18:32.653922][dhd][wlan]dhd_preinit_ioctls: preinit_status IOVAR present, use optimised preinit
+[  446.746984] [21:18:32.654486][dhd][wlan]Firmware version = wl0: Apr  1 2026 09:52:54 version 20.101.91 (wlan=r1098710 c1 release2) FWID 01-68777be5
+[  446.749596] [21:18:32.657098][dhd][wlan]dhd_optimised_preinit_ioctls: axierror_logbuf_addr : 0x462c20
+[  446.750136] [21:18:32.657638][dhd][wlan]dhd_optimised_preinit_ioctls: use firmware generated mac_address 0a:xx:xx:xx:x8:fb
+[  446.750141] [21:18:32.657643][dhd][wlan]Clmblob file : bcmdhd_clm.blob
+[  446.750190] [21:18:32.657692][dhd][wlan]dhd_os_get_img(Request Firmware API) success
+[  446.750666] [21:18:32.658169][dhd][wlan]dhd_check_current_clm_data: ----- This FW is not included CLM data -----
+[  446.765144] [21:18:32.672646][dhd][wlan]dhd_apply_default_clm: CLM download succeeded 
+[  446.765484] [21:18:32.672962][dhd][wlan]MACEVENT: WLC_E_COUNTRY_CODE_CHANGED: Country code changed to US
+[  446.765694] [21:18:32.673179][dhd][wlan]dhd_rx_frame: net device is NOT registered. drop event packet
+[  446.765952] [21:18:32.673454][dhd][wlan]dhd_check_current_clm_data: ----- This FW is included CLM data -----
+[  446.765958] [21:18:32.673460][dhd][wlan]Firmware up: op_mode=0x0405, MAC=0a:xx:xx:xx:x8:fb
+[  446.768815] [21:18:32.676317][dhd][wlan]dhd_optimised_preinit_ioctls: tdls_enable=1 ret=0
+[  446.769856] [21:18:32.677358][dhd][wlan]dhd_optimised_preinit_ioctls: event_log_max_sets: 35 ret: 0
+[  446.770294] [21:18:32.677796][dhd][wlan]arp_enable:1 arp_ol:0
+[  446.770791] [21:18:32.678293][dhd][wlan]CLM version = Google.R4sub6
+[  446.771366] [21:18:32.678868][dhd][wlan]dhd_pno_init: Support Android Location Service
+[  446.771914] [21:18:32.679416][dhd][wlan]dhd_rtt_init : FTM is supported
+[  446.771918] [21:18:32.679420][dhd][wlan]dhd_rtt_init EXIT, err = 0
+[  446.771942] pcieh 0000:01:00.0: Direct firmware load for filter_ie failed with error -2
+[  446.771947] [21:18:32.679449][dhd][wlan]dhd_os_get_img_fwreq: request_firmware err: -2
+[  446.771951] [21:18:32.679453][dhd][wlan]dhd_os_get_img_fwreq(filter_ie) error : -30
+[  446.774055] [21:18:32.681557][dhd][wlan]dhd_optimised_preinit_ioctls: Monitor mode is not enabled in FW cap
+[  446.774610] [21:18:32.682112][dhd][wlan]dhd_get_preserve_log_numbers: use optimised use_logset_all_type
+[  446.775054] [21:18:32.682556][dhd][wlan]dhd_optimised_preinit_ioctls: d3_hostwake_delay IOVAR not present, proceed
+[  446.775460] [21:18:32.682962][dhd][wlan]dhd_optimised_preinit_ioctls: fr_phase_nibble enabled
+[  446.775463] [21:18:32.682965][dhd][wlan]dhd_clear_cis: Local CIS buffer is freed
+[  446.775469] [21:18:32.682972][dhd][wlan]dhd_bus_devreset: WLAN Power On Done
+[  446.775474] wbrc_wlan_on_ack: set wlan_on_ack
+[  446.775488] [21:18:32.682990][dhd][wlan]dhd_ndev_upd_features_handler: rtnl_lock held mostly by dhd_open, wait (1)
+[  446.776375] [21:18:32.683877][cfgp2p][wlan] wl_cfgp2p_supported : p2p is supported
+[  446.776383] [21:18:32.683885][cfg80211][wlan] wl_cfgp2p_generate_bss_mac : P2P Discovery address:62:xx:xx:xx:x3:60
+[  446.826726] [21:18:32.734228][cfg80211][wlan] wl_dongle_up : wl up
+[  446.826927] [21:18:32.734401][dhd][wlan]dhd_update_interface_flow_info: ifindex:0 previous role:0 new role:0
+[  446.827147] [21:18:32.734633][dhd][wlan]MACEVENT: WLC_E_IF, opcode:0x1  ifidx:0 role:0
+[  446.827341] [21:18:32.734830][dhd][wlan]dhd_rx_frame: net device is NOT registered. drop event packet
+[  446.828998] [21:18:32.736501][dhd][wlan]dhd_ndev_upd_features_handler: rtnl_lock held mostly by dhd_open, wait (2)
+[  446.830711] [21:18:32.738213][cfg80211][wlan] wl_config_chre : successfully enabled CHRE
+[  446.830717] [21:18:32.738219][cfg80211][wlan] __wl_update_wiphybands : __wl_update_wiphybands: Enter
+[  446.885014] [21:18:32.792516][dhd][wlan]dhd_ndev_upd_features_handler: rtnl_lock held mostly by dhd_open, wait (3)
+[  446.925717] [21:18:32.833219][cfg80211][wlan] wl_cellavoid_verify_avail_chan_list : chanspec 165/80(e0ab) is removed from avail list
+[  446.925723] [21:18:32.833225][cfg80211][wlan] wl_cellavoid_verify_avail_chan_list : chanspec 165l(d8a7) is removed from avail list
+[  446.925760] [21:18:32.833262][cfg80211][wlan] wl_cellavoid_dump_chan_info_list : wl_cellavoid_dump_chan_info_list: cellavoid_info->cell_chan_info_cnt(0), mandatory_flag(0), cell_chan_info_cnt(0), avail_chan_info_cnt(36)
+[  446.927963] [21:18:32.835465][cfg80211][wlan] __wl_cfg80211_up : scan_params version:3
+[  446.927967] [21:18:32.835469][cfg80211][wlan] __wl_cfg80211_up : join_ver:1
+[  446.929301] [21:18:32.836804][cfg80211][wlan] __wl_cfg80211_up : actframe_params v2
+[  446.934784] pcieh 0000:01:00.0: Direct firmware load for sarconfig.info failed with error -2
+[  446.934788] [21:18:32.842290][dhd][wlan]dhd_os_get_img_fwreq: request_firmware err: -2
+[  446.936576] [21:18:32.844078][cfg80211][wlan] wl_cfg80211_up : Roam channel cache enabled
+[  446.940143] [21:18:32.847645][cfg80211][wlan] wl_cfg80211_scan_mac_config : scanmac configured
+[  446.941013] [21:18:32.848516][dhd][wlan]dhd_ndev_upd_features_handler: rtnl_lock held mostly by dhd_open, wait (4)
+[  446.942048] [21:18:32.849551][dhd][wlan]dhd_tcpack_suppress_set 377: already set to 0
+[  446.945694] [21:18:32.853197][dhd][wlan]dhd_open: EXIT
+[  446.945726] [21:18:32.853229][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  446.945906] [21:18:32.853408][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  446.997029] [21:18:32.904529][dhd][wlan]dhd_ndev_upd_features_handler: netdev_update_features
+[  447.045357] [21:18:32.952858][cfg80211][wlan] _wl_cfg80211_add_if : if name: p2p-dev-wlan0, wl_iftype:7 
+[  447.045372] [21:18:32.952874][cfgp2p][wlan] wl_cfgp2p_add_p2p_disc_if : P2P interface registered
+[  447.045378] [21:18:32.952881][cfg80211][wlan] _wl_cfg80211_add_if : Vif created. dev->ifindex:255 cfg_iftype:10, vif_count:1
+[  447.068036] [21:18:32.975538][cfgp2p][wlan] wl_cfgp2p_set_firm_p2p : p2p dev addr : 62:xx:xx:xx:x3:60
+[  447.074074] [21:18:32.981577][cfgp2p][wlan] wl_cfgp2p_get_disc_idx : p2p_dev bsscfg_idx=2 ret=0
+[  447.112657] [21:18:33.020159][cfg80211][wlan] wl_cfgscan_map_nl80211_scan_type : scan flags. wl:0 cfg80211:4000
+[  447.112665] [21:18:33.020168][cfg80211][wlan] wl_scan_prep : n_channels:99 n_ssids:1 ver:3
+[  447.115637] [21:18:33.023140][cfg80211][wlan] wl_run_escan : LEGACY_SCAN sync ID: 1, bssidx: 0
+[  447.120865] [21:18:33.028365][dhd][wlan]dhd_dbg_msgtrace_seqchk lost 4 packets
+[  451.185686] [21:18:37.093140][dhd][wlan]MACEVENT: WLC_E_ESCAN_RESULT 69, status 0 sync-id 1
+[  451.185979] [][cfg80211][wlan] wl_print_event_data : event_type (69), ifidx: 0 bssidx: 0 scan_type:0
+[  451.185993] [21:18:37.093506][cfg80211][wlan] wl_escan_handler : ESCAN COMPLETED
+[  451.185998] [][cfg80211][wlan] wl_cfg80211_event : Enqueing escan completion (0). WQ state:0x2 
+[  451.186074] [21:18:37.093586][cfg80211][wlan] wl_notify_escan_complete : [wlan0] Report scan done.
+[  451.210046] [21:18:37.117558][cfg80211][wlan] wl_set_key_mgmt : No of akms 1
+[  451.210053] [21:18:37.117566][cfg80211][wlan] wl_set_key_mgmt : akms idx:0 0xfac02
+[  451.259917] [21:18:37.167430][cfg80211][wlan] wl_conn_debug_info : [wlan0] Connecting with 04:xx:xx:xx:xb:0e ssid_len:10 chan_cnt:1 eidx:42
+[  451.419133] [21:18:37.326620][dhd][wlan]MACEVENT: WLC_E_ASSOC_REQ_IE
+[  451.419502] [21:18:37.326998][dhd][wlan]MACEVENT: WLC_E_AUTH, MAC 04:xx:xx:xx:xb:0e, Open System, SUCCESS
+[  451.419671] [21:18:37.327184][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:1 event:3 status:0 reason:0 e_idx:43 04:xx:xx:xx:xb:0e
+[  451.423217] [21:18:37.330708][dhd][wlan]MACEVENT: WLC_E_ASSOC_RESP_IE
+[  451.423416] [21:18:37.330929][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:1 event:88 status:0 reason:0 e_idx:44 00:xx:xx:xx:x0:00
+[  451.423574] [21:18:37.331070][dhd][wlan]MACEVENT: WLC_E_LINK UP flags:0x1 status:0 reason:0
+[  451.423740] [21:18:37.331253][cfg80211][wlan] wl_print_event_data : event_type (16), ifidx: 0 bssidx: 0 status:0 reason:0
+[  451.423747] [21:18:37.331260][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:1 event:16 status:0 reason:0 e_idx:45 04:xx:xx:xx:xb:0e
+[  451.423751] [21:18:37.331265][cfg80211][wlan] wl_handle_sta_link_action : assoc_state:ASSOCIATING link action:ASSOC_DONE
+[  451.423801] [21:18:37.331315][cfg80211][wlan] _wl_cfgscan_cancel_scan : No scan in progress
+[  451.423867] [21:18:37.331362][dhd][wlan]MACEVENT: WLC_E_ASSOC, MAC 04:xx:xx:xx:xb:0e, SUCCESS
+[  451.430603] [21:18:37.338090][dhd][wlan]ETHER_TYPE_802_1X[wlan0] [RX]: EAPOL Packet, 4-way handshake, M1
+[  451.431970] [21:18:37.339484][cfg80211][wlan] wl_update_bss_info : Update bssinfo for ASSOCIATED bssid
+[  451.433790] [21:18:37.341303][cfg80211][wlan] wl_update_bss_info : Found AP in the cache - BSSID 04:xx:xx:xx:xb:0e
+[  451.437463] [21:18:37.344976][cfg80211][wlan] wl_connected_channel_debuggability : Connected center_freq:5620 flags:a
+[  451.437471] [21:18:37.344984][cfg80211][wlan] wl_bss_connect_done : [wlan0] Report connect result - connection succeeded
+[  451.437478] [21:18:37.344991][cfg80211][wlan] wl_post_linkup_ops : [wlan0] vendor oui: 27-00-FF 26-20-00 
+[  451.438012] [21:18:37.345524][dhd][wlan]dhd_prot_flow_ring_create: Send Flow Create Req flow ID 37 for peer 04:xx:xx:xx:xb:0e prio 3 ifindex 0 items 512
+[  451.439431] [21:18:37.346918][dhd][wlan]dhd_prot_flow_ring_create_response_process: Flow Create Response status = 0 Flow 37
+[  451.439719] [21:18:37.347216][dhd][wlan]ETHER_TYPE_802_1X[wlan0] [TX]: EAPOL Packet, 4-way handshake, M2 TX_PKTHASH:0xFFFF8000 TX_PKT_FATE:N/A
+[  451.441601] [21:18:37.349114][dhd][wlan]dhd_dump_mod_pkt_timer: Arm the pktcnt timer. reason=3
+[  451.441801] [21:18:37.349289][dhd][wlan]ETHER_TYPE_802_1X[wlan0] [TX]: EAPOL Packet, 4-way handshake, M2 TX_PKTHASH:0xFFFFD364 TX_PKT_FATE:TX_PKT_FATE_ACKED
+[  451.443729] [21:18:37.351220][dhd][wlan]ETHER_TYPE_802_1X[wlan0] [RX]: EAPOL Packet, 4-way handshake, M3
+[  451.444140] [21:18:37.351653][dhd][wlan]ETHER_TYPE_802_1X[wlan0] [TX]: EAPOL Packet, 4-way handshake, M4 TX_PKTHASH:0xFFFF0008 TX_PKT_FATE:N/A
+[  451.444190] [21:18:37.351702][cfg80211][wlan] wl_add_keyext : key index (0)
+[  451.447584] [21:18:37.355098][cfg80211][wlan] wl_roam_off_config : roam enabled for wlan0
+[  451.447591] [21:18:37.355105][cfg80211][wlan] wl_android_rcroam_turn_on : RCROAM mode enable
+[  451.447749] [21:18:37.355238][dhd][wlan]ETHER_TYPE_802_1X[wlan0] [TX]: EAPOL Packet, 4-way handshake, M4 TX_PKTHASH:0xFFFFD364 TX_PKT_FATE:TX_PKT_FATE_ACKED
+[  451.451255] [21:18:37.358769][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:2 event:7 status:0 reason:0 e_idx:46 04:xx:xx:xx:xb:0e
+[  451.458777] [21:18:37.366290][cfg80211][wlan] wl_add_keyext : [wlan0] wsec key set. key_idx:0 cipher:0xfac04, key.iv_initialized 1
+[  451.466644] [21:18:37.374157][cfg80211][wlan] wl_cfg80211_add_key : wsec_key applied. key_idx:1 cipher:0xfac04, key.iv_initialized 1
+[  451.472873] [21:18:37.380358][dhd][wlan]MACEVENT: WLC_E_JOIN, MAC 04:xx:xx:xx:xb:0e
+[  451.473080] [21:18:37.380594][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:2 event:1 status:0 reason:0 e_idx:47 04:xx:xx:xx:xb:0e
+[  451.473229] [21:18:37.380725][dhd][wlan]MACEVENT: WLC_E_SET_SSID, MAC 04:xx:xx:xx:xb:0e
+[  451.473411] [21:18:37.380924][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:2 event:0 status:0 reason:0 e_idx:48 04:xx:xx:xx:xb:0e
+[  451.477438] [21:18:37.384951][cfg80211][wlan] wl_cfg80211_change_station : [wlan0] WLC_SCB_AUTHORIZE 04:xx:xx:xx:xb:0e
+[  451.481364] [21:18:37.388877][cfg80211][wlan] wl_apply_per_sta_conn_suspend_settings : apply sta settings for suspend:0
+[  451.485127] [21:18:37.392640][dhd][wlan]dhd_prot_flow_ring_create: Send Flow Create Req flow ID 41 for peer 33:xx:xx:xx:x0:16 prio 0 ifindex 0 items 2048
+[  451.485549] [21:18:37.393035][dhd][wlan]dhd_prot_flow_ring_create_response_process: Flow Create Response status = 0 Flow 41
+[  452.169013] [21:18:38.076527][dhd][wlan]DHCP DISCOVER[REQUEST][wlan0] [TX] - TX_PKTHASH:0xFFFF0008 TX_PKT_FATE:N/A
+[  452.170461] [21:18:38.077938][dhd][wlan]DHCP DISCOVER[REQUEST][wlan0] [TX] - TX_PKTHASH:0xFFFFD364 TX_PKT_FATE:TX_PKT_FATE_ACKED
+[  452.173418] [21:18:38.080912][dhd][wlan]DHCP OFFER[REPLY][wlan0] [RX]
+[  452.217021] [21:18:38.124536][dhd][wlan]DHCP REQUEST[REQUEST][wlan0] [TX] - TX_PKTHASH:0xFFFF0008 TX_PKT_FATE:N/A
+[  452.218476] [21:18:38.125964][dhd][wlan]DHCP REQUEST[REQUEST][wlan0] [TX] - TX_PKTHASH:0xFFFFD364 TX_PKT_FATE:TX_PKT_FATE_ACKED
+[  452.220051] [21:18:38.127546][dhd][wlan]DHCP ACK[REPLY][wlan0] [RX]
+[  456.448985] [21:18:42.356514][dhd][wlan]============= PACKET COUNT SUMMARY ============
+[  456.449002] [21:18:42.356532][dhd][wlan]- Reason: CONNECT_SUCCESS
+[  456.449009] [21:18:42.356539][dhd][wlan]- Duration: 5000 msec(s)
+[  456.449014] [21:18:42.356544][dhd][wlan]- ARP PACKETS: tx_success:1 tx_fail:0 rx_cnt:7
+[  456.449020] [21:18:42.356550][dhd][wlan]- DNS PACKETS: tx_success:0 tx_fail:0 rx_cnt:0
+[  456.449024] [21:18:42.356555][dhd][wlan]============= END OF COUNT SUMMARY ============
+[  471.744302] [21:18:57.651877][dhd][wlan]dhd_prot_process_msgbuf_edl: WARNING! EDL watermark hit, num items=9; rd=62; wr=71; depth=256;
+[  471.744560] [21:18:57.652151][dhd][wlan][Repeats 0 times]
+[  591.293020] [21:20:57.199701][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  591.293417] [21:20:57.200101][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  591.293962] [21:20:57.200646][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  591.294104] [21:20:57.200790][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  621.334869] [21:21:27.241279][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  621.334942] [21:21:27.241354][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  621.335029] [21:21:27.241440][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  621.335045] [21:21:27.241457][cfg80211][wlan] wl_cfg80211_netdev_notifier_call : wdev null. Do nothing
+[  667.057706] [21:22:12.963880][dhd][wlan]ETHER_TYPE_802_1X[wlan0] [RX]: EAPOL Packet, GROUP Key handshake, M1 Replay Counter: 0000000000000003
+[  667.060754] [21:22:12.966976][cfg80211][wlan] wl_cfg80211_add_key : wsec_key applied. key_idx:2 cipher:0xfac04, key.iv_initialized 1
+[  667.070202] [21:22:12.976423][dhd][wlan]ETHER_TYPE_802_1X[wlan0] [TX]: EAPOL Packet, GROUP Key handshake, M2 Replay Counter: 0000000000000003 TX_PKTHASH:0xFFFF0008 TX_PKT_FATE:N/A
+[  667.071443] [21:22:12.977636][dhd][wlan]ETHER_TYPE_802_1X[wlan0] [TX]: EAPOL Packet, GROUP Key handshake, M2 Replay Counter: 0000000000000003 TX_PKTHASH:0xFFFFD364 TX_PKT_FATE:TX_PKT_FATE_ACKED
+[  667.071672] [21:22:12.977879][dhd][wlan]dhd_dump_mod_pkt_timer: Arm the pktcnt timer. reason=2
+[  672.258353] [21:22:18.164527][dhd][wlan]============= PACKET COUNT SUMMARY ============
+[  672.258579] [21:22:18.164779][dhd][wlan]- Reason: GROUP_KEY_UPDATE
+[  672.258725] [21:22:18.164925][dhd][wlan]- Duration: 5000 msec(s)
+[  672.258867] [21:22:18.165067][dhd][wlan]- ARP PACKETS: tx_success:1 tx_fail:0 rx_cnt:4
+[  672.259018] [21:22:18.165218][dhd][wlan]- DNS PACKETS: tx_success:0 tx_fail:0 rx_cnt:0
+[  672.259172] [21:22:18.165372][dhd][wlan]============= END OF COUNT SUMMARY ============
