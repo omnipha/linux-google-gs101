@@ -103,6 +103,28 @@ for app in ${APPS}; do
 done
 INSTALLED_APPS=$(echo "${INSTALLED_APPS}" | xargs)
 
+# 6. Text Scaling Factor: gsettings / dconf / gschema override (Target: 1.3)
+TEXT_SCALING=""
+if command -v gsettings >/dev/null 2>&1; then
+    TEXT_SCALING=$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null || echo "")
+    if [ -z "${TEXT_SCALING}" ] && [ -S "/run/user/10000/bus" ]; then
+        TEXT_SCALING=$(env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/10000/bus" gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null || echo "")
+    fi
+    if [ -z "${TEXT_SCALING}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+        TEXT_SCALING=$(dbus-run-session -- gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null || echo "")
+    fi
+fi
+if [ -z "${TEXT_SCALING}" ] && command -v dconf >/dev/null 2>&1; then
+    TEXT_SCALING=$(dconf read /org/gnome/desktop/interface/text-scaling-factor 2>/dev/null || echo "")
+fi
+
+GSCHEMA_OVERRIDE_FOUND=false
+if grep -qE "text-scaling-factor\s*=\s*1\.3" /usr/share/glib-2.0/schemas/*.override 2>/dev/null; then
+    GSCHEMA_OVERRIDE_FOUND=true
+elif grep -qE "text-scaling-factor\s*=\s*1\.3" /etc/dconf/db/local.d/* 2>/dev/null; then
+    GSCHEMA_OVERRIDE_FOUND=true
+fi
+
 cat << USABILITY_EOF
 ---USABILITY_BEGIN---
 SQUEEK_BIN=${SQUEEK_BIN}
@@ -114,6 +136,8 @@ ROTATION_INFO=${ROTATION_INFO}
 FB0_BLANK_READABLE=${FB0_BLANK_READABLE}
 POWER_KEY_FOUND=${POWER_KEY_FOUND}
 INSTALLED_APPS=${INSTALLED_APPS}
+TEXT_SCALING=${TEXT_SCALING}
+GSCHEMA_OVERRIDE_FOUND=${GSCHEMA_OVERRIDE_FOUND}
 ---USABILITY_END---
 USABILITY_EOF
 REMOTE_SCRIPT_EOF
@@ -193,6 +217,27 @@ if expected_set.issubset(installed_set):
 else:
     missing = sorted(list(expected_set - installed_set))
     results.append({"id": "app_set", "status": "FAIL", "value": f"Missing applications: {missing} (found: {sorted(list(installed_set))}). Run install-apps.sh."})
+
+# 6. Text Scaling Factor (Target: 1.3)
+text_scaling_raw = fields.get("TEXT_SCALING", "").strip()
+gschema_override = fields.get("GSCHEMA_OVERRIDE_FOUND", "false").lower() == "true"
+scaling_val = None
+if text_scaling_raw:
+    clean_val = text_scaling_raw.replace("@d", "").strip()
+    try:
+        scaling_val = float(clean_val)
+    except ValueError:
+        pass
+
+if scaling_val is not None:
+    if abs(scaling_val - 1.3) < 0.05:
+        results.append({"id": "text_scaling", "status": "PASS", "value": f"text-scaling-factor={scaling_val} (matches target 1.3)"})
+    else:
+        results.append({"id": "text_scaling", "status": "FAIL", "value": f"text-scaling-factor={scaling_val} (expected 1.3 for high-DPI panel)"})
+elif gschema_override:
+    results.append({"id": "text_scaling", "status": "PASS", "value": "text-scaling-factor=1.3 configured in gschema/dconf system override"})
+else:
+    results.append({"id": "text_scaling", "status": "FAIL", "value": "text-scaling-factor not configured to 1.3 (neither active gsettings/dconf nor system override found)"})
 
 passes = sum(1 for r in results if r["status"] == "PASS")
 fails = sum(1 for r in results if r["status"] == "FAIL")

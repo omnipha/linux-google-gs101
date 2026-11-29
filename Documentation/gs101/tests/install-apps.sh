@@ -90,16 +90,44 @@ if [ "${ONLINE_OK}" != "true" ]; then
     '
 fi
 
-echo "[3/3] Verifying installed applications and binaries (apk info -e, which) ..."
+echo "[3/4] Verifying installed applications and binaries (apk info -e, which) ..."
 ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" '
     set -euo pipefail
     echo "--- Package Registration (apk info -e) ---"
-    apk info -e foot lxterminal pcmanfm galculator gnome-calculator squeekboard
+    apk info -e foot lxterminal pcmanfm galculator gnome-calculator squeekboard wlr-randr
 
     echo "--- Binary Paths (which) ---"
-    for bin in foot lxterminal pcmanfm galculator gnome-calculator squeekboard; do
+    for bin in foot lxterminal pcmanfm galculator gnome-calculator squeekboard wlr-randr; do
         which "$bin" || echo "MISSING BINARY: $bin"
     done
+'
+
+echo "[4/4] Configuring persistent text-scaling-factor=1.3 (Issue #10) ..."
+ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" '
+    set -euo pipefail
+    echo "--> Writing gschema override for text-scaling-factor=1.3 ..."
+    sudo mkdir -p /usr/share/glib-2.0/schemas
+    cat << "OVERRIDE_EOF" | sudo tee /usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override >/dev/null
+[org.gnome.desktop.interface]
+text-scaling-factor=1.3
+OVERRIDE_EOF
+    sudo chmod 0644 /usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override
+    if command -v glib-compile-schemas >/dev/null 2>&1; then
+        sudo glib-compile-schemas /usr/share/glib-2.0/schemas/
+        echo "  glib-compile-schemas executed."
+    fi
+
+    # Set user session gsettings if bus is accessible
+    if command -v gsettings >/dev/null 2>&1; then
+        if [ -S "/run/user/10000/bus" ]; then
+            sudo -u user env XDG_RUNTIME_DIR=/run/user/10000 \
+                DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/10000/bus" \
+                gsettings set org.gnome.desktop.interface text-scaling-factor 1.3 2>/dev/null || true
+        fi
+        if command -v dbus-run-session >/dev/null 2>&1; then
+            sudo -u user dbus-run-session -- gsettings set org.gnome.desktop.interface text-scaling-factor 1.3 2>/dev/null || true
+        fi
+    fi
 '
 
 echo "=== install-apps.sh completed successfully. ==="

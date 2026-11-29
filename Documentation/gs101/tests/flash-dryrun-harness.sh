@@ -195,6 +195,8 @@ ROTATION_INFO=Transform: normal
 FB0_BLANK_READABLE=true
 POWER_KEY_FOUND=true
 INSTALLED_APPS=foot lxterminal pcmanfm galculator gnome-calculator
+TEXT_SCALING=1.3
+GSCHEMA_OVERRIDE_FOUND=true
 ---USABILITY_END---
 USABILITY_MOCK
         exit 0
