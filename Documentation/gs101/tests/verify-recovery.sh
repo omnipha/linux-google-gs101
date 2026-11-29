@@ -65,6 +65,8 @@ if [ -e /dev/input/event1 ]; then
     TOUCH_EV_EXISTS=true
     if [ -f /sys/class/input/event1/device/name ]; then
         TOUCH_DEV_NAME=$(cat /sys/class/input/event1/device/name 2>/dev/null || echo "")
+    elif grep -q "s6sy761" /proc/bus/input/devices 2>/dev/null; then
+        TOUCH_DEV_NAME="s6sy761"
     elif grep -q "sec_touchscreen" /proc/bus/input/devices 2>/dev/null; then
         TOUCH_DEV_NAME="sec_touchscreen"
     fi
@@ -73,11 +75,11 @@ fi
 # 7. Touch IRQ delta over 3s
 IRQ_SEC_TS_FOUND=false
 IRQ_DELTA=0
-if grep -q "sec_ts" /proc/interrupts 2>/dev/null; then
+if grep -qE "(sec_ts|s6sy761)" /proc/interrupts 2>/dev/null; then
     IRQ_SEC_TS_FOUND=true
-    IRQ1=$(grep -E "sec_ts" /proc/interrupts 2>/dev/null | awk '{for(i=2;i<=NF-2;i++) s+=$i} END {print s+0}')
+    IRQ1=$(grep -E "(sec_ts|s6sy761)" /proc/interrupts 2>/dev/null | awk '{for(i=2;i<=NF-2;i++) s+=$i} END {print s+0}')
     sleep 3
-    IRQ2=$(grep -E "sec_ts" /proc/interrupts 2>/dev/null | awk '{for(i=2;i<=NF-2;i++) s+=$i} END {print s+0}')
+    IRQ2=$(grep -E "(sec_ts|s6sy761)" /proc/interrupts 2>/dev/null | awk '{for(i=2;i<=NF-2;i++) s+=$i} END {print s+0}')
     IRQ_DELTA=$(( IRQ2 - IRQ1 ))
 fi
 
@@ -105,7 +107,7 @@ DEF_ROUTE=$(ip route show default 2>/dev/null || echo "")
 
 # 12. DNS 1.1.1.1
 DNS_FOUND=false
-if resolvectl status 2>/dev/null | grep -q "1\.1\.1\.1"; then
+if resolvectl status 2>/dev/null | grep "1\.1\.1\.1" >/dev/null 2>&1; then
     DNS_FOUND=true
 elif grep -q "1\.1\.1\.1" /etc/resolv.conf 2>/dev/null; then
     DNS_FOUND=true
@@ -223,7 +225,7 @@ else:
 # 6. Touchscreen event device
 touch_exists = fields.get("TOUCH_EV_EXISTS", "false").lower() == "true"
 touch_name = fields.get("TOUCH_DEV_NAME", "")
-if touch_exists and ("sec_touch" in touch_name.lower() or touch_name == ""):
+if touch_exists and (any(x in touch_name.lower() for x in ["s6sy", "sec_touch", "touchscreen"]) or touch_name == ""):
     results.append({"id": "touchscreen_event", "status": "PASS", "value": f"/dev/input/event1 ({touch_name})"})
 else:
     results.append({"id": "touchscreen_event", "status": "FAIL", "value": f"Touch event node missing or unexpected: exists={touch_exists}, name={touch_name}"})
@@ -232,7 +234,7 @@ else:
 irq_found = fields.get("IRQ_SEC_TS_FOUND", "false").lower() == "true"
 irq_delta = int(fields.get("IRQ_DELTA", "0"))
 if not irq_found:
-    results.append({"id": "touch_irq_delta", "status": "FAIL", "value": "sec_ts interrupt not registered in /proc/interrupts"})
+    results.append({"id": "touch_irq_delta", "status": "FAIL", "value": "touch interrupt (s6sy761/sec_ts) not registered in /proc/interrupts"})
 elif irq_delta > 0:
     results.append({"id": "touch_irq_delta", "status": "PASS", "value": f"delta={irq_delta} touches detected"})
 else:
@@ -254,7 +256,7 @@ egl_info = fields.get("EGL_INFO", "").strip()
 if not egl_info:
     results.append({"id": "eglinfo_renderer", "status": "INFO", "value": "eglinfo not available or not installed"})
 elif any(x in egl_info.lower() for x in ["llvmpipe", "soft"]):
-    results.append({"id": "eglinfo_renderer", "status": "FAIL", "value": f"Software rasterizer detected: {eggl_info}"})
+    results.append({"id": "eglinfo_renderer", "status": "FAIL", "value": f"Software rasterizer detected: {egl_info}"})
 elif any(x in egl_info.lower() for x in ["panfrost", "mali"]):
     results.append({"id": "eglinfo_renderer", "status": "PASS", "value": f"Hardware acceleration confirmed: {egl_info}"})
 else:
