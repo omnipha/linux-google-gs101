@@ -135,3 +135,47 @@ Removed `bcmdhd` from `/etc/modules-load.d/gs101-wifi.conf` and updated [image-b
 
 3. **Complete Patch**:
    Consolidated into [bcmdhd-kernel73-complete.diff](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff).
+
+---
+
+## 5. Live On-Target Verification Measurements (2026-11-29 16:24–16:26 CET)
+
+Following deployment to target `/lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko` and blacklisting in `/etc/modprobe.d/bcmdhd-blacklist.conf`:
+
+1. **Target Module Checksum**:
+   ```bash
+   sudo sha256sum /lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko
+   ```
+   Verified: `725ff1c0e2818d904427d8e4f82057959b0e89e7f791224e54db18266ad55434`.
+
+2. **Watchdog-Armed Insertion & Magic Close**:
+   ```bash
+   sudo bash -c "exec 3>/dev/watchdog0; timeout 20 insmod /lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko && echo -n V >&3 && exec 3>&-"
+   ```
+   Result: Exit code 0, loaded in <1 s. Magic close `V` cleanly disarmed `watchdog0` without triggering unhandled watchdog warnings.
+
+3. **Workqueue Non-Blocking Concurrency Verification**:
+   Kernel log captured `dhd_ndev_upd_features_handler` yielding gracefully during `dhd_open`:
+   ```text
+   [dhd][wlan]dhd_ndev_upd_features_handler: rtnl_lock held mostly by dhd_open, wait (1..8)
+   [dhd][wlan]dhd_open: EXIT
+   [dhd][wlan]dhd_ndev_upd_features_handler: netdev_update_features
+   ```
+   No unbounded loops or thread starvation observed.
+
+4. **Interface Bringup & Scanning**:
+   ```bash
+   sudo ip link set wlan0 up
+   sudo iw dev wlan0 scan | grep SSID
+   ```
+   Captured live networks across 2.4 GHz and 5 GHz bands (`DIRECT-2F-HP Laser 150nw`, `michel*`, `godzilla`, `PYUR Community`, `frijola`).
+
+5. **Interface Down/Up & Module Reload**:
+   - `sudo ip link set wlan0 down && sudo ip link set wlan0 up` completed instantaneously.
+   - `sudo rmmod bcmdhd` executed cleanly under armed watchdog with exit code 0.
+   - Module re-inserted and verified with subsequent full-band scan (`ESCAN COMPLETED`, `Report scan done`).
+
+6. **System Stability & Deadlock Freedom Audit**:
+   - `echo w > /proc/sysrq-trigger` confirmed **0 blocked tasks** across the entire kernel.
+   - `sudo -n true` and session login responsive with zero latency.
+   - D3ACK timeout count in `dmesg`: **0** (PCIe continuously maintained in D0).
