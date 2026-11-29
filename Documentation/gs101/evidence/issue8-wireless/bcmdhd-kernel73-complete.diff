@@ -1,6 +1,17 @@
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd.h /tmp/opencode/gs101/bcmdhd73/dhd.h
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd.h	2026-11-28 10:50:22.610000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd.h	2026-11-29 17:48:44.623832483 +0100
+@@ -2561,6 +2561,7 @@
+ extern void *dhd_os_open_image1(dhd_pub_t *pub, char *filename); /* rev1 function signature */
+ extern void dhd_os_close_image1(dhd_pub_t *pub, void *image);
+ extern void dhd_os_wd_timer(void *bus, uint wdtick);
++extern void dhd_stop_all_timers_on_trap(dhd_pub_t *dhdp);
+ #ifdef DHD_PCIE_RUNTIMEPM
+ extern void dhd_os_runtimepm_timer(void *bus, uint tick);
+ #endif /* DHD_PCIE_RUNTIMEPM */
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_linux.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c	2026-11-28 10:50:22.677000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 17:29:10.617836960 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 17:52:19.020979620 +0100
 @@ -321,7 +321,9 @@
  #endif /* ENABLE_WAKEUP_PKT_DUMP */
  #endif /* defined(CONFIG_PM_SLEEP) */
@@ -61,8 +72,8 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
 -					    jiffies +
 -					    msecs_to_jiffies(dhd_watchdog_ms) -
 -					    min(msecs_to_jiffies(dhd_watchdog_ms), time_lapse));
-+				/* Reschedule the watchdog only if interval > 0 */
-+				if (dhd->wd_timer_valid && dhd_watchdog_ms > 0) {
++				/* Reschedule the watchdog only if interval > 0 and no trap */
++				if (dhd->wd_timer_valid && dhd_watchdog_ms > 0 && !dhd->pub.dongle_trap_occured) {
 +					unsigned long interval = msecs_to_jiffies(dhd_watchdog_ms);
 +					if (interval == 0)
 +						interval = HZ;
@@ -87,7 +98,47 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	DHD_GENERAL_UNLOCK(&dhd->pub, flags);
  #ifdef BCMPCIE
  	DHD_OS_WD_WAKE_UNLOCK(&dhd->pub);
-@@ -5070,13 +5080,17 @@
+@@ -4787,8 +4797,6 @@
+ 		ret = down_interruptible (&tsk->sema);
+ 		if (ret == 0) {
+ 			unsigned long flags;
+-			unsigned long jiffies_at_start = jiffies;
+-			unsigned long time_lapse;
+ 
+ 			SMP_RD_BARRIER_DEPENDS();
+ 			if (tsk->terminated) {
+@@ -4806,24 +4814,13 @@
+ 					}
+ 				}
+ 				DHD_GENERAL_LOCK(&dhd->pub, flags);
+-				time_lapse = jiffies - jiffies_at_start;
+ 
+-				/* Reschedule the watchdog */
+-				if (dhd->rpm_timer_valid) {
+-#ifdef RPM_FAST_TRIGGER
+-					/* reset rpm_fast_trigger flags */
+-					if (dhd->pub.rpm_fast_trigger) {
+-						mod_timer(&dhd->rpm_timer, jiffies +
+-							msecs_to_jiffies(dhd_fast_runtimepm_ms));
+-					} else
+-#endif /* RPM_FAST_TRIGGER */
+-					{
+-						mod_timer(&dhd->rpm_timer,
+-							jiffies +
+-							msecs_to_jiffies(dhd_runtimepm_ms) -
+-							min(msecs_to_jiffies(dhd_runtimepm_ms),
+-								time_lapse));
+-					}
++				/* Reschedule the runtime PM timer only if valid, no trap, and interval > 0 */
++				if (dhd->rpm_timer_valid && !dhd->pub.dongle_trap_occured && dhd_runtimepm_ms > 0) {
++					unsigned long interval = msecs_to_jiffies(dhd_runtimepm_ms);
++					if (interval == 0)
++						interval = HZ;
++					mod_timer(&dhd->rpm_timer, jiffies + interval);
+ 				}
+ 
+ 				DHD_GENERAL_UNLOCK(&dhd->pub, flags);
+@@ -5070,13 +5067,17 @@
  	 * the tasklet is initialized in dhd_attach()
  	 */
  	/* Call bus dpc unless it indicated down (then clean stop) */
@@ -108,7 +159,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		} else {
  			dhd_plat_report_bh_sched(dhd->pub.plat_info, 0);
  		}
-@@ -8019,14 +8033,24 @@
+@@ -8019,14 +8020,24 @@
  {
  	int err = 0;
  #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
@@ -140,7 +191,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	}
  #else
  	if (need_rtnl_lock) {
-@@ -9059,6 +9083,7 @@
+@@ -9059,6 +9070,7 @@
  	}
  	memset(dhd, 0, sizeof(dhd_info_t));
  	dhd_state |= DHD_ATTACH_STATE_DHD_ALLOC;
@@ -148,7 +199,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  	dhd->unit = dhd_found + instance_base; /* do not increment dhd_found, yet */
  
-@@ -10145,7 +10170,7 @@
+@@ -10145,7 +10157,7 @@
  
  #if defined(BCMPCIE_OOB_HOST_WAKE)
  	dhd_bus_oob_intr_set(dhdp, TRUE);
@@ -157,7 +208,100 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	/* Enable oob at firmware */
  	dhd_enable_oob_intr(dhd->pub.bus, TRUE);
  #endif /* BCMPCIE_OOB_HOST_WAKE */
-@@ -21892,9 +21917,14 @@
+@@ -15304,8 +15316,8 @@
+ 
+ 	DHD_GENERAL_LOCK(pub, flags);
+ 
+-	/* don't start the wd until fw is loaded */
+-	if (pub->busstate == DHD_BUS_DOWN) {
++	/* don't start the wd if bus is down or trapped */
++	if ((pub->busstate == DHD_BUS_DOWN || pub->dongle_trap_occured) && wdtick) {
+ 		DHD_GENERAL_UNLOCK(pub, flags);
+ #ifdef BCMSDIO
+ 		if (!wdtick) {
+@@ -15385,9 +15397,9 @@
+ 
+ 	DHD_GENERAL_LOCK(pub, flags);
+ 
+-	/* don't start the RPM until fw is loaded */
+-	if (DHD_BUS_CHECK_DOWN_OR_DOWN_IN_PROGRESS(pub)) {
+-		if (dhd->rpm_timer_valid == FALSE) {
++	/* don't start the RPM if bus is down or trapped */
++	if (DHD_BUS_CHECK_DOWN_OR_DOWN_IN_PROGRESS(pub) || pub->dongle_trap_occured) {
++		if (tick || dhd->rpm_timer_valid == FALSE) {
+ 			DHD_GENERAL_UNLOCK(pub, flags);
+ 			return;
+ 		}
+@@ -15431,6 +15443,68 @@
+ }
+ #endif /* DHD_PCIE_RUNTIMEPM */
+ 
++void
++dhd_stop_all_timers_on_trap(dhd_pub_t *dhdp)
++{
++	dhd_info_t *dhd;
++	unsigned long flags;
++	struct net_device *net;
++
++	if (!dhdp || !dhdp->info)
++		return;
++
++	dhd = (dhd_info_t *)dhdp->info;
++	dhdp->dongle_trap_occured = TRUE;
++
++	DHD_ERROR(("%s: Stopping and deleting all DHD timers and delayed work on trap\n", __FUNCTION__));
++
++	/* 1. Stop DHD watchdog timer */
++	DHD_GENERAL_LOCK(dhdp, flags);
++	dhd->wd_timer_valid = FALSE;
++	DHD_GENERAL_UNLOCK(dhdp, flags);
++	del_timer(&dhd->timer);
++
++	/* 2. Stop DHD Runtime PM timer */
++#ifdef DHD_PCIE_RUNTIMEPM
++	DHD_GENERAL_LOCK(dhdp, flags);
++	dhd->rpm_timer_valid = FALSE;
++	DHD_GENERAL_UNLOCK(dhdp, flags);
++	del_timer(&dhd->rpm_timer);
++#endif
++
++	/* 3. Cancel DHD delayed works */
++#if defined(SHOW_LOGTRACE) && !defined(DHD_USE_KTHREAD_FOR_LOGTRACE)
++	cancel_delayed_work(&dhd->event_log_dispatcher_work);
++#endif
++#ifdef EWP_EDL
++	cancel_delayed_work(&dhd->edl_dispatcher_work);
++#endif
++	cancel_delayed_work(&dhd->dhd_dpc_dispatcher_work);
++
++	/* 4. Cancel packet dump timer */
++	if (dhdp->pktcnts) {
++		dhd_dump_pkt_clear(dhdp);
++	}
++
++	/* 6. Cancel cfg80211 timers and delayed works */
++	net = dhd_idx2net(dhdp, 0);
++	if (net) {
++		struct bcm_cfg80211 *cfg = wl_get_cfg(net);
++		if (cfg) {
++			cancel_delayed_work(&cfg->recovery_work);
++			cancel_delayed_work(&cfg->sched_scan_stop_work);
++			cancel_delayed_work(&cfg->pm_enable_work);
++			cancel_delayed_work(&cfg->loc.work);
++			cancel_delayed_work(&cfg->ap_work);
++			del_timer(&cfg->scan_timeout);
++#if defined(DHCP_SCAN_SUPPRESS)
++			del_timer(&cfg->scan_supp_timer);
++#endif
++			del_timer(&cfg->roam_timeout);
++		}
++	}
++}
++
+ int
+ dhd_os_get_img_fwreq(const struct firmware **fw, char *file_path)
+ {
+@@ -21892,9 +21966,14 @@
  	bcm_binit(&strbuf, tmp_buf, KIRQ_PRINT_BUF_LEN);
  	raw_spin_lock_irqsave(&desc->lock, flags);
  	bcm_bprintf(&strbuf, "dhd irq %u:", irq_num);
@@ -327,8 +471,74 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	agg_db_info->direct_db_cnt = 0;
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.c	2026-11-28 10:50:22.762000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c	2026-11-29 17:28:48.485748638 +0100
-@@ -12701,9 +12701,9 @@
++++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c	2026-11-29 17:50:06.638477535 +0100
+@@ -3152,6 +3152,8 @@
+ 	if (!bus->dhd)
+ 		return;
+ 
++	dhd_stop_all_timers_on_trap(bus->dhd);
++
+ 	if (bus->dhd->busstate == DHD_BUS_DOWN) {
+ 		DHD_ERROR(("%s: already down by net_dev_reset\n", __FUNCTION__));
+ 		goto done;
+@@ -4593,8 +4595,10 @@
+ {
+ 	char *failed_if;
+ 
+-	/* Call the bus module watchdog */
+-	dhd_bus_watchdog(bus->dhd);
++	if (bus->dhd) {
++		bus->dhd->dongle_trap_occured = TRUE;
++		dhd_stop_all_timers_on_trap(bus->dhd);
++	}
+ 
+ 	/* Get the failed interface name to be later used by
+ 	 * dhd_monitor to capture the required logs
+@@ -5110,6 +5114,7 @@
+ 			if ((bcmerror = dhdpcie_bus_membytes(bus, FALSE,
+ 				bus->pcie_sh->trap_addr, (uint8*)tr, sizeof(trap_t))) < 0) {
+ 				bus->dhd->dongle_trap_occured = TRUE;
++				dhd_stop_all_timers_on_trap(bus->dhd);
+ 				goto done1;
+ 			}
+ 			dhd_bus_dump_trap_info(bus, &strbuf);
+@@ -5174,6 +5179,7 @@
+ 		*/
+ 		if (dongle_trap_occured) {
+ 			bus->dhd->dongle_trap_occured = TRUE;
++			dhd_stop_all_timers_on_trap(bus->dhd);
+ 			if (bus->dhd->check_trap_rot &&
+ 				bus->dhd->ext_trap_data_supported &&
+ 				bus->pcie_sh->flags2 & PCIE_SHARED2_ETD_ADDR_SUPPORT) {
+@@ -5218,6 +5224,7 @@
+ 		DHD_ERROR(("%s: TRAP/ASSERT flag not set in shared flags:0x%x\n",
+ 			__FUNCTION__, bus->pcie_sh->flags));
+ 		bus->dhd->dongle_trap_occured = TRUE;
++		dhd_stop_all_timers_on_trap(bus->dhd);
+ #ifdef DHD_FW_COREDUMP
+ 		if (bus->dhd->up == 0) {
+ 			DHD_ERROR(("%s: socram will be collected in dhd_net_bus_devreset failure\n",
+@@ -5248,6 +5255,7 @@
+ 		 * log_dump logic can rely on only one flag dongle_trap_occured.
+ 		 */
+ 		bus->dhd->dongle_trap_occured = TRUE;
++		dhd_stop_all_timers_on_trap(bus->dhd);
+ 		dhdpcie_schedule_log_dump(bus);
+ 	}
+ 	if (MULTIBP_ENAB(bus->sih)) {
+@@ -12174,6 +12182,11 @@
+ static void
+ dhdpcie_fw_trap(dhd_bus_t *bus)
+ {
++	if (bus->dhd) {
++		bus->dhd->dongle_trap_occured = TRUE;
++		dhd_stop_all_timers_on_trap(bus->dhd);
++	}
++
+ 	if (bus->dhd->db7_trap.fw_db7w_trap) {
+ 		uint32 addr = dhd_bus_db1_addr_3_get(bus);
+ 
+@@ -12701,9 +12714,9 @@
  
  	bus->dpc_entry_time = OSL_LOCALTIME_NS();
  
@@ -340,7 +550,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			return 0;
  		}
  	}
-@@ -12778,6 +12778,10 @@
+@@ -12778,6 +12791,10 @@
  	dhd_os_busbusy_wake(bus->dhd);
  	DHD_GENERAL_UNLOCK(bus->dhd, flags);
  

@@ -197,41 +197,70 @@ sysrq: Show Blocked State
 
 ---
 
-## 5. RCU CPU Stall Investigation: `tmigr_handle_remote` Softirq Loop (STEER 64)
+## 5. RCU CPU Stall Investigation: `tmigr_handle_remote` Softirq Loop (STEER 64 & STEER 66)
 
 ### 5.1 Symptom
-During live operation under uptime ~790–853s, the screen reported an RCU stall warning:
+During live operation under uptime ~790–853s (after ~10 minutes of `wlan0` up), the kernel console logged an RCU CPU stall warning:
 ```text
 rcu: INFO: rcu_preempt self-detected stall on CPU 0
 Call trace:
   run_timer_softirq+0x.../0x...
   tmigr_handle_remote+0x.../0x...
+  tmigr_handle_remote_up+0xbc/0x514
 ```
-*(On low-resolution/scaled console, the font kerning rendered `tmigr_handle_remote` as `taigr_handle_remote`)*.
+*(On low-resolution/scaled console, font kerning rendered `tmigr_handle_remote` as `taigr_handle_remote`)*.
 
 ### 5.2 Root Cause Analysis
-Detailed audit of `kernel/time/timer.c::run_timer_softirq()` and `bcmdhd` bottom-half / timer logic revealed a dual-trigger softirq storm:
-1. **0-Millisecond Watchdog Timer Reschedule (`CUSTOM_DHD_WATCHDOG_MS=0`)**:
-   - In `Kbuild`, `-DCUSTOM_DHD_WATCHDOG_MS=0` set `dhd_watchdog_ms = 0`.
-   - In `dhd_linux.c:4721`, `dhd_watchdog_thread` rescheduled `dhd->timer` via:
-     `mod_timer(&dhd->timer, jiffies + msecs_to_jiffies(dhd_watchdog_ms) - min(..., time_lapse));`
-   - When `dhd_watchdog_ms == 0` or when `time_lapse >= interval`, the timer armed for `jiffies + 0` (immediate expiration).
-   - `TIMER_SOFTIRQ` continually processed the expired watchdog timer, waking `dhd_watchdog_thread` (running at `SCHED_FIFO` real-time priority), which instantly re-armed the timer for current `jiffies`.
-2. **DPC Tasklet Infinite Loop (`CUSTOM_DPC_PRIO_SETTING=-1`)**:
-   - In `Kbuild`, `-DCUSTOM_DPC_PRIO_SETTING=-1` configured `dhd_dpc` as a Linux `tasklet`.
-   - In `dhd_linux.c:5086`, when `dhd_bus_dpc` returned `TRUE`:
-     `tasklet_schedule(&dhd->tasklet);`
-   - If a dongle trap (`dhdpcie_fw_trap` / DB7 trap) or ring-buffer event occurred, `dhd_bus_dpc` continued to return `TRUE`.
-   - `TASKLET_SOFTIRQ` repeatedly rescheduled itself on CPU 0 without yielding to user processes or RCU quiescent states.
-   - Because `TASKLET_SOFTIRQ` and `TIMER_SOFTIRQ` consumed 100% of CPU 0 bottom-half cycles, `tmigr_handle_remote` (Timer Migration global timer handler) in `run_timer_softirq` stalled, triggering `rcu_preempt` stall detection after 21 seconds.
+Detailed audit of `kernel/time/timer_migration.c`, `kernel/time/timer.c`, and `bcmdhd` bottom-half / timer logic revealed the mechanism:
+1. **Timer Migration Hierarchy Loop (`tmigr_handle_remote_up`)**:
+   - In `run_timer_softirq()`, `is_timers_nohz_active()` invokes `tmigr_handle_remote()` on active CPU 0 to expire global timers for idle remote CPUs (CPUs 1–7 under `CONFIG_NO_HZ_IDLE` and PSCI cpuidle).
+   - In `tmigr_handle_remote_up()`:
+     ```c
+     again:
+         if (!tmigr_check_migrator(group, childmask))
+             return true;
+         raw_spin_lock_irq(&group->lock);
+         evt = tmigr_next_expired_groupevt(group, now);
+         if (evt) {
+             unsigned int remote_cpu = evt->cpu;
+             raw_spin_unlock_irq(&group->lock);
+             tmigr_handle_remote_cpu(remote_cpu, now, jif);
+             goto again;
+         }
+     ```
+   - Offset `+0xbc` is the `again:` loop branch right after `tmigr_handle_remote_cpu()`.
+2. **0-Millisecond Timer Re-Arming in `bcmdhd`**:
+   - `dhd->rpm_timer` (`dhd_linux.c:4831` in `dhd_rpm_state_thread`):
+     ```c
+     mod_timer(&dhd->rpm_timer,
+         jiffies + msecs_to_jiffies(dhd_runtimepm_ms) -
+         min(msecs_to_jiffies(dhd_runtimepm_ms), time_lapse));
+     ```
+     When `time_lapse >= interval`, the timer was armed for `jiffies + 0` (immediate expiration in the timer wheel).
+   - `dhd->timer` (`dhd_watchdog_thread` in `dhd_linux.c:4721`):
+     With `CUSTOM_DHD_WATCHDOG_MS=0`, the timer re-armed with 0 delay.
+   - When the dongle trapped (e.g. DB7 / PCIe error), neither thread stopped re-arming their timers because neither checked `pub->dongle_trap_occured`.
+   - As a result, the expired timer immediately re-entered the global timer queue with an expiry `<= now`, causing `tmigr_handle_remote_up()` to loop endlessly in `again:`.
+   - Running in bottom-half softirq context, preemption was disabled, starving the interrupted `irq/125-dwc3` USB thread and blocking RCU quiescent states until the 21s stall detector fired.
 
-### 5.3 Resolution Applied in `bcmdhd-kernel73-complete.diff`
-1. **Watchdog Timer Guard**:
-   - In `dhd_linux.c:4721` and `4773`, guarded timer re-arming with `dhd_watchdog_ms > 0`.
-   - Guaranteed minimum interval of `HZ` (1 second), completely eliminating 0-millisecond immediate timer re-arming.
-2. **DPC Tasklet Termination on Trap**:
-   - In `dhd_linux.c:5086`, added `!dhd->pub.dongle_trap_occured && !dhd_query_bus_erros(&dhd->pub)` guards before calling `tasklet_schedule(&dhd->tasklet)`.
-   - In `dhd_pcie.c:12704` and `12780`, ensured `dhd_bus_dpc` immediately exits and returns `0` (FALSE) if `bus->dhd->dongle_trap_occured` is set.
+### 5.3 Resolution Applied in `bcmdhd-kernel73-complete.diff` (STEER 66)
+1. **Dedicated Trap Timer Teardown (`dhd_stop_all_timers_on_trap`)**:
+   - Implemented `void dhd_stop_all_timers_on_trap(dhd_pub_t *dhdp)`:
+     - Sets `dhdp->dongle_trap_occured = TRUE`.
+     - Invalidates and deletes `dhd->timer` via `del_timer(&dhd->timer)`.
+     - Invalidates and deletes `dhd->rpm_timer` via `del_timer(&dhd->rpm_timer)`.
+     - Cancels all delayed work: `event_log_dispatcher_work`, `edl_dispatcher_work`, `dhd_dpc_dispatcher_work`.
+     - Clears packet dump timer via `dhd_dump_pkt_clear()`.
+     - Cancels all cfg80211 delayed works and timers (`recovery_work`, `sched_scan_stop_work`, `pm_enable_work`, `loc.work`, `ap_work`, `scan_timeout`, `scan_supp_timer`, `roam_timeout`).
+   - Invoked across all firmware trap entry points in `dhd_pcie.c`:
+     - `dhdpcie_fw_trap()`
+     - `dhdpcie_handle_dongle_trap()`
+     - `dhdpcie_checkdied()`
+     - `dhd_bus_stop()`
+2. **Guaranteed Non-Zero Timer Intervals & Trap Suppression**:
+   - `dhd_watchdog_thread`: Guarded re-arming with `dhd_watchdog_ms > 0 && !dhd->pub.dongle_trap_occured` with a hard floor of `HZ` (1 second).
+   - `dhd_rpm_state_thread`: Guarded re-arming with `dhd_runtimepm_ms > 0 && !dhd->pub.dongle_trap_occured` with a hard floor of `HZ` (1 second), completely removing `time_lapse` subtraction.
+   - `dhd_os_wd_timer` & `dhd_os_runtimepm_timer`: Disallow starting timers if `dongle_trap_occured` is set; allow timer stop even when `busstate == DHD_BUS_DOWN`.
 3. **Artifact Hashes**:
-   - Updated `bcmdhd.ko`: SHA256 `930233e966a3bccf5c3966c29e8c44382e90ecb9285e43b81d2ffbd821d720a8`.
-   - Updated diff: `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` (SHA256: `c930a912b5967658dd9667dd87214d58e1d3e21ff9250af4e5e52ba221ee9536`, 56 KB).
+   - Updated `bcmdhd.ko`: SHA256 `44deb3c73e4017d77ecb17c4c6054f60780a5a35a3df2c8bef666d32e7e8dc80` (8.3 MB).
+   - Updated diff: `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` (SHA256: `5c3cc01af0753d27ccbd9f64ae59445fa888801e4ec20a3b51c68883a762b450`, 63 KB).
