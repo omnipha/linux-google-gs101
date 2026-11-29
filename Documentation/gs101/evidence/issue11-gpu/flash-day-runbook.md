@@ -120,6 +120,15 @@ cat /proc/consoles
 ls -la /dev/fb0
 ```
 
+### s6sy761-Entfernung (Post-Flash-Haerteschritt)
+Nach erfolgreichem SSH-Up und VOR allen GPU-/WLAN-Schritten das Skript direkt auf dem geflashten Rootfs ausführen:
+```bash
+sudo Documentation/gs101/tests/remove-s6sy-from-rootfs.sh /
+```
+Das Skript bereinigt physische `s6sy761*.ko.zst`-Module, schreibt `/etc/modprobe.d/gs101-no-s6sy761.conf` und verifiziert per `depmod`, dass `modules.alias` und `modules.dep` frei von `s6sy761` sind.
+Hintergrund: Historische Treiberreste im geflashten Rootfs können zu udev-Konflikten auf `spi0.0` (`sec,sec_ts`) führen.
+*Hinweis: Bis zu einem sauberen Rootfs-Image-Rebuild verbleiben die Altlasten im Image; dieser Skript-Schritt ist zwingende Pflicht.*
+
 ---
 
 ## 6. Phase 5: GPU Acceleration & Post-Flash Verification
