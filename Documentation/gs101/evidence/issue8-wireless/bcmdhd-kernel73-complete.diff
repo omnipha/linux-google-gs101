@@ -198,7 +198,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	agg_db_info->direct_db_cnt = 0;
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c	2026-11-28 10:50:22.788000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c	2026-11-29 14:22:25.348019840 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c	2026-11-29 15:17:36.838137531 +0100
 @@ -270,7 +270,9 @@
  #endif /* DHD_PCIE_RUNTIMEPM */
  
@@ -209,7 +209,44 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	name:		"pcieh",
  	id_table:	dhdpcie_pci_devid,
  	probe:		dhdpcie_pci_probe,
-@@ -1844,9 +1846,13 @@
+@@ -1566,19 +1568,20 @@
+ dhdpcie_bus_register(void)
+ {
+ 	int error = 0;
++	int dev_count = 0;
+ 
+ 	if (!(error = pci_register_driver(&dhdpcie_driver))) {
+-		bus_for_each_dev(dhdpcie_driver.driver.bus, NULL, &error, dhdpcie_device_scan);
+-		if (!error) {
+-			DHD_ERROR(("No Broadcom PCI device enumerated!\n"));
++		bus_for_each_dev(dhdpcie_driver.driver.bus, NULL, &dev_count, dhdpcie_device_scan);
++		if (!dev_count) {
++			DHD_ERROR(("No Broadcom PCI device enumerated yet (tolerating late PCIe link-up)\n"));
++			return 0;
+ 		} else if (!dhdpcie_init_succeeded) {
+ 			DHD_ERROR(("%s: dhdpcie initialize failed.\n", __FUNCTION__));
++			pci_unregister_driver(&dhdpcie_driver);
++			error = BCME_ERROR;
+ 		} else {
+ 			return 0;
+ 		}
+-
+-		pci_unregister_driver(&dhdpcie_driver);
+-		error = BCME_ERROR;
+ 	}
+ 
+ 	return error;
+@@ -1590,7 +1593,8 @@
+ 	unsigned long flags;
+ 	dhd_pub_t *dhdp = NULL;
+ 	if (!g_dhd_bus) {
+-		DHD_ERROR(("%s: Bus is NULL\n", __FUNCTION__));
++		DHD_ERROR(("%s: Bus is NULL (unregistering driver)\n", __FUNCTION__));
++		pci_unregister_driver(&dhdpcie_driver);
+ 		return;
+ 	}
+ 	dhdp = g_dhd_bus->dhd;
+@@ -1844,9 +1848,13 @@
  			}
  		}
  
@@ -225,7 +262,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			if (bus->d2h_intr_method == PCIE_MSI) {
  				dhdpcie_disable_msi(pdev);
  			}
-@@ -1931,16 +1937,18 @@
+@@ -1931,16 +1939,18 @@
  #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
  #endif /* EXYNOS_MODULE_PATCH */
  
@@ -254,7 +291,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  	do {
  		if (pci_enable_device(pdev)) {
-@@ -2388,7 +2396,10 @@
+@@ -2388,7 +2398,10 @@
  #endif /* SET_PCIE_IRQ_CPU_CORE || DHD_CONTROL_PCIE_CPUCORE_WIFI_TURNON ||
  		* CLEAN_IRQ_AFFINITY_HINT
  		*/

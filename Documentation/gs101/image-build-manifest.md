@@ -38,6 +38,13 @@ All kernel modules must be installed into `/lib/modules/7.3.0-rc6-gs101/` follow
 - **`pci-exynos.ko`**: GS101 PCIe Host Controller driver (`drivers/pci/controller/dwc/pci-exynos.c`).
 - **`bcmdhd.ko`**: Broadcom BCM4389 FullMAC Wi-Fi driver (`drivers/net/wireless/bcmdhd/`).
   - Compiled with `DHD_MSI_SUPPORT`, fixed `wiphy_register` cipher validation, safe delayed work init.
+  - **Late Endpoint Tolerance (Option b)**: `dhdpcie_bus_register()` tolerates asynchronous PCIe link-up and endpoint enumeration. If `pci_register_driver(&dhdpcie_driver)` executes while the PCIe RC is still training (e.g. at cold boot ~10 ms prior to LTSSM L0), the driver registration does not fail or unregister; it returns `0` and allows the Linux PCI core to invoke `dhdpcie_pci_probe()` upon device enumeration. Unregister logic safely calls `pci_unregister_driver()` even if `g_dhd_bus` is NULL.
+  - **Autoload Ordering**: `/etc/modules-load.d/gs101-wifi.conf` specifies explicit sequential load order:
+    ```text
+    pci_exynos
+    cfg80211
+    bcmdhd
+    ```
 - **`cfg80211.ko`**: Linux wireless configuration subsystem.
 - **`rfkill.ko`**: Radio subsystem switch.
 

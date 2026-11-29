@@ -86,6 +86,22 @@ fi
 echo "--> Loading bluetooth and hci_uart ..."
 ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" "sudo modprobe bluetooth && sudo modprobe hci_uart"
 
+# --- Step E: Configure Boot Autoload Persistence ---
+echo "--> Configuring boot autoload persistence (/etc/modules-load.d/gs101-wireless.conf) ..."
+ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" '
+    sudo mkdir -p /etc/modules-load.d
+    cat << "CONF_EOF" | sudo tee /etc/modules-load.d/gs101-wireless.conf >/dev/null
+# GS101 BCM4389 WLAN & Bluetooth boot autoload
+pci-exynos
+rfkill
+cfg80211
+bcmdhd
+bluetooth
+hci_uart
+CONF_EOF
+    sudo chmod 0644 /etc/modules-load.d/gs101-wireless.conf
+'
+
 echo "=== Deployment Finished. Verifying Target Hardware Status ==="
 
 # Verification Criteria:
