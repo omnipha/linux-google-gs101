@@ -121,7 +121,7 @@
 	/delete-node/ touchscreen@0;
 
 	touchscreen@0 {
-		compatible = "sec,sec_ts";
+		compatible = "samsung,s6sy791";
 		reg = <0>;
 		spi-max-frequency = <10000000>;
 		spi-cpol;
@@ -133,10 +133,14 @@
 		interrupt-parent = <&gpa9>;
 		interrupts = <0 IRQ_TYPE_LEVEL_LOW>;
 
-		sec,irq_gpio = <&gpa9 0 GPIO_ACTIVE_LOW>;
-		sec,reset_gpio = <&gpp26 0 GPIO_ACTIVE_LOW>;
 		reset-gpios = <&gpp26 0 GPIO_ACTIVE_LOW>;
 
+		touchscreen-size-x = <1440>;
+		touchscreen-size-y = <3120>;
+
+		/* Legacy vendor properties for out-of-tree reference */
+		sec,irq_gpio = <&gpa9 0 GPIO_ACTIVE_LOW>;
+		sec,reset_gpio = <&gpp26 0 GPIO_ACTIVE_LOW>;
 		sec,firmware_name = "s6sy79x.bin";
 		sec,max_coords = <1440 3120>;
 		sec,mm2px = [14];
