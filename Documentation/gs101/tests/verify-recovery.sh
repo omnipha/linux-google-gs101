@@ -114,7 +114,7 @@ fi
 # 13. Application set (5 packages: foot, lxterminal, pcmanfm, galculator, gnome-calculator)
 INSTALLED_APPS=""
 if command -v apk >/dev/null 2>&1; then
-    INSTALLED_APPS=$(apk info -e foot lxterminal pcmanfm galculator gnome-calculator 2>/dev/null || echo "")
+    INSTALLED_APPS=$(apk info -e foot lxterminal pcmanfm galculator gnome-calculator 2>/dev/null | xargs || echo "")
 fi
 
 # 14. /sys/class/backlight
