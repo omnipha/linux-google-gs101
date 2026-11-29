@@ -37,7 +37,7 @@ The tool strictly conforms to repository non-destructive safety invariants (no f
 
 | Check ID | Evaluated Subsystem | Verification Criterion & Expected Behavior | Offline Status (Gerät AUS) |
 | :--- | :--- | :--- | :--- |
-| `squeekboard` | On-Screen Keyboard | Binary in `PATH` (`which squeekboard`) AND active process running (`pgrep -x squeekboard`). If missing: reports `FAIL` with guidance to stage via updated `install-apps.sh`. | **Offline (Nicht ausführbar / Gerät AUS)** |
+| `squeekboard` | On-Screen Keyboard | Binary in `PATH` (`which squeekboard`) AND active process running (`pgrep -x squeekboard`). If missing: reports `FAIL` with guidance to stage via updated `install-apps.sh` (offline fallback is fully depot-covered with transitive closures in `apk-depot`). | **Offline (Nicht ausführbar / Gerät AUS)** |
 | `backlight` | Display Brightness | `/sys/class/backlight/*` readable (`brightness`, `max_brightness`). If no node found under simpledrm: reports `SKIP` with reference to `raven-display-console.md`. | **Offline (Nicht ausführbar / Gerät AUS)** |
 | `rotation` | Display Orientation | `wlr-randr` reports active transform OR `phoc` journal reports orientation. If unavailable: reports `SKIP`. | **Offline (Nicht ausführbar / Gerät AUS)** |
 | `blank_wake_power_key` | Display Power / Sleep | `/sys/class/graphics/fb0/blank` readable AND `gpio-keys` power button registered in `/proc/bus/input/devices`. | **Offline (Nicht ausführbar / Gerät AUS)** |

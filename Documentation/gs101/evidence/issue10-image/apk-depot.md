@@ -20,13 +20,13 @@ Because DNS resolution on the device is currently broken and the USB CDC-NCM NAT
 
 ## 2. Depot Inventory & Summary
 
-- **Total Packages in Closure**: 263 `.apk` files
-- **Total APK Payload Size**: 190.50 MB
-- **Simulated Installation Size**: 545.3 MiB in 262 packages
+- **Total Packages in Closure**: 278 `.apk` files
+- **Total APK Payload Size**: 195.67 MB
+- **Simulated Installation Size**: 527.7 MiB in 270 packages
 - **File System Permissions**: Directories `0755`, Files `0644`
 - **Integrity & Provenance**:
-  - `SHA256SUMS`: Full cryptographic checksums across all 270 files (263 APKs, 4 upstream index tarballs, 2 local index tarballs, `urls.txt`).
-  - `urls.txt`: Exact official CDN/mirror provenance URL for each of the 263 packages (100% resolved from official Alpine/postmarketOS mirrors).
+  - `SHA256SUMS`: Full cryptographic checksums across all 285 files (278 APKs, 4 upstream index tarballs, 2 local index tarballs, `urls.txt`).
+  - `urls.txt`: Exact official CDN/mirror provenance URL for each of the 278 packages (100% resolved from official Alpine/postmarketOS mirrors).
 
 ### Target Application Versions:
 | Package | Version | Primary Capabilities & Stack | Upstream Source |
@@ -36,6 +36,7 @@ Because DNS resolution on the device is currently broken and the USB CDC-NCM NAT
 | `pcmanfm` | `1.4.0-r0` | Fast, touch-friendly file manager (libfm / GTK3) | Alpine Linux `edge/community` |
 | `galculator` | `2.1.4-r5` | GTK+3 scientific calculator | Alpine Linux `edge/community` |
 | `gnome-calculator` | `51.1-r0` | Adaptive mobile calculator (GTK4 / Libadwaita) | Alpine Linux `edge/community` |
+| `squeekboard` | `1.43.1-r6` | Native Wayland on-screen keyboard (Phosh OSK) | Alpine Linux `edge/community` |
 | `mesa-dri-gallium` | `26.3.1-r0` | Panfrost Gallium3D driver (`panfrost_dri.so`) | Alpine Linux `edge/main` |
 | `mesa-utils` | `9.0.0-r6` | EGL/GL diagnostic utilities (`eglinfo`, `glxinfo`) | Alpine Linux `edge/community` |
 | `mesa-demos` | `9.0.0-r6` | GLES2/EGL render verification (`es2gears_wayland`) | Alpine Linux `edge/community` |
@@ -43,6 +44,7 @@ Because DNS resolution on the device is currently broken and the USB CDC-NCM NAT
 ### Included Upstream Dependency Layers:
 - **Core Desktop & Graphics**: `mesa` (26.3.1-r0), `mesa-dri-gallium`, `mesa-egl`, `mesa-gbm`, `mesa-gl`, `mesa-gles`, `wayland-libs`, `vulkan-loader`, `libdrm`, `cairo`, `pango`, `harfbuzz`, `fontconfig`, `freetype`.
 - **UI Toolkits & Graphics Helpers**: `gtk+3.0` (3.24.52-r0), `gtk4.0` (4.24.2-r0), `libadwaita` (1.10.0-r0), `vte3` (0.85.0-r0), `freeglut`, `glu`, `libdecor`.
+- **Mobile OSK & Feedback Frameworks**: `squeekboard` (1.43.1-r6), `squeekboard-lang`, `squeekboard-systemd`, `libgnome-desktop-3` (51.0-r0), `feedbackd` (0.8.10-r0), `feedbackd-device-themes` (0.8.9-r0), `feedbackd-systemd`, `feedbackd-udev`, `gmobile` (0.7.5-r0), `gmobile-udev`, `gsound` (1.0.3-r3), `json-glib` (1.10.8-r0), `libcanberra` (0.30-r12), `libltdl` (2.6.2-r1), `sound-theme-freedesktop` (0.8-r2).
 - **Audio & Media Frameworks**: `gstreamer`, `gst-plugins-base`, `gst-plugins-bad`, `alsa-lib`, `libpulse`/`soundtouch`.
 - **System Integration**: `dbus-systemd`, `dbus-libs`, `systemd-libs`, `at-spi2-core-systemd`, `shared-mime-info`, `hicolor-icon-theme`.
 
@@ -67,7 +69,7 @@ To enable hardware-accelerated rendering and provide verifiable diagnostic evide
 
 ## 4. Metadata Files in Depot
 
-Beside the 263 `.apk` binaries, the depot directory `/home/gregor/phone-second-life-data/mb010/apk-depot/aarch64/` contains:
+Beside the 278 `.apk` binaries, the depot directory `/home/gregor/phone-second-life-data/mb010/apk-depot/aarch64/` contains:
 1. `APKINDEX.tar.gz`: Local ADBd v3 repository index generated via `apk mkndx` for native `apk --repository` consumption.
 2. `APKINDEX.classic.tar.gz`: Standard gzip-compressed repository index compatible with legacy apk tools.
 3. Upstream Index Backups:
@@ -75,8 +77,8 @@ Beside the 263 `.apk` binaries, the depot directory `/home/gregor/phone-second-l
    - `APKINDEX.alpine-community.tar.gz` (Alpine Linux edge/community)
    - `APKINDEX.pmos-main.tar.gz` (postmarketOS edge/main)
    - `APKINDEX.pmos-systemd.tar.gz` (postmarketOS extra-repos/systemd/main)
-4. `urls.txt`: Package-to-URL mapping for 100% provenance verification (263 package URLs).
-5. `SHA256SUMS`: Verifiable sha256 checksum list (`sha256sum -c SHA256SUMS` passes with 0 errors across 270 files).
+4. `urls.txt`: Package-to-URL mapping for 100% provenance verification (278 package URLs).
+5. `SHA256SUMS`: Verifiable sha256 checksum list (`sha256sum -c SHA256SUMS` passes with 0 errors across 285 files).
 
 ---
 
