@@ -185,3 +185,13 @@ Once physical recovery of the device is completed by the operator:
 1. Deploy `boot_a` / `vendor_boot` carrying the updated device tree.
 2. Monitor dmesg for PCIe host controller probe logs (`dmesg | grep -i pci`).
 3. Validate link training to Gen2 x1 and verify BCM4389 discovery via `lspci -nnvv`.
+
+---
+
+## 6. Post-Flash Update: PCIe PHY Probe Resolution (steer55)
+
+During cand22+cand23 live testing, `pci-exynos.c:298` was found to defer probe with `-EPROBE_DEFER` because `devm_of_phy_get()` failed on missing `phys` in `pcie@14520000`.
+
+As documented in [pcie-phy-dt-gap-analysis.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/pcie-phy-dt-gap-analysis.md), creating an artificial `pcie-phy` node bound to `phy-exynos-pcie.c` (Variant 1) would inject hazardous Exynos5433 28nm/14nm calibration bytes into GS101 5nm hardware and corrupt unrelated PMU registers.
+
+**Resolution**: In [drivers/pci/controller/dwc/pci-exynos.c](file:///home/gregor/github_repos/linux-google-gs101/drivers/pci/controller/dwc/pci-exynos.c), `devm_of_phy_get()` was replaced with `devm_of_phy_optional_get()`. This allows `pcie@14520000` to proceed with its native controller-managed PHY register aperture (`0x14550000 0x2000`) without deferring, while preserving modular safety (`CONFIG_PCI_EXYNOS=m`).

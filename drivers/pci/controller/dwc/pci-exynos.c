@@ -295,7 +295,7 @@ static int exynos_pcie_probe(struct platform_device *pdev)
 	ep->pci.dev = dev;
 	ep->pci.ops = &dw_pcie_ops;
 
-	ep->phy = devm_of_phy_get(dev, np, NULL);
+	ep->phy = devm_of_phy_optional_get(dev, np, NULL);
 	if (IS_ERR(ep->phy))
 		return PTR_ERR(ep->phy);
 
