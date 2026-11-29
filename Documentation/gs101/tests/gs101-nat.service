@@ -1,0 +1,12 @@
+[Unit]
+Description=Google Tensor GS101 Host NAT and IP Forwarding
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/gs101-nat-setup.sh
+
+[Install]
+WantedBy=multi-user.target
