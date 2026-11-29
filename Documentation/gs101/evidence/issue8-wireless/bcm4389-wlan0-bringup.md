@@ -117,6 +117,10 @@ Disabled `-DMACADDR_PROVISION_ENFORCED` to allow the driver to accept firmware-a
 - Guarded `wbrc_wlan_on_started()` and `wbrc_bt2wl_reset()` against NULL `g_wbrc_data` pointer dereference.
 - Moved `wbrc_exit()` outside `#if !defined(CONFIG_DTS)` in `wifi_ctrlfunc_unregister_drv()` to guarantee clean unregistration of `/class/bcm` upon module unload.
 
+### Fix 7: Late Endpoint Asynchronous Tolerance (`dhd_pcie_linux.c`)
+- Replaced vendor scan-and-fail logic in `dhdpcie_bus_register()` with direct `return pci_register_driver(&dhdpcie_driver);`.
+- Tolerates cold boot situations where the PCIe root complex link-up (LTSSM state L0) completes ~10 ms after driver initialization, eliminating the `dhd_bus_register failed err=-1` race condition.
+
 ---
 
 ## 3. Module Build & Deployment Evidence
@@ -127,29 +131,28 @@ Disabled `-DMACADDR_PROVISION_ENFORCED` to allow the driver to accept firmware-a
   ```
   Result: Clean compilation (exit code 0).
 - **Artifact SHA-256 Checksum**:
-  `5d0bbb2202e70988816b00d300b09596a547cb8cad90722593f540649836c819  /tmp/opencode/gs101/bcmdhd73/bcmdhd.ko`
+  `7ca24fa5d59fafa9bc42b0f1811fe75e3038acbe3011a97390a0bdeaeeeac18a  /tmp/opencode/gs101/bcmdhd73/bcmdhd.ko`
 - **Target Deployment**:
   Deployed via SCP to `/lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko` on target device, permissions set to 0644, followed by `depmod -a`.
   Target checksum verified:
-  `5d0bbb2202e70988816b00d300b09596a547cb8cad90722593f540649836c819  /lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko`
+  `7ca24fa5d59fafa9bc42b0f1811fe75e3038acbe3011a97390a0bdeaeeeac18a  /lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko`
 
 ---
 
 ## 4. Completed Execution & Live Verification Sequence
 
-1. **Module Insertion**: `bcmdhd.ko` loaded successfully with MSI vector.
+1. **Module Insertion**: `bcmdhd.ko` loaded successfully under armed hardware watchdog protocol (`exec 3>/dev/watchdog0; timeout 20 insmod ... && echo -n V >&3 && exec 3>&-`).
 2. **Interface Verification**:
    - `wlan0`: `<BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500`
-   - MAC address: `fe:8d:6e:c5:16:61`
+   - MAC address: `c6:5b:78:32:85:ad`
 3. **Dual-Band Scanning**:
-   - `sudo iw dev wlan0 scan` captured 30+ APs across 2.4 GHz and 5 GHz bands (`DUPLO`, `MINDSTORMS` -63 dBm, `Vodafone-2C08` -68 dBm, `FRITZ!Box 6660` -79 dBm, `Vodafone Hotspot` -70 dBm).
+   - `iw dev wlan0 scan` captured 30+ APs across 2.4 GHz and 5 GHz bands (`DIRECT-2F-HP Laser 150nw`, `michel*`, `Vodafone Hotspot`, `godzilla`, `PYUR Community`, `frijola`).
 4. **802.11 Link Association**:
-   - Associated with `Vodafone Hotspot` (freq: 2462.0 MHz, signal -70 dBm, RX bitrate: 229.0 MBit/s).
+   - Associated with `Vodafone Hotspot` (`52:a5:dc:e7:21:af`, freq: 2462.0 MHz, signal -67 dBm, RX bitrate: 229.0 MBit/s, TX bitrate: 195.0 MBit/s).
 5. **DHCP Acquisition**:
-   - `udhcpc -i wlan0 -n -q` obtained IPv4 lease `100.96.113.65/16` from `100.96.0.1`.
+   - `udhcpc -i wlan0 -n -q -t 5` obtained IPv4 lease `100.96.145.230/16` from gateway `100.96.0.1`.
 6. **ICMP Ping**:
-   - `ping -I wlan0 -c 4 100.96.0.1` completed with 4 packets transmitted, 4 received, 0% packet loss.
+   - `ping -I wlan0 -c 4 100.96.0.1` completed with 4 packets transmitted, 4 received, 0% packet loss (round-trip min/avg/max = 24.733/583.207/1640.904 ms).
 7. **Package & Persistence**:
    - Comprehensive evidence and checksum matrix recorded in [PACKAGE_COMPLETE.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/PACKAGE_COMPLETE.md).
    - Unified diff against upstream baseline recorded in [bcmdhd-kernel73-complete.diff](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff).
-   - Automated boot configuration persisted via `/etc/modules-load.d/gs101-wifi.conf` and `/etc/systemd/system/wlan0-up.service`.

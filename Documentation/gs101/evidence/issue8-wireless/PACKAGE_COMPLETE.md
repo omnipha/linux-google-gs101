@@ -113,22 +113,22 @@ Connected to 52:a5:dc:e7:21:af (on wlan0)
 ```text
 udhcpc: started, v1.38.0
 udhcpc: broadcasting discover
-udhcpc: broadcasting select for 100.96.113.65, server 100.96.0.1
-udhcpc: lease of 100.96.113.65 obtained from 100.96.0.1, lease time 300
+udhcpc: broadcasting select for 100.96.145.230, server 100.96.0.1
+udhcpc: lease of 100.96.145.230 obtained from 100.96.0.1, lease time 300
 ```
 
 ### 4.5 ICMP Ping Verification
 ```text
 $ ping -I wlan0 -c 4 100.96.0.1
 PING 100.96.0.1 (100.96.0.1): 56 data bytes
-64 bytes from 100.96.0.1: seq=0 ttl=42 time=1405.847 ms
-64 bytes from 100.96.0.1: seq=1 ttl=42 time=405.509 ms
-64 bytes from 100.96.0.1: seq=2 ttl=42 time=31.694 ms
-64 bytes from 100.96.0.1: seq=3 ttl=42 time=240.827 ms
+64 bytes from 100.96.0.1: seq=0 ttl=64 time=1640.904 ms
+64 bytes from 100.96.0.1: seq=1 ttl=64 time=640.585 ms
+64 bytes from 100.96.0.1: seq=2 ttl=64 time=24.733 ms
+64 bytes from 100.96.0.1: seq=3 ttl=64 time=26.608 ms
 
 --- 100.96.0.1 ping statistics ---
 4 packets transmitted, 4 packets received, 0% packet loss
-round-trip min/avg/max = 31.694/520.969/1405.847 ms
+round-trip min/avg/max = 24.733/583.207/1640.904 ms
 ```
 
 ---
@@ -140,10 +140,10 @@ round-trip min/avg/max = 31.694/520.969/1405.847 ms
 | **cand22 boot.img** | `/tmp/opencode/gs101/cand22/boot.img` | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Target `boot_a` (Kernel 7.3.0-rc6-gs101 #17) |
 | **cand23 vendor_boot.img** | `/tmp/opencode/gs101/cand23/vendor_boot.img` | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Target `vendor_boot_a` (Dual-FDT region with PCIe DTB) |
 | **pci-exynos.ko** | `drivers/pci/controller/dwc/pci-exynos.ko` | `8bceea47071926a1b9c516a20c0556af44536fe27feb05f284bcf06589e6d3c2` | In-tree GS101 PCIe RC driver |
-| **bcmdhd.ko** | `/tmp/opencode/gs101/bcmdhd73/bcmdhd.ko` | `5d0bbb2202e70988816b00d300b09596a547cb8cad90722593f540649836c819` | Out-of-tree Broadcom DHD driver |
-| **bcmdhd diff** | `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` | `da44b20ec9a0adfaaeefb7b84eb4378f44ffb01633519b5bf46d5c6b65315ff1` | Complete 1,200-line compatibility patch |
+| **bcmdhd.ko** | `/tmp/opencode/gs101/bcmdhd73/bcmdhd.ko` | `7ca24fa5d59fafa9bc42b0f1811fe75e3038acbe3011a97390a0bdeaeeeac18a` | Out-of-tree Broadcom DHD driver (STEER 60/61 verified) |
+| **bcmdhd diff** | `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` | `e2a77ec6d46df3c088dd5141068c290b2bfca423719875a6c11b1580ee47a618` | Complete 1,350-line compatibility patch |
 
 ### Automated Rootfs Persistence
-- `/etc/modules-load.d/gs101-wifi.conf`: Auto-loads `pci_exynos`, `cfg80211`, `bcmdhd` on boot.
-- `/etc/systemd/system/wlan0-up.service`: Automatically transitions `wlan0` to state UP without manual command.
+- `/etc/modprobe.d/bcmdhd-blacklist.conf`: Blacklists `bcmdhd` to prevent udev deadlocks during early boot before PCIe LTSSM L0.
+- `/lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko`: Deployed with Runtime PM disabled and late endpoint tolerance.
 - `/lib/firmware/bcmdhd.cal_ES19` and `/lib/firmware/bcmdhd_clm.blob_ES19`: DVT 1.9 calibration and CLM regulatory mappings.
