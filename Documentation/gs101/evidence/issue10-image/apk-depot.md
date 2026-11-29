@@ -20,13 +20,13 @@ Because DNS resolution on the device is currently broken and the USB CDC-NCM NAT
 
 ## 2. Depot Inventory & Summary
 
-- **Total Packages in Closure**: 278 `.apk` files
-- **Total APK Payload Size**: 195.67 MB
-- **Simulated Installation Size**: 527.7 MiB in 270 packages
+- **Total Packages in Closure**: 279 `.apk` files
+- **Total APK Payload Size**: 195.68 MB
+- **Simulated Installation Size**: 527.8 MiB in 271 packages
 - **File System Permissions**: Directories `0755`, Files `0644`
 - **Integrity & Provenance**:
-  - `SHA256SUMS`: Full cryptographic checksums across all 285 files (278 APKs, 4 upstream index tarballs, 2 local index tarballs, `urls.txt`).
-  - `urls.txt`: Exact official CDN/mirror provenance URL for each of the 278 packages (100% resolved from official Alpine/postmarketOS mirrors).
+  - `SHA256SUMS`: Full cryptographic checksums across all 286 files (279 APKs, 4 upstream index tarballs, 2 local index tarballs, `urls.txt`).
+  - `urls.txt`: Exact official CDN/mirror provenance URL for each of the 279 packages (100% resolved from official Alpine/postmarketOS mirrors).
 
 ### Target Application Versions:
 | Package | Version | Primary Capabilities & Stack | Upstream Source |
@@ -37,6 +37,7 @@ Because DNS resolution on the device is currently broken and the USB CDC-NCM NAT
 | `galculator` | `2.1.4-r5` | GTK+3 scientific calculator | Alpine Linux `edge/community` |
 | `gnome-calculator` | `51.1-r0` | Adaptive mobile calculator (GTK4 / Libadwaita) | Alpine Linux `edge/community` |
 | `squeekboard` | `1.43.1-r6` | Native Wayland on-screen keyboard (Phosh OSK) | Alpine Linux `edge/community` |
+| `wlr-randr` | `0.5.0-r1` | Wayland output management / orientation utility | Alpine Linux `edge/community` |
 | `mesa-dri-gallium` | `26.3.1-r0` | Panfrost Gallium3D driver (`panfrost_dri.so`) | Alpine Linux `edge/main` |
 | `mesa-utils` | `9.0.0-r6` | EGL/GL diagnostic utilities (`eglinfo`, `glxinfo`) | Alpine Linux `edge/community` |
 | `mesa-demos` | `9.0.0-r6` | GLES2/EGL render verification (`es2gears_wayland`) | Alpine Linux `edge/community` |
@@ -69,7 +70,7 @@ To enable hardware-accelerated rendering and provide verifiable diagnostic evide
 
 ## 4. Metadata Files in Depot
 
-Beside the 278 `.apk` binaries, the depot directory `/home/gregor/phone-second-life-data/mb010/apk-depot/aarch64/` contains:
+Beside the 279 `.apk` binaries, the depot directory `/home/gregor/phone-second-life-data/mb010/apk-depot/aarch64/` contains:
 1. `APKINDEX.tar.gz`: Local ADBd v3 repository index generated via `apk mkndx` for native `apk --repository` consumption.
 2. `APKINDEX.classic.tar.gz`: Standard gzip-compressed repository index compatible with legacy apk tools.
 3. Upstream Index Backups:
@@ -77,8 +78,8 @@ Beside the 278 `.apk` binaries, the depot directory `/home/gregor/phone-second-l
    - `APKINDEX.alpine-community.tar.gz` (Alpine Linux edge/community)
    - `APKINDEX.pmos-main.tar.gz` (postmarketOS edge/main)
    - `APKINDEX.pmos-systemd.tar.gz` (postmarketOS extra-repos/systemd/main)
-4. `urls.txt`: Package-to-URL mapping for 100% provenance verification (278 package URLs).
-5. `SHA256SUMS`: Verifiable sha256 checksum list (`sha256sum -c SHA256SUMS` passes with 0 errors across 285 files).
+4. `urls.txt`: Package-to-URL mapping for 100% provenance verification (279 package URLs).
+5. `SHA256SUMS`: Verifiable sha256 checksum list (`sha256sum -c SHA256SUMS` passes with 0 errors across 286 files).
 
 ---
 
