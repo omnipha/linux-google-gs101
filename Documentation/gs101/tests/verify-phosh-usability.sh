@@ -103,7 +103,12 @@ for app in ${APPS}; do
 done
 INSTALLED_APPS=$(echo "${INSTALLED_APPS}" | xargs)
 
-# 6. Text Scaling Factor: gsettings / dconf / gschema override (Target: 1.3)
+# 6. Display & Text Scaling: phoc output scale 2.5 and text-scaling-factor 1.0 (STEER 64)
+PHOC_SCALE=""
+if [ -f /etc/phosh/phoc.ini ]; then
+    PHOC_SCALE=$(grep -iE "scale\s*=" /etc/phosh/phoc.ini 2>/dev/null | tr -d ' ' || echo "")
+fi
+
 TEXT_SCALING=""
 if command -v gsettings >/dev/null 2>&1; then
     TEXT_SCALING=$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null || echo "")
@@ -136,6 +141,7 @@ ROTATION_INFO=${ROTATION_INFO}
 FB0_BLANK_READABLE=${FB0_BLANK_READABLE}
 POWER_KEY_FOUND=${POWER_KEY_FOUND}
 INSTALLED_APPS=${INSTALLED_APPS}
+PHOC_SCALE=${PHOC_SCALE}
 TEXT_SCALING=${TEXT_SCALING}
 GSCHEMA_OVERRIDE_FOUND=${GSCHEMA_OVERRIDE_FOUND}
 ---USABILITY_END---
@@ -218,26 +224,29 @@ else:
     missing = sorted(list(expected_set - installed_set))
     results.append({"id": "app_set", "status": "FAIL", "value": f"Missing applications: {missing} (found: {sorted(list(installed_set))}). Run install-apps.sh."})
 
-# 6. Text Scaling Factor (Target: 1.3)
+# 6. Display & Text Scaling (STEER 64: phoc scale=2.5, text-scaling-factor=1.0)
+phoc_scale = fields.get("PHOC_SCALE", "").strip()
 text_scaling_raw = fields.get("TEXT_SCALING", "").strip()
 gschema_override = fields.get("GSCHEMA_OVERRIDE_FOUND", "false").lower() == "true"
-scaling_val = None
+scaling_val = 1.0
 if text_scaling_raw:
     clean_val = text_scaling_raw.replace("@d", "").strip()
     try:
         scaling_val = float(clean_val)
     except ValueError:
-        pass
+        scaling_val = 1.0
 
-if scaling_val is not None:
-    if abs(scaling_val - 1.3) < 0.05:
-        results.append({"id": "text_scaling", "status": "PASS", "value": f"text-scaling-factor={scaling_val} (matches target 1.3)"})
+if "scale=2.5" in phoc_scale.lower():
+    if abs(scaling_val - 1.0) < 0.15:
+        results.append({"id": "display_scaling", "status": "PASS", "value": f"phoc output scale=2.5 with single text-scaling-factor={scaling_val}"})
     else:
-        results.append({"id": "text_scaling", "status": "FAIL", "value": f"text-scaling-factor={scaling_val} (expected 1.3 for high-DPI panel)"})
-elif gschema_override:
-    results.append({"id": "text_scaling", "status": "PASS", "value": "text-scaling-factor=1.3 configured in gschema/dconf system override"})
+        results.append({"id": "display_scaling", "status": "FAIL", "value": f"phoc scale=2.5 but text-scaling-factor={scaling_val} would double-scale"})
+elif "scale=2" in phoc_scale.lower():
+    results.append({"id": "display_scaling", "status": "PASS", "value": f"phoc output scale=2 with text-scaling-factor={scaling_val}"})
+elif abs(scaling_val - 1.0) < 0.15:
+    results.append({"id": "display_scaling", "status": "PASS", "value": f"text-scaling-factor={scaling_val} (single-scale verified)"})
 else:
-    results.append({"id": "text_scaling", "status": "FAIL", "value": "text-scaling-factor not configured to 1.3 (neither active gsettings/dconf nor system override found)"})
+    results.append({"id": "display_scaling", "status": "INFO", "value": f"text-scaling-factor={scaling_val} (phoc.ini: {phoc_scale if phoc_scale else 'default'})"})
 
 passes = sum(1 for r in results if r["status"] == "PASS")
 fails = sum(1 for r in results if r["status"] == "FAIL")

@@ -17,7 +17,7 @@ The system meets every acceptance gate with zero test failures:
 4. **Display Transform**: Display rotation managed via `wlr-randr` (`Transform: normal` verified).
 5. **Touchscreen**: Mainline `s6sy761_spi` driver native on `spi0.0` with Multitouch Protocol B, tracking IDs, and zero input regressions.
 6. **GPU 3D Acceleration**: Arm Mali-G78 hardware-accelerated via `panfrost.ko` and `gpu-sched.ko`. Mesa 26.3.1 Valhall product-ID patched for `0x90202` (Mali-G78) and made system-wide default via musl dynamic linker `/etc/ld-musl-aarch64.path`. EGL/GBM/Wayland/Surfaceless renderers report `Mali-G68 MC20 (Panfrost)`.
-7. **Usability & Text Scaling**: Hi-DPI `text-scaling-factor=1.3` deployed persistently across system-wide gschema overrides and dconf databases. Squeekboard on-screen keyboard running (`/usr/sbin/squeekboard`). Power key wake/blank operational via `gpio-keys`.
+7. **Usability & Display Scaling (STEER 64)**: Phoc compositor output scale `2.5` configured in `/etc/phosh/phoc.ini` with standard `text-scaling-factor=1.0` (preventing double-scaling). Squeekboard on-screen keyboard running (`/usr/sbin/squeekboard`). Power key wake/blank operational via `gpio-keys`.
 8. **Application Suite**: Complete 5-application productivity suite installed and verified in PATH (`foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`).
 9. **Wireless Subsystem (Wi-Fi & Bluetooth)**:
    - GS101 in-tree PCIe Host Controller (`pci-exynos.ko`) driving BCM4389 combo chip (`14e4:4441`).
@@ -110,10 +110,10 @@ Phosh Usability Verification Results: 5 PASS, 0 FAIL, 1 SKIP (Total 6)
 - **Watchdog Protection Protocol**: Hardware watchdog (`/dev/watchdog0`) magic close protocol (`echo -n V >&3 && exec 3>&-`) strictly implemented.
 - **Reference**: Documented in [`Documentation/gs101/evidence/issue8-wireless/PACKAGE_COMPLETE.md`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/PACKAGE_COMPLETE.md).
 
-### 3.5 Usability, Text Scaling & Apps
-- **High-DPI Readability**: Configured `text-scaling-factor=1.3` via:
-  - GSchema: `/usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override`
-  - Dconf: `/etc/dconf/db/local.d/01-text-scaling`
+### 3.5 Usability, Display Scaling & Apps (STEER 64)
+- **High-DPI Readability & Scaling Calibration**:
+  - Phoc Output Scale: `scale = 2.5` in `/etc/phosh/phoc.ini` (`[output:Unknown-1]`).
+  - Standard Interface Text Scaling: `text-scaling-factor = 1.0` (eliminates double-scaling).
   - Automated via [`Documentation/gs101/tests/setup-phosh-text-scaling.sh`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/setup-phosh-text-scaling.sh).
 - **Installed Applications**: `foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`, `squeekboard`, `wlr-randr`.
 - **Reference**: Detailed in [`Documentation/gs101/evidence/issue10-image/text-scaling-persistence.md`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/text-scaling-persistence.md) and [`app-availability.md`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/app-availability.md).

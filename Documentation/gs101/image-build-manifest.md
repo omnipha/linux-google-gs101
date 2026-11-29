@@ -111,15 +111,15 @@ To prevent regressions and bus contention during early boot, the rootfs must be 
 
 ## 6. Userspace Configuration & Usability Manifest
 
-### 6.1 Display Scaling
-- **Target**: Text scale factor 1.3 for high-DPI readability on 1440x3120 panel.
-- **Location**: `/usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override`
+### 6.1 Display & Output Scaling (STEER 64)
+- **Target**: Phoc compositor output scale 2.5 in `/etc/phosh/phoc.ini` with standard `text-scaling-factor=1.0` (prevents double-scaling).
+- **Location**: `/etc/phosh/phoc.ini`
 - **Content**:
   ```ini
-  [org.gnome.desktop.interface]
-  text-scaling-factor=1.3
+  [output:Unknown-1]
+  scale = 2.5
   ```
-- **Action**: Run `glib-compile-schemas /usr/share/glib-2.0/schemas/`.
+- **Interface Text Scaling**: Preserved at default 1.0 (`org.gnome.desktop.interface text-scaling-factor 1.0`). Do not set 1.3 when `scale=2.5` is active.
 
 ### 6.2 Pre-installed Applications & Depot
 - **Packages**: `squeekboard` (on-screen keyboard), `wlr-randr` (display rotation tool), `foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`.

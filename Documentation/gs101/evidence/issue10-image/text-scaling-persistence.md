@@ -1,7 +1,7 @@
-# Phosh Text Scaling 1.3 Persistence & Acceptance Verification (Issue #10)
+# Phosh Display Scaling 2.5 & Text Scaling Persistence (Issue #10 & STEER 64)
 
 **Date**: 2026-11-29  
-**Status**: Completed & Verified Offline  
+**Status**: Updated for STEER 64 Policy  
 **Components**:
 - [setup-phosh-text-scaling.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/setup-phosh-text-scaling.sh)
 - [install-apps.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/install-apps.sh)
@@ -10,49 +10,30 @@
 
 ---
 
-## 1. Requirement & Rationale
+## 1. Requirement & Rationale (STEER 64 Calibration)
 
-On the Google Pixel 6 Pro (`raven`, GS101), the display resolution is 1440x3120 at 512 ppi. Under Phosh with simpledrm and wlroots scaling (`scale = 2` in `phoc.ini`), system UI labels, icons, and applications (foot, terminals, calculator) require an interface text scaling factor of `1.3` (`130%`) to achieve comfortable handheld readability and prevent touch mis-selection of small UI targets.
-
-To ensure this setting survives reboots, new user profile generation, and session resets, persistence must be enforced at both the system GLib schema level and dconf system database level.
+On the Google Pixel 6 Pro (`raven`, GS101), the display resolution is 1440x3120 at 512 ppi.
+Under STEER 64, the scaling policy has been calibrated:
+- The live target image utilizes Phoc compositor output scaling `scale = 2.5` in `/etc/phosh/phoc.ini`.
+- Applying `text-scaling-factor = 1.3` on top of compositor `scale = 2.5` causes unwanted double-scaling.
+- Therefore, the target configuration is:
+  1. `/etc/phosh/phoc.ini` contains `[output:Unknown-1]` with `scale = 2.5`.
+  2. Interface text scaling remains at standard `1.0` (`text-scaling-factor=1.0`).
 
 ---
 
 ## 2. Persistence Architecture
 
-### 2.1 System-wide GLib Gschema Override
-Staged at:
+### 2.1 Phoc Compositor Configuration
+Staged at `/etc/phosh/phoc.ini`:
 ```ini
-/usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override
+[output:Unknown-1]
+scale = 2.5
 ```
-Contents:
-```ini
-[org.gnome.desktop.interface]
-text-scaling-factor=1.3
-```
-Compiled via:
-```bash
-glib-compile-schemas /usr/share/glib-2.0/schemas/
-```
-This sets the default value across all applications reading the GLib GSettings schema `org.gnome.desktop.interface`.
 
-### 2.2 System-wide dconf Keyfile
-Staged at:
-```ini
-/etc/dconf/db/local.d/01-text-scaling
-```
-Contents:
-```ini
-[org/gnome/desktop/interface]
-text-scaling-factor=1.3
-```
-Compiled into `/etc/dconf/db/local` via `dconf update` with `/etc/dconf/profile/user` referencing `system-db:local`.
-
-### 2.3 User Session Profile
-Applied dynamically via:
-```bash
-sudo -u user dbus-run-session -- gsettings set org.gnome.desktop.interface text-scaling-factor 1.3
-```
+### 2.2 Standard Text Scaling (Preventing Double-Scaling)
+- Ensure `/usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override` does not enforce 1.3 when `scale=2.5` is active.
+- Default GNOME text scaling of `1.0` is maintained.
 
 ---
 

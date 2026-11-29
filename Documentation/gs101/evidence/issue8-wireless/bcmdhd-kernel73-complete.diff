@@ -1,6 +1,6 @@
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_linux.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c	2026-11-28 10:50:22.677000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 15:42:15.474316316 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 17:29:10.617836960 +0100
 @@ -321,7 +321,9 @@
  #endif /* ENABLE_WAKEUP_PKT_DUMP */
  #endif /* defined(CONFIG_PM_SLEEP) */
@@ -40,7 +40,75 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	}
  	DHD_PRINT(("%s: netdev_update_features\n", __FUNCTION__));
  	netdev_update_features(net);
-@@ -8019,14 +8028,24 @@
+@@ -4672,8 +4681,6 @@
+ 	while (1) {
+ 		if (down_interruptible (&tsk->sema) == 0) {
+ 			unsigned long flags;
+-			unsigned long jiffies_at_start = jiffies;
+-			unsigned long time_lapse;
+ #ifdef BCMPCIE
+ 			DHD_OS_WD_WAKE_LOCK(&dhd->pub);
+ #endif /* BCMPCIE */
+@@ -4707,14 +4714,13 @@
+ #ifdef DHD_L2_FILTER
+ 				dhd_l2_filter_watchdog(&dhd->pub);
+ #endif /* DHD_L2_FILTER */
+-				time_lapse = jiffies - jiffies_at_start;
+ 
+-				/* Reschedule the watchdog */
+-				if (dhd->wd_timer_valid) {
+-					mod_timer(&dhd->timer,
+-					    jiffies +
+-					    msecs_to_jiffies(dhd_watchdog_ms) -
+-					    min(msecs_to_jiffies(dhd_watchdog_ms), time_lapse));
++				/* Reschedule the watchdog only if interval > 0 */
++				if (dhd->wd_timer_valid && dhd_watchdog_ms > 0) {
++					unsigned long interval = msecs_to_jiffies(dhd_watchdog_ms);
++					if (interval == 0)
++						interval = HZ;
++					mod_timer(&dhd->timer, jiffies + interval);
+ 				}
+ 				DHD_GENERAL_UNLOCK(&dhd->pub, flags);
+ 			}
+@@ -4761,9 +4767,13 @@
+ #ifdef DHD_L2_FILTER
+ 	dhd_l2_filter_watchdog(&dhd->pub);
+ #endif /* DHD_L2_FILTER */
+-	/* Reschedule the watchdog */
+-	if (dhd->wd_timer_valid)
+-		mod_timer(&dhd->timer, jiffies + msecs_to_jiffies(dhd_watchdog_ms));
++	/* Reschedule the watchdog only if interval > 0 */
++	if (dhd->wd_timer_valid && dhd_watchdog_ms > 0) {
++		unsigned long interval = msecs_to_jiffies(dhd_watchdog_ms);
++		if (interval == 0)
++			interval = HZ;
++		mod_timer(&dhd->timer, jiffies + interval);
++	}
+ 	DHD_GENERAL_UNLOCK(&dhd->pub, flags);
+ #ifdef BCMPCIE
+ 	DHD_OS_WD_WAKE_UNLOCK(&dhd->pub);
+@@ -5070,13 +5080,17 @@
+ 	 * the tasklet is initialized in dhd_attach()
+ 	 */
+ 	/* Call bus dpc unless it indicated down (then clean stop) */
+-	if (dhd->pub.busstate != DHD_BUS_DOWN) {
++	if (dhd->pub.busstate != DHD_BUS_DOWN && !dhd->pub.dongle_trap_occured) {
+ #if defined(DHD_LB_STATS) && defined(PCIE_FULL_DONGLE)
+ 		DHD_LB_STATS_INCR(dhd->dhd_dpc_cnt);
+ #endif /* DHD_LB_STATS && PCIE_FULL_DONGLE */
+ 		if (dhd_bus_dpc(dhd->pub.bus)) {
+-			tasklet_schedule(&dhd->tasklet);
+-			dhd_plat_report_bh_sched(dhd->pub.plat_info, 1);
++			if (!dhd->pub.dongle_trap_occured && !dhd_query_bus_erros(&dhd->pub)) {
++				tasklet_schedule(&dhd->tasklet);
++				dhd_plat_report_bh_sched(dhd->pub.plat_info, 1);
++			} else {
++				dhd_plat_report_bh_sched(dhd->pub.plat_info, 0);
++			}
+ 		} else {
+ 			dhd_plat_report_bh_sched(dhd->pub.plat_info, 0);
+ 		}
+@@ -8019,14 +8033,24 @@
  {
  	int err = 0;
  #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
@@ -72,7 +140,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	}
  #else
  	if (need_rtnl_lock) {
-@@ -9059,6 +9078,7 @@
+@@ -9059,6 +9083,7 @@
  	}
  	memset(dhd, 0, sizeof(dhd_info_t));
  	dhd_state |= DHD_ATTACH_STATE_DHD_ALLOC;
@@ -80,7 +148,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  	dhd->unit = dhd_found + instance_base; /* do not increment dhd_found, yet */
  
-@@ -10145,7 +10165,7 @@
+@@ -10145,7 +10170,7 @@
  
  #if defined(BCMPCIE_OOB_HOST_WAKE)
  	dhd_bus_oob_intr_set(dhdp, TRUE);
@@ -89,7 +157,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	/* Enable oob at firmware */
  	dhd_enable_oob_intr(dhd->pub.bus, TRUE);
  #endif /* BCMPCIE_OOB_HOST_WAKE */
-@@ -21892,9 +21912,14 @@
+@@ -21892,9 +21917,14 @@
  	bcm_binit(&strbuf, tmp_buf, KIRQ_PRINT_BUF_LEN);
  	raw_spin_lock_irqsave(&desc->lock, flags);
  	bcm_bprintf(&strbuf, "dhd irq %u:", irq_num);
@@ -257,6 +325,32 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	agg_db_info->init = TRUE;
  	agg_db_info->timer_db_cnt = 0;
  	agg_db_info->direct_db_cnt = 0;
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.c	2026-11-28 10:50:22.762000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c	2026-11-29 17:28:48.485748638 +0100
+@@ -12701,9 +12701,9 @@
+ 
+ 	bus->dpc_entry_time = OSL_LOCALTIME_NS();
+ 
+-	if (dhd_query_bus_erros(bus->dhd)) {
++	if (dhd_query_bus_erros(bus->dhd) || bus->dhd->dongle_trap_occured) {
+ 		if (bus->dhd->db7_trap.fw_db7w_trap_inprogress == FALSE) {
+-			DHD_ERROR_RLMT(("%s: db7 not in progress, exit\n", __FUNCTION__));
++			DHD_ERROR_RLMT(("%s: trap or bus error, exit dpc\n", __FUNCTION__));
+ 			return 0;
+ 		}
+ 	}
+@@ -12778,6 +12778,10 @@
+ 	dhd_os_busbusy_wake(bus->dhd);
+ 	DHD_GENERAL_UNLOCK(bus->dhd, flags);
+ 
++	if (bus->dhd->dongle_trap_occured || bus->dhd->busstate == DHD_BUS_DOWN) {
++		return 0;
++	}
++
+ 	return resched;
+ 
+ }
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c	2026-11-28 10:50:22.788000000 +0100
 +++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c	2026-11-29 16:31:43.092151315 +0100

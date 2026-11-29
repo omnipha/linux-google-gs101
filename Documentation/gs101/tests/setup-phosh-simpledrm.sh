@@ -41,7 +41,7 @@ echo "==> phoc config: connector is 'Unknown-1' on simpledrm"
 mkdir -p /etc/phosh
 cat > /etc/phosh/phoc.ini <<'EOF'
 [output:Unknown-1]
-scale = 2
+scale = 2.5
 EOF
 
 echo "==> systemd user service (pixman renderer, drm backend on card0)"

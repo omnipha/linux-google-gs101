@@ -220,3 +220,44 @@ sysrq: Show Blocked State
   `Verification Results: 12 PASS, 0 FAIL, 3 INFO`
 - **`Documentation/gs101/tests/verify-phosh-usability.sh`**:
   `Phosh Usability Verification Results: 5 PASS, 0 FAIL, 1 SKIP (Total 6)`
+
+---
+
+## 5. RCU CPU Stall Investigation: `tmigr_handle_remote` Softirq Loop (STEER 64)
+
+### 5.1 Symptom
+During live operation under uptime ~790–853s, the screen reported an RCU stall warning:
+```text
+rcu: INFO: rcu_preempt self-detected stall on CPU 0
+Call trace:
+  run_timer_softirq+0x.../0x...
+  tmigr_handle_remote+0x.../0x...
+```
+*(On low-resolution/scaled console, the font kerning rendered `tmigr_handle_remote` as `taigr_handle_remote`)*.
+
+### 5.2 Root Cause Analysis
+Detailed audit of `kernel/time/timer.c::run_timer_softirq()` and `bcmdhd` bottom-half / timer logic revealed a dual-trigger softirq storm:
+1. **0-Millisecond Watchdog Timer Reschedule (`CUSTOM_DHD_WATCHDOG_MS=0`)**:
+   - In `Kbuild`, `-DCUSTOM_DHD_WATCHDOG_MS=0` set `dhd_watchdog_ms = 0`.
+   - In `dhd_linux.c:4721`, `dhd_watchdog_thread` rescheduled `dhd->timer` via:
+     `mod_timer(&dhd->timer, jiffies + msecs_to_jiffies(dhd_watchdog_ms) - min(..., time_lapse));`
+   - When `dhd_watchdog_ms == 0` or when `time_lapse >= interval`, the timer armed for `jiffies + 0` (immediate expiration).
+   - `TIMER_SOFTIRQ` continually processed the expired watchdog timer, waking `dhd_watchdog_thread` (running at `SCHED_FIFO` real-time priority), which instantly re-armed the timer for current `jiffies`.
+2. **DPC Tasklet Infinite Loop (`CUSTOM_DPC_PRIO_SETTING=-1`)**:
+   - In `Kbuild`, `-DCUSTOM_DPC_PRIO_SETTING=-1` configured `dhd_dpc` as a Linux `tasklet`.
+   - In `dhd_linux.c:5086`, when `dhd_bus_dpc` returned `TRUE`:
+     `tasklet_schedule(&dhd->tasklet);`
+   - If a dongle trap (`dhdpcie_fw_trap` / DB7 trap) or ring-buffer event occurred, `dhd_bus_dpc` continued to return `TRUE`.
+   - `TASKLET_SOFTIRQ` repeatedly rescheduled itself on CPU 0 without yielding to user processes or RCU quiescent states.
+   - Because `TASKLET_SOFTIRQ` and `TIMER_SOFTIRQ` consumed 100% of CPU 0 bottom-half cycles, `tmigr_handle_remote` (Timer Migration global timer handler) in `run_timer_softirq` stalled, triggering `rcu_preempt` stall detection after 21 seconds.
+
+### 5.3 Resolution Applied in `bcmdhd-kernel73-complete.diff`
+1. **Watchdog Timer Guard**:
+   - In `dhd_linux.c:4721` and `4773`, guarded timer re-arming with `dhd_watchdog_ms > 0`.
+   - Guaranteed minimum interval of `HZ` (1 second), completely eliminating 0-millisecond immediate timer re-arming.
+2. **DPC Tasklet Termination on Trap**:
+   - In `dhd_linux.c:5086`, added `!dhd->pub.dongle_trap_occured && !dhd_query_bus_erros(&dhd->pub)` guards before calling `tasklet_schedule(&dhd->tasklet)`.
+   - In `dhd_pcie.c:12704` and `12780`, ensured `dhd_bus_dpc` immediately exits and returns `0` (FALSE) if `bus->dhd->dongle_trap_occured` is set.
+3. **Artifact Hash**:
+   - Updated `bcmdhd.ko`: SHA256 `7ca8ef8858b66e730b85063e72518cd53acfc89fa4783699afc4deb0e49331d9`.
+   - Updated diff: `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` (71 KB).

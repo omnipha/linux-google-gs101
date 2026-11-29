@@ -102,30 +102,35 @@ ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" '
     done
 '
 
-echo "[4/4] Configuring persistent text-scaling-factor=1.3 (Issue #10) ..."
+echo "[4/4] Configuring phoc output scale 2.5 and text-scaling 1.0 (STEER 64) ..."
 ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" '
     set -euo pipefail
-    echo "--> Writing gschema override for text-scaling-factor=1.3 ..."
-    sudo mkdir -p /usr/share/glib-2.0/schemas
-    cat << "OVERRIDE_EOF" | sudo tee /usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override >/dev/null
-[org.gnome.desktop.interface]
-text-scaling-factor=1.3
-OVERRIDE_EOF
-    sudo chmod 0644 /usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override
-    if command -v glib-compile-schemas >/dev/null 2>&1; then
-        sudo glib-compile-schemas /usr/share/glib-2.0/schemas/
-        echo "  glib-compile-schemas executed."
+    echo "--> Ensuring phoc.ini has scale=2.5 ..."
+    sudo mkdir -p /etc/phosh
+    if [ -f /etc/phosh/phoc.ini ]; then
+        sudo sed -i -E "s/scale\s*=\s*[0-9.]+/scale = 2.5/" /etc/phosh/phoc.ini
+    else
+        cat << "PHOC_EOF" | sudo tee /etc/phosh/phoc.ini >/dev/null
+[output:Unknown-1]
+scale = 2.5
+PHOC_EOF
     fi
 
-    # Set user session gsettings if bus is accessible
+    echo "--> Ensuring single-scaling text-scaling-factor=1.0 ..."
+    sudo rm -f /usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override
+    if command -v glib-compile-schemas >/dev/null 2>&1; then
+        sudo glib-compile-schemas /usr/share/glib-2.0/schemas/
+    fi
+
+    # Set user session gsettings to 1.0 if bus is accessible
     if command -v gsettings >/dev/null 2>&1; then
         if [ -S "/run/user/10000/bus" ]; then
             sudo -u user env XDG_RUNTIME_DIR=/run/user/10000 \
                 DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/10000/bus" \
-                gsettings set org.gnome.desktop.interface text-scaling-factor 1.3 2>/dev/null || true
+                gsettings set org.gnome.desktop.interface text-scaling-factor 1.0 2>/dev/null || true
         fi
         if command -v dbus-run-session >/dev/null 2>&1; then
-            sudo -u user dbus-run-session -- gsettings set org.gnome.desktop.interface text-scaling-factor 1.3 2>/dev/null || true
+            sudo -u user dbus-run-session -- gsettings set org.gnome.desktop.interface text-scaling-factor 1.0 2>/dev/null || true
         fi
     fi
 '

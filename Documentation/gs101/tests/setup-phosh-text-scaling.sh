@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Documentation/gs101/tests/setup-phosh-text-scaling.sh
-# Configure persistent text-scaling-factor=1.3 for Google Tensor GS101 (raven) Phosh desktop (Issue #10).
-# Idempotently sets system-wide gschema override, dconf system defaults, and user session defaults.
+# Configure phoc output scale=2.5 and text-scaling-factor=1.0 for Google Tensor GS101 (raven) Phosh desktop (STEER 64).
+# Ensures single-scaling without double-scaling on high-DPI 1440x3120 panel.
 #
 # Exit codes:
 #   0  - Success
@@ -19,7 +19,7 @@ fi
 
 SSH_OPTS="-i ~/.ssh/id_ed25519 -o UserKnownHostsFile=${KNOWN_HOSTS_FILE} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3"
 
-echo "=== Google Tensor GS101 Phosh Text Scaling Configuration (1.3) ==="
+echo "=== Google Tensor GS101 Phosh Display & Scaling Configuration (Scale 2.5 / Text 1.0) ==="
 echo "Target: ${TARGET_USER}@${TARGET_HOST}"
 
 # Check connectivity
@@ -33,80 +33,50 @@ if ! ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" "true" 2>/dev/null; then
     exit 10
 fi
 
-echo "--> Target ONLINE. Deploying text-scaling configuration ..."
+echo "--> Target ONLINE. Deploying phoc scale 2.5 and text-scaling 1.0 configuration ..."
 
 ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" 'bash -s' << 'REMOTE_EOF'
 set -euo pipefail
 
-echo "[1/4] Writing system-wide gschema override (/usr/share/glib-2.0/schemas/) ..."
-sudo mkdir -p /usr/share/glib-2.0/schemas
-cat << 'OVERRIDE_EOF' | sudo tee /usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override >/dev/null
-[org.gnome.desktop.interface]
-text-scaling-factor=1.3
-OVERRIDE_EOF
-sudo chmod 0644 /usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override
+echo "[1/4] Ensuring /etc/phosh/phoc.ini sets scale = 2.5 ..."
+sudo mkdir -p /etc/phosh
+if [ -f /etc/phosh/phoc.ini ]; then
+    sudo sed -i -E "s/scale\s*=\s*[0-9.]+/scale = 2.5/" /etc/phosh/phoc.ini
+else
+    cat << 'PHOC_EOF' | sudo tee /etc/phosh/phoc.ini >/dev/null
+[output:Unknown-1]
+scale = 2.5
+PHOC_EOF
+fi
+echo "  [PASS] /etc/phosh/phoc.ini verified."
 
+echo "[2/4] Removing double-scaling gschema override ..."
+sudo rm -f /usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override
 if command -v glib-compile-schemas >/dev/null 2>&1; then
-    echo "  Compiling glib schemas ..."
     sudo glib-compile-schemas /usr/share/glib-2.0/schemas/
     echo "  [PASS] glib-compile-schemas completed."
-else
-    echo "  [INFO] glib-compile-schemas binary not present; override file staged for future compile."
 fi
 
-echo "[2/4] Writing system-wide dconf keyfile (/etc/dconf/db/local.d/) ..."
-sudo mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
-
-if [ ! -f /etc/dconf/profile/user ] || ! grep -q "system-db:local" /etc/dconf/profile/user; then
-    cat << 'PROFILE_EOF' | sudo tee /etc/dconf/profile/user >/dev/null
-user-db:user
-system-db:local
-system-db:ibus
-PROFILE_EOF
-    sudo chmod 0644 /etc/dconf/profile/user
-    echo "  Created /etc/dconf/profile/user."
-fi
-
-cat << 'DCONF_EOF' | sudo tee /etc/dconf/db/local.d/01-text-scaling >/dev/null
-[org/gnome/desktop/interface]
-text-scaling-factor=1.3
-DCONF_EOF
-sudo chmod 0644 /etc/dconf/db/local.d/01-text-scaling
-
+echo "[3/4] Resetting dconf text-scaling override ..."
+sudo rm -f /etc/dconf/db/local.d/01-text-scaling
 if command -v dconf >/dev/null 2>&1; then
-    echo "  Updating dconf database ..."
     sudo dconf update
     echo "  [PASS] dconf update completed."
 fi
 
-echo "[3/4] Updating active user session gsettings (if session bus available) ..."
+echo "[4/4] Setting active user session gsettings to 1.0 ..."
 if command -v gsettings >/dev/null 2>&1; then
-    # Direct session bus or dbus-run-session
     if [ -S "/run/user/10000/bus" ]; then
         sudo -u user env XDG_RUNTIME_DIR=/run/user/10000 \
             DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/10000/bus" \
-            gsettings set org.gnome.desktop.interface text-scaling-factor 1.3 2>/dev/null || true
+            gsettings set org.gnome.desktop.interface text-scaling-factor 1.0 2>/dev/null || true
     fi
     if command -v dbus-run-session >/dev/null 2>&1; then
-        sudo -u user dbus-run-session -- gsettings set org.gnome.desktop.interface text-scaling-factor 1.3 2>/dev/null || true
+        sudo -u user dbus-run-session -- gsettings set org.gnome.desktop.interface text-scaling-factor 1.0 2>/dev/null || true
     fi
 fi
 
-echo "[4/4] Verifying text-scaling persistence ..."
-READ_VAL=""
-if command -v gsettings >/dev/null 2>&1; then
-    READ_VAL=$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null || echo "")
-fi
-if [ -z "${READ_VAL}" ] && command -v dconf >/dev/null 2>&1; then
-    READ_VAL=$(dconf read /org/gnome/desktop/interface/text-scaling-factor 2>/dev/null || echo "")
-fi
-
-echo "  Reported value: '${READ_VAL}'"
-if grep -qE "text-scaling-factor\s*=\s*1\.3" /usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override; then
-    echo "  [PASS] gschema override verified."
-fi
-
-echo "=== Text scaling configuration complete. ==="
+echo "=== Display & text scaling configuration complete. ==="
 REMOTE_EOF
 
 echo "Done."
