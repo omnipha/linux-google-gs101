@@ -710,16 +710,18 @@ static int exynos_add_pcie_port(struct exynos_pcie *ep,
 	if (pp->irq < 0)
 		return pp->irq;
 
-	ret = devm_request_irq(dev, pp->irq, exynos_pcie_irq_handler,
-			       IRQF_SHARED | IRQF_TRIGGER_HIGH, "exynos-pcie", ep);
-	if (ret) {
-		dev_err(dev, "failed to request irq\n");
-		return ret;
-	}
-
 	pp->ops = &exynos_pcie_host_ops;
-	if (!ep->is_gs101)
+	if (!ep->is_gs101) {
+		ret = devm_request_irq(dev, pp->irq, exynos_pcie_irq_handler,
+				       IRQF_SHARED, "exynos-pcie", ep);
+		if (ret) {
+			dev_err(dev, "failed to request irq\n");
+			return ret;
+		}
 		pp->msi_irq[0] = -ENODEV;
+	} else {
+		irq_clear_status_flags(pp->irq, IRQ_NOREQUEST);
+	}
 
 	ret = dw_pcie_host_init(pp);
 	if (ret) {
