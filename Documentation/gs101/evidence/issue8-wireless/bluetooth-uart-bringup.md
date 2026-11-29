@@ -155,3 +155,14 @@ usi_apm1: usi@175b00c0 {
 };
 ```
 When exposed as `/dev/ttySAC16` without a serdev child, userspace daemons (`hciattach` or `bcmbtlinux`) can directly attach and load patchram firmware.
+
+---
+
+## 6. Post-Flash Update: Serdev Live Probe Timeout Analysis (steer55)
+
+During live testing of cand22+cand23 on 2026-11-29, serdev binding under `&serial_16` exhibited:
+- `command 0xfc18 tx timeout`
+- `BCM: Reset failed (-110)`
+- `supply vbat/vddio not found, using dummy regulator`
+
+A complete classification of these findings is documented in [bluetooth-timeout-gap-analysis.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bluetooth-timeout-gap-analysis.md). The root cause is `hci_bcm.c` triggering early high-speed baudrate switching (`0xfc18` at 3,000,000 baud) due to the fallback to `bcm43438` compatible quirks before power settling and firmware download. The recommended path is userspace TTY exposure via removal of the serdev child node or explicit `.no_early_set_baudrate = true` quirks.
