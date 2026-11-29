@@ -1,0 +1,1200 @@
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_linux.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c	2026-11-28 10:50:22.677000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 12:12:23.525936667 +0100
+@@ -321,7 +321,9 @@
+ #endif /* ENABLE_WAKEUP_PKT_DUMP */
+ #endif /* defined(CONFIG_PM_SLEEP) */
+ 
++#if defined(BCMSDIO)
+ extern void dhd_enable_oob_intr(struct dhd_bus *bus, bool enable);
++#endif
+ static void dhd_hang_process(struct work_struct *work_data);
+ MODULE_LICENSE("GPL and additional rights");
+ 
+@@ -9059,6 +9061,7 @@
+ 	}
+ 	memset(dhd, 0, sizeof(dhd_info_t));
+ 	dhd_state |= DHD_ATTACH_STATE_DHD_ALLOC;
++	INIT_DELAYED_WORK(&dhd->dhd_dpc_dispatcher_work, dhd_dpc_tasklet_dispatcher_work);
+ 
+ 	dhd->unit = dhd_found + instance_base; /* do not increment dhd_found, yet */
+ 
+@@ -10145,7 +10148,7 @@
+ 
+ #if defined(BCMPCIE_OOB_HOST_WAKE)
+ 	dhd_bus_oob_intr_set(dhdp, TRUE);
+-#else
++#elif defined(BCMSDIO)
+ 	/* Enable oob at firmware */
+ 	dhd_enable_oob_intr(dhd->pub.bus, TRUE);
+ #endif /* BCMPCIE_OOB_HOST_WAKE */
+@@ -21892,9 +21895,14 @@
+ 	bcm_binit(&strbuf, tmp_buf, KIRQ_PRINT_BUF_LEN);
+ 	raw_spin_lock_irqsave(&desc->lock, flags);
+ 	bcm_bprintf(&strbuf, "dhd irq %u:", irq_num);
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0))
++	for_each_online_cpu(i)
++		bcm_bprintf(&strbuf, "%10u ", irq_desc_kstat_cpu(desc, i));
++#else
+ 	for_each_online_cpu(i)
+ 		bcm_bprintf(&strbuf, "%10u ",
+ 			desc->kstat_irqs ? *per_cpu_ptr(desc->kstat_irqs, i) : 0);
++#endif
+ 	if (desc->irq_data.chip) {
+ 		if (desc->irq_data.chip->name)
+ 			bcm_bprintf(&strbuf, " %8s", desc->irq_data.chip->name);
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_lb.c /tmp/opencode/gs101/bcmdhd73/dhd_linux_lb.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_lb.c	2026-11-28 10:50:22.712000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_linux_lb.c	2026-11-28 11:44:57.790388777 +0100
+@@ -1135,7 +1135,9 @@
+ #endif /* DHD_LB_STATS */
+ 		__napi_schedule(&dhd->rx_napi_struct);
+ #ifdef WAKEUP_KSOFTIRQD_POST_NAPI_SCHEDULE
++#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0))
+ 		raise_softirq(NET_RX_SOFTIRQ);
++#endif
+ #endif /* WAKEUP_KSOFTIRQD_POST_NAPI_SCHEDULE */
+ 	}
+ 
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_platdev.c /tmp/opencode/gs101/bcmdhd73/dhd_linux_platdev.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_platdev.c	2026-11-28 10:50:22.716000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_linux_platdev.c	2026-11-29 14:40:46.822553587 +0100
+@@ -380,7 +380,11 @@
+ 	return wifi_plat_dev_probe_ret;
+ }
+ 
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 11, 0))
++static void wifi_plat_dev_drv_remove(struct platform_device *pdev)
++#else
+ static int wifi_plat_dev_drv_remove(struct platform_device *pdev)
++#endif
+ {
+ 	wifi_adapter_info_t *adapter;
+ 
+@@ -403,7 +407,9 @@
+ #ifdef CONFIG_DTS
+ 	regulator_put(wifi_regulator);
+ #endif /* CONFIG_DTS */
++#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 11, 0))
+ 	return 0;
++#endif
+ }
+ 
+ static int wifi_plat_dev_drv_suspend(struct platform_device *pdev, pm_message_t state)
+@@ -602,6 +608,8 @@
+ 			wifi_platform_bus_enumerate(adapter, FALSE);
+ 		}
+ 	}
++#endif /* !defined(CONFIG_DTS) */
++
+ #ifdef BCMDHD_MODULAR
+ 	dhd_wlan_deinit();
+ 	osl_static_mem_deinit(NULL, NULL);
+@@ -610,8 +618,6 @@
+ #endif /* WBRC */
+ #endif /* BCMDHD_MODULAR */
+ 
+-#endif /* !defined(CONFIG_DTS) */
+-
+ done:
+ 	if (dhd_wifi_platdata && dhd_wifi_platdata->adapters) {
+ 		kfree(dhd_wifi_platdata->adapters);
+@@ -631,7 +637,11 @@
+ 	return dhd_wifi_platform_load();
+ }
+ 
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 11, 0))
++static void bcmdhd_wifi_plat_dev_drv_remove(struct platform_device *pdev)
++#else
+ static int bcmdhd_wifi_plat_dev_drv_remove(struct platform_device *pdev)
++#endif
+ {
+ 	int i;
+ 	wifi_adapter_info_t *adapter;
+@@ -643,7 +653,9 @@
+ 		wifi_platform_set_power(adapter, FALSE, WIFI_TURNOFF_DELAY);
+ 		wifi_platform_bus_enumerate(adapter, FALSE);
+ 	}
++#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 11, 0))
+ 	return 0;
++#endif
+ }
+ 
+ static struct platform_driver dhd_wifi_platform_dev_driver = {
+@@ -1103,3 +1115,18 @@
+ {
+ 	return BCME_ERROR;
+ }
++
++int __attribute__ ((weak)) dhd_wlan_init(void)
++{
++	return 0;
++}
++
++int __attribute__ ((weak)) dhd_wlan_deinit(void)
++{
++	return 0;
++}
++
++void __attribute__ ((weak)) dhd_set_platform_ext_name_for_chip_version(char* chip_version)
++{
++	return;
++}
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_rx.c /tmp/opencode/gs101/bcmdhd73/dhd_linux_rx.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux_rx.c	2026-11-28 10:50:22.718000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_linux_rx.c	2026-11-29 12:12:11.156891898 +0100
+@@ -359,7 +359,10 @@
+ 				qdisc = dev_ingress_queue(ifp->net)->qdisc_sleeping;
+ 				if (qdisc != NULL && (qdisc->flags & TCQ_F_INGRESS)) {
+ #ifdef CONFIG_NET_CLS_ACT
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0))
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0))
++					/* miniq_ingress removed in 6.4 */
++					if (false)
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0))
+ 					if (ifp->net->miniq_ingress != NULL)
+ #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 2, 0))
+ 					if (ifp->net->ingress_cl_list != NULL)
+@@ -1612,16 +1615,16 @@
+ 
+ 	if (tsk->parent && tsk->thr_pid >= 0) {
+ 		PROC_STOP_USING_BINARY_SEMA(tsk);
++		/* skb list manipulation functions use internal
++		 * spin lock, so no need to take separate lock
++		 */
++		skb_queue_purge(&rx_pool->skb_q);
++		rx_pool->max_size = 0;
++		DHD_ERROR(("%s: de-alloc'd rx buffers in pool \n",
++			__FUNCTION__));
+ 	} else {
+ 		DHD_ERROR(("%s: rx_pktpool_thread(%ld) not inited\n",
+ 			__FUNCTION__, tsk->thr_pid));
+ 	}
+-	/* skb list manipulation functions use internal
+-	 * spin lock, so no need to take separate lock
+-	 */
+-	skb_queue_purge(&rx_pool->skb_q);
+-	rx_pool->max_size = 0;
+-	DHD_ERROR(("%s: de-alloc'd rx buffers in pool \n",
+-		__FUNCTION__));
+ }
+ #endif /* RX_PKT_POOL */
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_msgbuf.c /tmp/opencode/gs101/bcmdhd73/dhd_msgbuf.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_msgbuf.c	2026-11-28 10:50:22.733000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_msgbuf.c	2026-11-28 11:42:14.736857484 +0100
+@@ -4110,9 +4110,13 @@
+ 	agg_h2d_db_info_t *agg_db_info = &prot->agg_h2d_db_info;
+ 
+ 	agg_db_info->dhd = dhd;
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 14, 0))
++	hrtimer_setup(&agg_db_info->timer, dhd_msgbuf_agg_h2d_db_timer_fn, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
++#else
+ 	hrtimer_init(&agg_db_info->timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+ 	/* The timer function will run from ISR context, ensure no spin_lock_bh are used */
+ 	agg_db_info->timer.function = &dhd_msgbuf_agg_h2d_db_timer_fn;
++#endif
+ 	agg_db_info->init = TRUE;
+ 	agg_db_info->timer_db_cnt = 0;
+ 	agg_db_info->direct_db_cnt = 0;
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c	2026-11-28 10:50:22.788000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c	2026-11-29 14:22:25.348019840 +0100
+@@ -270,7 +270,9 @@
+ #endif /* DHD_PCIE_RUNTIMEPM */
+ 
+ static struct pci_driver dhdpcie_driver = {
++#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 8, 0))
+ 	node:		{&dhdpcie_driver.node, &dhdpcie_driver.node},
++#endif
+ 	name:		"pcieh",
+ 	id_table:	dhdpcie_pci_devid,
+ 	probe:		dhdpcie_pci_probe,
+@@ -1844,9 +1846,13 @@
+ 			}
+ 		}
+ 
+-		if (request_irq(pdev->irq, dhdpcie_isr, IRQF_SHARED,
++		int irq = (bus->d2h_intr_method == PCIE_MSI) ? pci_irq_vector(pdev, 0) : pdev->irq;
++		if (irq <= 0)
++			irq = pdev->irq;
++
++		if (request_irq(irq, dhdpcie_isr, IRQF_SHARED,
+ 			dhdpcie_info->pciname, bus) < 0) {
+-			DHD_ERROR(("%s: request_irq() failed\n", __FUNCTION__));
++			DHD_ERROR(("%s: request_irq() failed for irq=%d\n", __FUNCTION__, irq));
+ 			if (bus->d2h_intr_method == PCIE_MSI) {
+ 				dhdpcie_disable_msi(pdev);
+ 			}
+@@ -1931,16 +1937,18 @@
+ #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
+ #endif /* EXYNOS_MODULE_PATCH */
+ 
+-	/*
+-	 * For built-in type driver,
+-	 * it can't restore configuration backup because of state_saved = false at first load time
+-	 * For module type driver,
+-	 * it couldn't remap the BAR0/BAR1 address
+-	 * without restoring configuration backup at second load,
+-	 * and remains configuration backup in pci_dev, DHD didn't remove it from the bus
+-	 * pci_restore_state() restores proper BAR0/BAR1 address
+-	 */
+-	pci_restore_state(pdev);
++	/* Ensure kernel-assigned BAR addresses are programmed into HW */
++	bar0_addr = pci_resource_start(pdev, 0);
++	bar1_addr = pci_resource_start(pdev, 2);
++	pci_write_config_dword(pdev, PCI_BASE_ADDRESS_0, (u32)bar0_addr);
++	pci_write_config_dword(pdev, PCI_BASE_ADDRESS_1, (u32)((u64)bar0_addr >> 32));
++	pci_write_config_dword(pdev, PCI_BASE_ADDRESS_2, (u32)bar1_addr);
++	pci_write_config_dword(pdev, PCI_BASE_ADDRESS_3, (u32)((u64)bar1_addr >> 32));
++
++	if (dhdpcie_info->default_state) {
++		pci_load_saved_state(pdev, dhdpcie_info->default_state);
++		pci_restore_state(pdev);
++	}
+ 
+ 	do {
+ 		if (pci_enable_device(pdev)) {
+@@ -2388,7 +2396,10 @@
+ #endif /* SET_PCIE_IRQ_CPU_CORE || DHD_CONTROL_PCIE_CPUCORE_WIFI_TURNON ||
+ 		* CLEAN_IRQ_AFFINITY_HINT
+ 		*/
+-			free_irq(pdev->irq, bus);
++			int irq = (bus->d2h_intr_method == PCIE_MSI) ? pci_irq_vector(pdev, 0) : pdev->irq;
++			if (irq <= 0)
++				irq = pdev->irq;
++			free_irq(irq, bus);
+ 			bus->irq_registered = FALSE;
+ 			if (bus->d2h_intr_method == PCIE_MSI) {
+ 				dhdpcie_disable_msi(pdev);
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/asm/unaligned.h /tmp/opencode/gs101/bcmdhd73/include/asm/unaligned.h
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/asm/unaligned.h	1970-01-01 01:00:00.000000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/include/asm/unaligned.h	2026-11-28 11:35:58.847612998 +0100
+@@ -0,0 +1,4 @@
++#ifndef _ASM_UNALIGNED_H
++#define _ASM_UNALIGNED_H
++#include <linux/unaligned.h>
++#endif
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/linuxver.h /tmp/opencode/gs101/bcmdhd73/include/linuxver.h
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/linuxver.h	2026-11-28 10:50:22.941000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/include/linuxver.h	2026-11-28 11:38:00.784489841 +0100
+@@ -190,7 +190,7 @@
+ #include <uapi/linux/sched/types.h>
+ #endif /* LINUX_VERS >= 4.11.0 */
+ 
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 29)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 29)) && (LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0))
+ #include <net/lib80211.h>
+ #endif
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 29)
+@@ -1011,4 +1011,50 @@
+ #define DHD_DMA_UNMAP_SINGLE(pdev, size, m_addr, dir)	pci_unmap_single(pdev, size, m_addr, dir)
+ #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0) */
+ 
++/* Compatibility shims for Linux 6.x and 7.x */
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 8, 0))
++#include <bcmstdlib_s.h>
++#endif
++
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0))
++#ifndef netif_rx_ni
++#define netif_rx_ni(skb) netif_rx(skb)
++#endif
++#endif
++
++#ifndef WIPHY_FLAG_CUSTOM_REGULATORY
++#define WIPHY_FLAG_CUSTOM_REGULATORY 0
++#endif
++#ifndef WIPHY_FLAG_SUPPORTS_SCHED_SCAN
++#define WIPHY_FLAG_SUPPORTS_SCHED_SCAN 0
++#endif
++#ifndef WIPHY_FLAG_ENFORCE_COMBINATIONS
++#define WIPHY_FLAG_ENFORCE_COMBINATIONS 0
++#endif
++
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0))
++#undef del_timer
++#undef del_timer_sync
++#define del_timer(t) timer_delete(&((t)->timer))
++#define del_timer_sync(t) timer_delete_sync(&((t)->timer))
++#endif
++
++static inline char *bcm_strncpy_compat(char *dest, const char *src, size_t count)
++{
++	size_t i;
++	for (i = 0; i < count && src[i] != 0; i++)
++		dest[i] = src[i];
++	for (; i < count; i++)
++		dest[i] = 0;
++	return dest;
++}
++#ifndef strncpy
++#define strncpy(dst, src, count) bcm_strncpy_compat(dst, src, count)
++#endif
++
++#include <linux/sched/clock.h>
++#ifndef in_irq
++#define in_irq() in_hardirq()
++#endif
++
+ #endif /* _linuxver_h_ */
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/stdarg.h /tmp/opencode/gs101/bcmdhd73/include/stdarg.h
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/include/stdarg.h	1970-01-01 01:00:00.000000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/include/stdarg.h	2026-11-28 11:38:00.774016670 +0100
+@@ -0,0 +1,4 @@
++#ifndef _STDARG_H
++#define _STDARG_H
++#include <linux/stdarg.h>
++#endif
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/Kbuild /tmp/opencode/gs101/bcmdhd73/Kbuild
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/Kbuild	2026-11-28 10:50:22.575000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/Kbuild	2026-11-29 14:27:05.794939317 +0100
+@@ -22,16 +22,17 @@
+ 
+ # Path to the module source, KERNEL_SRC is defined for out-of-tree Kbuild
+ # and BCMDHD_ROOT is passed as KBUILD_OPTIONS for out-of-tree Makefile
+-ifeq ($(KERNEL_SRC),)
+- ifeq ($(srctree),.)
+-  BCMDHD_ROOT=$(src)
++ifeq ($(BCMDHD_ROOT),)
++ ifneq ($(M),)
++  BCMDHD_ROOT := $(M)
+  else
+-  BCMDHD_ROOT=$(srctree)/$(src)
++  BCMDHD_ROOT := $(CURDIR)
+  endif
+- $(warning : ** Regular in-tree build BCMDHD_ROOT=$(BCMDHD_ROOT)**)
+-else
+- $(warning : ** out-of-tree Kbuild BCMDHD_ROOT=$(BCMDHD_ROOT)**)
+ endif
++CONFIG_SOC_GOOGLE ?= y
++CONFIG_BCMDHD ?= m
++CONFIG_BCMDHD_PCIE ?= y
++CONFIG_BCM4389 ?= y
+ 
+ # For pixel build, unset SOC related configs which are defined in DHD
+ ifneq ($(CONFIG_SOC_GOOGLE),)
+@@ -409,7 +410,7 @@
+ DHDCFLAGS += -DWL_CUSTOM_MAPPING_OF_DSCP
+ # Enable below define for production
+ ifneq ($(CONFIG_SOC_GOOGLE),)
+-DHDCFLAGS += -DMACADDR_PROVISION_ENFORCED
++# DHDCFLAGS += -DMACADDR_PROVISION_ENFORCED
+ endif
+ ifneq ($(CONFIG_BCMDHD_PCIE),)
+ 	DHDCFLAGS += -DDHD_WAKE_STATUS
+@@ -799,6 +800,7 @@
+ 
+ ifneq ($(CONFIG_BCMDHD_PCIE),)
+   DHDCFLAGS += -DPCIE_FULL_DONGLE -DBCMPCIE -DCUSTOM_DPC_PRIO_SETTING=-1
++  DHDCFLAGS += -DDHD_MSI_SUPPORT
+ # tput enhancement
+   DHDCFLAGS += -DCUSTOM_AMPDU_BA_WSIZE=64
+   DHDCFLAGS += -DPROP_TXSTATUS_VSDB
+@@ -864,6 +866,7 @@
+ 
+ ifneq ($(CONFIG_BCMDHD_PCIE),)
+   DHDCFLAGS += -DPCIE_FULL_DONGLE -DBCMPCIE -DCUSTOM_DPC_PRIO_SETTING=-1
++  DHDCFLAGS += -DDHD_MSI_SUPPORT
+ # tput enhancement
+   DHDCFLAGS += -DCUSTOM_AMPDU_BA_WSIZE=64
+   DHDCFLAGS += -DPROP_TXSTATUS_VSDB
+@@ -940,7 +943,7 @@
+ 	DHDCFLAGS += -DWL_DISABLE_SOFTAP_6G
+ ifneq ($(filter y, $(CONFIG_BCM4389)),)
+ 	# Add chip specific suffix to the output on customer release
+-	BCM_WLAN_CHIP_SUFFIX = 4389
++	BCM_WLAN_CHIP_SUFFIX =
+ 	DHDCFLAGS += -DBCMPCI_DEV_ID=0x4441
+ 	DHDCFLAGS += -DBCMPCI_NOOTP_DEV_ID=0x4389
+ 	DHDCFLAGS += -DBCM4389_CHIP_DEF -DSUPPORT_MULTIPLE_REVISION -DSUPPORT_MULTIPLE_REVISION_MAP
+@@ -995,7 +998,7 @@
+ DHDCFLAGS += -DDHD_DEBUG
+ DHDCFLAGS += -DDHD_COMPILED=\"$(BCMDHD_ROOT)\"
+ DHDCFLAGS += -I$(BCMDHD_ROOT)/include/ -I$(BCMDHD_ROOT)/
+-DHDCFLAGS += -Wno-date-time
++DHDCFLAGS += -Wno-date-time -Wno-missing-prototypes -Wno-error=missing-prototypes -Wno-unused-function -Wno-implicit-fallthrough -Wno-error=array-bounds -Wno-array-bounds
+ ifeq ($(KERNEL_SRC),)
+ KBUILD_CFLAGS += -I$(LINUXDIR)/include -I$(CURDIR)
+ endif
+@@ -1033,7 +1036,7 @@
+ endif
+ 
+ ifneq ($(filter y, $(CONFIG_SOC_GOOGLE) $(CONFIG_SOC_EXYNOS9820)),)
+-	DHDOFILES += dhd_custom_google.o
++	# DHDOFILES += dhd_custom_google.o (uses mainline weak stubs in dhd_linux_platdev.o)
+ else ifneq ($(CONFIG_ARCH_HISI),)
+ 	DHDOFILES += dhd_custom_hikey.o
+ endif
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wb_regon_coordinator.c /tmp/opencode/gs101/bcmdhd73/wb_regon_coordinator.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wb_regon_coordinator.c	2026-11-28 10:50:23.065000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/wb_regon_coordinator.c	2026-11-29 14:40:35.754518350 +0100
+@@ -368,7 +368,11 @@
+ 		goto err_register;
+ 	}
+ 
++	#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0))
++	wbrc_data->wbrc_bt_dev_class = class_create(CLASS_NAME);
++#else
+ 	wbrc_data->wbrc_bt_dev_class = class_create(THIS_MODULE, CLASS_NAME);
++#endif
+ 	err = PTR_ERR(wbrc_data->wbrc_bt_dev_class);
+ 	if (IS_ERR(wbrc_data->wbrc_bt_dev_class)) {
+ 		pr_alert("Failed to register device class\n");
+@@ -486,9 +490,14 @@
+ 
+ int wbrc_wlan_on_started(void)
+ {
+-	struct wbrc_pvt_data *wbrc_data = g_wbrc_data;
++	struct wbrc_pvt_data *wbrc_data;
+ 
+ 	WBRC_LOCK(wbrc_mutex);
++	wbrc_data = g_wbrc_data;
++	if (!wbrc_data) {
++		WBRC_UNLOCK(wbrc_mutex);
++		return 0;
++	}
+ 	pr_info("%s: reset wlan_on_ack\n", __func__);
+ 	wbrc_data->wlan_on_ack = FALSE;
+ 	WBRC_UNLOCK(wbrc_mutex);
+@@ -499,6 +508,8 @@
+ /* WBRC_LOCK should be held from caller */
+ int wbrc_bt_reset_ack(struct wbrc_pvt_data *wbrc_data)
+ {
++	if (!wbrc_data)
++		return -EINVAL;
+ 	pr_info("%s\n", __func__);
+ 	wbrc_data->bt_reset_ack = TRUE;
+ 	smp_wmb();
+@@ -587,6 +598,11 @@
+ 	int ret = 0;
+ 	struct wbrc_pvt_data *wbrc_data = g_wbrc_data;
+ 
++	if (!wbrc_data) {
++		pr_err("%s: wbrc not inited !\n", __func__);
++		return -1;
++	}
++
+ 	pr_info("%s\n", __func__);
+ 
+ 	wbrc_data->wlan_reset_ack = FALSE;
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_android.c /tmp/opencode/gs101/bcmdhd73/wl_android.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_android.c	2026-11-28 10:50:23.069000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/wl_android.c	2026-11-28 11:39:19.211276358 +0100
+@@ -4914,6 +4914,7 @@
+ 	int ret;
+ 	struct ether_addr p2pdev_addr;
+ 
++#undef MAC_ADDR_STR_LEN
+ #define MAC_ADDR_STR_LEN 18
+ 	if (total_len < MAC_ADDR_STR_LEN) {
+ 		DHD_ERROR(("wl_android_get_p2p_dev_addr: buflen %d is less than p2p dev addr\n",
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfg80211.c /tmp/opencode/gs101/bcmdhd73/wl_cfg80211.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfg80211.c	2026-11-28 10:50:23.095000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/wl_cfg80211.c	2026-11-29 13:57:13.751028250 +0100
+@@ -507,7 +507,11 @@
+ /*
+  * cfg80211_ops api/callback list
+  */
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 8, 0))
++static s32 wl_cfg80211_set_wiphy_params(struct wiphy *wiphy, int radio_idx, u32 changed);
++#else
+ static s32 wl_cfg80211_set_wiphy_params(struct wiphy *wiphy, u32 changed);
++#endif
+ #ifdef WLAIBSS_MCHAN
+ static bcm_struct_cfgdev* bcm_cfg80211_add_ibss_if(struct wiphy *wiphy, char *name);
+ static s32 bcm_cfg80211_del_ibss_if(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev);
+@@ -516,7 +520,11 @@
+ 	struct cfg80211_ibss_params *params);
+ static s32 wl_cfg80211_leave_ibss(struct wiphy *wiphy,
+ 	struct net_device *dev);
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32 wl_cfg80211_get_station(struct wiphy *wiphy,
++	struct wireless_dev *wdev, const u8 *mac,
++	struct station_info *sinfo);
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
+ static s32 wl_cfg80211_get_station(struct wiphy *wiphy,
+ 	struct net_device *dev, const u8 *mac,
+ 	struct station_info *sinfo);
+@@ -536,7 +544,11 @@
+ #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 10, 0) */
+ static s32 wl_cfg80211_disconnect(struct wiphy *wiphy, struct net_device *dev,
+ 	u16 reason_code);
+-#if defined(WL_CFG80211_P2P_DEV_IF)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_set_tx_power(struct wiphy *wiphy, struct wireless_dev *wdev,
++	int radio_idx, enum nl80211_tx_power_setting type, s32 mbm);
++#elif defined(WL_CFG80211_P2P_DEV_IF)
+ static s32
+ wl_cfg80211_set_tx_power(struct wiphy *wiphy, struct wireless_dev *wdev,
+ 	enum nl80211_tx_power_setting type, s32 mbm);
+@@ -545,7 +557,10 @@
+ wl_cfg80211_set_tx_power(struct wiphy *wiphy,
+ 	enum nl80211_tx_power_setting type, s32 dbm);
+ #endif /* WL_CFG80211_P2P_DEV_IF */
+-#if defined(WL_CFG80211_P2P_DEV_IF)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32 wl_cfg80211_get_tx_power(struct wiphy *wiphy,
++	struct wireless_dev *wdev, int radio_idx, unsigned int link_id, s32 *dbm);
++#elif defined(WL_CFG80211_P2P_DEV_IF)
+ static s32 wl_cfg80211_get_tx_power(struct wiphy *wiphy,
+ 	struct wireless_dev *wdev, s32 *dbm);
+ #else
+@@ -555,7 +570,11 @@
+ 	2, 0))
+ static s32 wl_cfg80211_mgmt_tx_cancel_wait(struct wiphy *wiphy,
+ 	bcm_struct_cfgdev *cfgdev, u64 cookie);
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0))
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32 wl_cfg80211_del_station(
++		struct wiphy *wiphy, struct wireless_dev *wdev,
++		struct station_del_parameters *params);
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0))
+ static s32 wl_cfg80211_del_station(
+ 		struct wiphy *wiphy, struct net_device *ndev,
+ 		struct station_del_parameters *params);
+@@ -566,7 +585,10 @@
+ static s32 wl_cfg80211_del_station(struct wiphy *wiphy,
+ 	struct net_device *ndev, u8* mac_addr);
+ #endif
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32 wl_cfg80211_change_station(struct wiphy *wiphy,
++	struct wireless_dev *wdev, const u8 *mac, struct station_parameters *params);
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
+ static s32 wl_cfg80211_change_station(struct wiphy *wiphy,
+ 	struct net_device *dev, const u8 *mac, struct station_parameters *params);
+ #else
+@@ -600,8 +622,13 @@
+ 	struct net_device *ndev, s32 bsscfg_idx,
+ 	wl_iftype_t brcm_iftype, s32 del, u8 *addr);
+ #ifdef WL_CFG80211_MONITOR
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++int wl_cfg80211_set_monitor_channel(struct wiphy *wiphy,
++	struct net_device *ndev, struct cfg80211_chan_def *chandef);
++#else
+ int wl_cfg80211_set_monitor_channel(struct wiphy *wiphy,
+ 	struct cfg80211_chan_def *chandef);
++#endif
+ #endif /* WL_CFG80211_MONITOR */
+ #ifdef GTK_OFFLOAD_SUPPORT
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 1, 0))
+@@ -1318,8 +1345,10 @@
+ #ifdef WL_GCMP
+ 	WLAN_CIPHER_SUITE_GCMP,
+ 	WLAN_CIPHER_SUITE_GCMP_256,
++#ifndef MFP
+ 	WLAN_CIPHER_SUITE_BIP_GMAC_128,
+ 	WLAN_CIPHER_SUITE_BIP_GMAC_256,
++#endif
+ #endif /* WL_GCMP */
+ };
+ 
+@@ -3340,7 +3369,11 @@
+ 	return err;
+ }
+ 
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 8, 0))
++static s32 wl_cfg80211_set_wiphy_params(struct wiphy *wiphy, int radio_idx, u32 changed)
++#else
+ static s32 wl_cfg80211_set_wiphy_params(struct wiphy *wiphy, u32 changed)
++#endif
+ {
+ 	struct bcm_cfg80211 *cfg = (struct bcm_cfg80211 *)wiphy_priv(wiphy);
+ 	struct net_device *ndev = bcmcfg_to_prmry_ndev(cfg);
+@@ -7316,7 +7349,11 @@
+ 	return err;
+ }
+ 
+-#if defined(WL_CFG80211_P2P_DEV_IF)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_set_tx_power(struct wiphy *wiphy, struct wireless_dev *wdev,
++	int radio_idx, enum nl80211_tx_power_setting type, s32 mbm)
++#elif defined(WL_CFG80211_P2P_DEV_IF)
+ static s32
+ wl_cfg80211_set_tx_power(struct wiphy *wiphy, struct wireless_dev *wdev,
+ 	enum nl80211_tx_power_setting type, s32 mbm)
+@@ -7330,7 +7367,7 @@
+ 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
+ 	struct net_device *ndev = bcmcfg_to_prmry_ndev(cfg);
+ 	s32 err = 0;
+-#if defined(WL_CFG80211_P2P_DEV_IF)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)) || defined(WL_CFG80211_P2P_DEV_IF)
+ 	s32 dbm = MBM_TO_DBM(mbm);
+ #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 3, 0)) || \
+ 	defined(WL_COMPAT_WIRELESS) || defined(WL_SUPPORT_BACKPORTED_KPATCHES)
+@@ -7366,7 +7403,10 @@
+ 	return err;
+ }
+ 
+-#if defined(WL_CFG80211_P2P_DEV_IF)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32 wl_cfg80211_get_tx_power(struct wiphy *wiphy,
++	struct wireless_dev *wdev, int radio_idx, unsigned int link_id, s32 *dbm)
++#elif defined(WL_CFG80211_P2P_DEV_IF)
+ static s32 wl_cfg80211_get_tx_power(struct wiphy *wiphy,
+ 	struct wireless_dev *wdev, s32 *dbm)
+ #else
+@@ -7615,18 +7655,27 @@
+ }
+ #endif /* PKT_FILTER_SUPPORT && APSTA_BLOCK_ARP_DURING_DHCP */
+ 
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)) || defined(WL_MLO_BKPORT)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_add_key(struct wiphy *wiphy, struct wireless_dev *wdev,
++	int link_id, u8 key_idx, bool pairwise, const u8 *mac_addr,
++	struct key_params *params)
++{
++	struct net_device *dev = wdev ? wdev->netdev : NULL;
++	if (!dev) return -EINVAL;
++#elif defined(WL_MLO_BKPORT)
+ static s32
+ wl_cfg80211_add_key(struct wiphy *wiphy, struct net_device *dev,
+ 	int link_id, u8 key_idx, bool pairwise, const u8 *mac_addr,
+ 	struct key_params *params)
++{
+ #else
+ static s32
+ wl_cfg80211_add_key(struct wiphy *wiphy, struct net_device *dev,
+ 	u8 key_idx, bool pairwise, const u8 *mac_addr,
+ 	struct key_params *params)
+-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0) || WL_MLO_BKPORT */
+ {
++#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0) || WL_MLO_BKPORT */
+ 	struct wl_wsec_key key = {0};
+ 	s32 val = 0;
+ 	s32 wsec = 0;
+@@ -7848,16 +7897,24 @@
+ 	return err;
+ }
+ 
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)) || defined(WL_MLO_BKPORT)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_del_key(struct wiphy *wiphy, struct wireless_dev *wdev,
++	int link_id, u8 key_idx, bool pairwise, const u8 *mac_addr)
++{
++	struct net_device *dev = wdev ? wdev->netdev : NULL;
++	if (!dev) return -EINVAL;
++#elif defined(WL_MLO_BKPORT)
+ static s32
+ wl_cfg80211_del_key(struct wiphy *wiphy, struct net_device *dev,
+ 	int link_id, u8 key_idx, bool pairwise, const u8 *mac_addr)
++{
+ #else
+ static s32
+ wl_cfg80211_del_key(struct wiphy *wiphy, struct net_device *dev,
+ 	u8 key_idx, bool pairwise, const u8 *mac_addr)
+-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0) || WL_MLO_BKPORT */
+ {
++#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0) || WL_MLO_BKPORT */
+ 	struct wl_wsec_key key = {0};
+ 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
+ 	s32 err = 0;
+@@ -7919,18 +7976,27 @@
+ }
+ 
+ /* NOTE : this function cannot work as is and is never called */
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)) || defined(WL_MLO_BKPORT)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_get_key(struct wiphy *wiphy, struct wireless_dev *wdev,
++	int link_id, u8 key_idx, bool pairwise, const u8 *mac_addr, void *cookie,
++	void (*callback) (void *cookie, struct key_params * params))
++{
++	struct net_device *dev = wdev ? wdev->netdev : NULL;
++	if (!dev) return -EINVAL;
++#elif defined(WL_MLO_BKPORT)
+ static s32
+ wl_cfg80211_get_key(struct wiphy *wiphy, struct net_device *dev,
+ 	int link_id, u8 key_idx, bool pairwise, const u8 *mac_addr, void *cookie,
+ 	void (*callback) (void *cookie, struct key_params * params))
++{
+ #else
+ static s32
+ wl_cfg80211_get_key(struct wiphy *wiphy, struct net_device *dev,
+ 	u8 key_idx, bool pairwise, const u8 *mac_addr, void *cookie,
+ 	void (*callback) (void *cookie, struct key_params * params))
+-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0) || WL_MLO_BKPORT */
+ {
++#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0) || WL_MLO_BKPORT */
+ 	struct key_params params;
+ 	struct wl_wsec_key key;
+ 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
+@@ -8000,7 +8066,11 @@
+ 	return err;
+ }
+ 
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)) || defined(WL_MLO_BKPORT)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_config_default_mgmt_key(struct wiphy *wiphy,
++	struct wireless_dev *wdev, int link_id, u8 key_idx)
++#elif defined(WL_MLO_BKPORT)
+ static s32
+ wl_cfg80211_config_default_mgmt_key(struct wiphy *wiphy,
+ 	struct net_device *dev, int link_id, u8 key_idx)
+@@ -8441,16 +8511,24 @@
+ }
+ 
+ #undef IF_COUNTERS_PARAM_CONTAINER_LEN_MAX
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_get_station(struct wiphy *wiphy, struct wireless_dev *wdev,
++        const u8 *mac, struct station_info *sinfo)
++{
++	struct net_device *dev = wdev ? wdev->netdev : NULL;
++	if (!dev) return -EINVAL;
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
+ static s32
+ wl_cfg80211_get_station(struct wiphy *wiphy, struct net_device *dev,
+         const u8 *mac, struct station_info *sinfo)
++{
+ #else
+ static s32
+ wl_cfg80211_get_station(struct wiphy *wiphy, struct net_device *dev,
+         u8 *mac, struct station_info *sinfo)
+-#endif
+ {
++#endif
+ 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
+ 	s32 rssi = 0;
+ #if defined(SUPPORT_RSSI_SUM_REPORT) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, \
+@@ -8809,10 +8887,19 @@
+ 	return err;
+ }
+ 
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static int
++wl_cfg80211_dump_station(struct wiphy *wiphy, struct wireless_dev *wdev,
++	int idx, u8 *mac, struct station_info *sinfo)
++{
++	struct net_device *ndev = wdev ? wdev->netdev : NULL;
++	if (!ndev) return -EINVAL;
++#else
+ static int
+ wl_cfg80211_dump_station(struct wiphy *wiphy, struct net_device *ndev,
+ 	int idx, u8 *mac, struct station_info *sinfo)
+ {
++#endif
+ 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
+ 	struct maclist *assoc_maclist = (struct maclist *)&(cfg->assoclist);
+ 	int err;
+@@ -8832,7 +8919,11 @@
+ 
+ 	if (idx < le32_to_cpu(cfg->assoclist.count)) {
+ 		(void)memcpy_s(mac, ETH_ALEN, cfg->assoclist.mac[idx], ETH_ALEN);
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++		return wl_cfg80211_get_station(wiphy, wdev, mac, sinfo);
++#else
+ 		return wl_cfg80211_get_station(wiphy, ndev, mac, sinfo);
++#endif
+ 	}
+ 
+ 	return -ENOENT;
+@@ -10498,7 +10589,11 @@
+ #endif /* WL_CLIENT_SAE */
+ 
+ #define MAX_NUM_OF_ASSOCIATED_DEV       64
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_mgmt_tx(struct wiphy *wiphy, struct wireless_dev *cfgdev,
++	struct cfg80211_mgmt_tx_params *params, u64 cookie)
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
+ static s32
+ wl_cfg80211_mgmt_tx(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
+ 	struct cfg80211_mgmt_tx_params *params, u64 *cookie)
+@@ -10533,9 +10628,14 @@
+ 	struct net_device *dev = NULL;
+ 	s32 err = BCME_OK;
+ 	s32 bssidx = 0;
++#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0))
+ 	u32 id;
++#endif
+ 	bool ack = false;
+ 	s8 eabuf[ETHER_ADDR_STR_LEN];
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++	u64 tx_cookie = cookie;
++#endif
+ 
+ 	WL_DBG(("Enter \n"));
+ 
+@@ -10581,11 +10681,16 @@
+ 			return -EFAULT;
+ 		}
+ 	}
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++	tx_cookie = cookie;
++#else
+ 	*cookie = 0;
+ 	id = cfg->send_action_id++;
+ 	if (id == 0)
+ 		id = cfg->send_action_id++;
+ 	*cookie = id;
++#define tx_cookie (*cookie)
++#endif
+ 	mgmt = (const struct ieee80211_mgmt *)buf;
+ 	if (ieee80211_is_mgmt(mgmt->frame_control)) {
+ 		if (ieee80211_is_probe_resp(mgmt->frame_control)) {
+@@ -10596,7 +10701,7 @@
+ 			}
+ 			wl_cfg80211_set_mgmt_vndr_ies(cfg, cfgdev, bssidx,
+ 				VNDR_IE_PRBRSP_FLAG, (const u8 *)(buf + ie_offset), ie_len);
+-			cfg80211_mgmt_tx_status(cfgdev, *cookie, buf, len, true, GFP_KERNEL);
++			cfg80211_mgmt_tx_status(cfgdev, tx_cookie, buf, len, true, GFP_KERNEL);
+ #if defined(P2P_IE_MISSING_FIX)
+ 			if (!cfg->p2p_prb_noti) {
+ 				cfg->p2p_prb_noti = true;
+@@ -10645,7 +10750,7 @@
+ 			if (num_associated > 0 && ETHER_ISBCAST(mgmt->da))
+ 				wl_delay(400);
+ 
+-			cfg80211_mgmt_tx_status(cfgdev, *cookie, buf, len, true, GFP_KERNEL);
++			cfg80211_mgmt_tx_status(cfgdev, tx_cookie, buf, len, true, GFP_KERNEL);
+ 			goto exit;
+ 
+ 		} else if (ieee80211_is_action(mgmt->frame_control)) {
+@@ -10665,8 +10770,13 @@
+ 		}
+ #ifdef WL_CLIENT_SAE
+ 		else if (ieee80211_is_auth(mgmt->frame_control)) {
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++			err = wl_cfg80211_mgmt_auth_tx(dev, cfgdev, cfg, buf, len,
++				bssidx, &tx_cookie);
++#else
+ 			err = wl_cfg80211_mgmt_auth_tx(dev, cfgdev, cfg, buf, len,
+ 				bssidx, cookie);
++#endif
+ 			goto exit;
+ 		}
+ #endif /* WL_CLIENT_SAE */
+@@ -10686,7 +10796,7 @@
+ 	action_frame = &af_params->action_frame;
+ 
+ 	/* Add the packet Id */
+-	action_frame->packetId = *cookie;
++	action_frame->packetId = tx_cookie;
+ 	WL_DBG(("action frame %d\n", action_frame->packetId));
+ 	/* Add BSSID */
+ 	memcpy(&action_frame->da, &mgmt->da[0], ETHER_ADDR_LEN);
+@@ -10717,11 +10827,14 @@
+ 
+ 	ack = wl_cfg80211_send_action_frame(wiphy, dev, cfgdev, af_params,
+ 		action_frame, action_frame->len, bssidx, mgmt->sa);
+-	cfg80211_mgmt_tx_status(cfgdev, *cookie, buf, len, ack, GFP_KERNEL);
+-	WL_DBG(("txstatus notified for cookie:%llu. ack:%d\n", *cookie, ack));
++	cfg80211_mgmt_tx_status(cfgdev, tx_cookie, buf, len, ack, GFP_KERNEL);
++	WL_DBG(("txstatus notified for cookie:%llu. ack:%d\n", tx_cookie, ack));
+ 
+ 	MFREE(cfg->osh, af_params, WL_WIFI_AF_PARAMS_SIZE_V1);
+ exit:
++#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0))
++#undef tx_cookie
++#endif
+ 	return err;
+ }
+ 
+@@ -10937,7 +11050,12 @@
+ 
+ #if defined(WL_SUPPORT_BACKPORTED_KPATCHES) || (LINUX_VERSION_CODE >= KERNEL_VERSION(3, \
+ 	2, 0))
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0))
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_del_station(
++		struct wiphy *wiphy, struct wireless_dev *wdev,
++		struct station_del_parameters *params)
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0))
+ static s32
+ wl_cfg80211_del_station(
+ 		struct wiphy *wiphy, struct net_device *ndev,
+@@ -10956,6 +11074,10 @@
+ 	u8* mac_addr)
+ #endif /* (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0)) */
+ {
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++	struct net_device *ndev = wdev ? wdev->netdev : NULL;
++	if (!ndev) return -EINVAL;
++#endif
+ 	struct net_device *dev;
+ 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
+ 	scb_val_t scb_val;
+@@ -11085,7 +11207,14 @@
+ /* Currently adding support only for authorize/de-authorize flag
+  * Need to be extended in future
+  */
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++static s32
++wl_cfg80211_change_station(
++	struct wiphy *wiphy,
++	struct wireless_dev *wdev,
++	const u8 *mac,
++	struct station_parameters *params)
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
+ static s32
+ wl_cfg80211_change_station(
+ 	struct wiphy *wiphy,
+@@ -11101,6 +11230,10 @@
+ 	struct station_parameters *params)
+ #endif
+ {
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++	struct net_device *dev = wdev ? wdev->netdev : NULL;
++	if (!dev) return -EINVAL;
++#endif
+ 	int err = BCME_OK;
+ 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
+ #ifdef BCMSUP_4WAY_HANDSHAKE
+@@ -24725,15 +24858,23 @@
+ void
+ wl_cfg80211_wdev_lock(struct wireless_dev *wdev)
+ {
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 5, 0))
++	wiphy_lock(wdev->wiphy);
++#else
+ 	mutex_lock(&wdev->mtx);
+ 	__acquire(wdev->mtx);
++#endif
+ }
+ 
+ void
+ wl_cfg80211_wdev_unlock(struct wireless_dev *wdev)
+ {
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 5, 0))
++	wiphy_unlock(wdev->wiphy);
++#else
+ 	__release(wdev->mtx);
+ 	mutex_unlock(&wdev->mtx);
++#endif
+ }
+ 
+ #ifdef WL_CLIENT_SAE
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.c /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.c	2026-11-28 10:50:23.244000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.c	2026-11-29 13:58:36.890304703 +0100
+@@ -5402,7 +5402,11 @@
+ #define IS_P2P_DISC_NDEV(wdev) \
+ 	(wdev->netdev ? (strncmp(wdev->netdev->name, "p2p0", strlen("p2p0")) == 0) : false)
+ 
+-#if defined(WL_CFG80211_P2P_DEV_IF)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++s32
++wl_cfgscan_remain_on_channel(struct wiphy *wiphy, struct wireless_dev *wdev,
++	struct ieee80211_channel *channel, unsigned int duration, u64 cookie, const u8 *rx_addr)
++#elif defined(WL_CFG80211_P2P_DEV_IF)
+ s32
+ wl_cfgscan_remain_on_channel(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
+ 	struct ieee80211_channel *channel, unsigned int duration, u64 *cookie)
+@@ -5415,15 +5419,21 @@
+ #endif /* WL_CFG80211_P2P_DEV_IF */
+ {
+ 	s32 target_channel;
++#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0))
+ 	u32 id;
++#endif
+ 	s32 err = BCME_OK;
+ 	struct net_device *ndev = NULL;
+ 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
++#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0))
+ 	struct wireless_dev *wdev;
++#endif
+ 
+ 	RETURN_EIO_IF_NOT_UP(cfg);
+ 
+-#if defined(WL_CFG80211_P2P_DEV_IF)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++	bcm_struct_cfgdev *cfgdev = wdev;
++#elif defined(WL_CFG80211_P2P_DEV_IF)
+ 	wdev = cfgdev;
+ #else
+ 	wdev = cfgdev_to_wlc_wdev(cfgdev, cfg);
+@@ -5538,18 +5548,27 @@
+ 		WL_DBG(("Success\n"));
+ 		(void)memcpy_s(&cfg->remain_on_chan, sizeof(struct ieee80211_channel),
+ 			channel, sizeof(struct ieee80211_channel));
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++		u64 roc_cookie = cookie;
++#else
+ 		id = ++cfg->last_roc_id;
+ 		if (id == 0) {
+ 			id = ++cfg->last_roc_id;
+ 		}
+ 		*cookie = id;
++		u64 roc_cookie = *cookie;
++#endif
+ 
+ 		/* Notify userspace that listen has started */
+-		CFG80211_READY_ON_CHANNEL(cfgdev, *cookie, channel, channel_type, duration, flags);
++		CFG80211_READY_ON_CHANNEL(cfgdev, roc_cookie, channel, channel_type, duration, flags);
+ 		WL_INFORM_MEM(("listen started on channel:%d duration (ms):%d cookie:%llu\n",
+-				target_channel, duration, *cookie));
++				target_channel, duration, roc_cookie));
+ 	} else {
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++		WL_ERR(("Fail to Set (err=%d cookie:%llu)\n", err, cookie));
++#else
+ 		WL_ERR(("Fail to Set (err=%d cookie:%llu)\n", err, *cookie));
++#endif
+ 		wl_flush_fw_log_buffer(ndev, FW_LOGSET_MASK_ALL);
+ 	}
+ 	return err;
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.h /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.h
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgscan.h	2026-11-28 10:50:23.258000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/wl_cfgscan.h	2026-11-29 13:54:55.305567893 +0100
+@@ -147,7 +147,10 @@
+ extern void wl_cfgscan_listen_complete_work(struct work_struct *work);
+ extern s32 wl_cfgscan_notify_listen_complete(struct bcm_cfg80211 *cfg);
+ extern s32 wl_cfgscan_cancel_listen_on_channel(struct bcm_cfg80211 *cfg, bool notify_user);
+-#if defined(WL_CFG80211_P2P_DEV_IF)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++extern s32 wl_cfgscan_remain_on_channel(struct wiphy *wiphy, struct wireless_dev *wdev,
++	struct ieee80211_channel *channel, unsigned int duration, u64 cookie, const u8 *rx_addr);
++#elif defined(WL_CFG80211_P2P_DEV_IF)
+ extern s32 wl_cfgscan_remain_on_channel(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev,
+ 	struct ieee80211_channel *channel, unsigned int duration, u64 *cookie);
+ #else
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.c /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.c	2026-11-28 10:50:23.280000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.c	2026-11-29 13:56:19.713848566 +0100
+@@ -4256,12 +4256,22 @@
+ 	return err;
+ }
+ 
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++s32
++wl_cfg80211_change_beacon(
++	struct wiphy *wiphy,
++	struct net_device *dev,
++	struct cfg80211_ap_update *params)
++{
++	struct cfg80211_beacon_data *info = params ? &params->beacon : NULL;
++#else
+ s32
+ wl_cfg80211_change_beacon(
+ 	struct wiphy *wiphy,
+ 	struct net_device *dev,
+ 	struct cfg80211_beacon_data *info)
+ {
++#endif
+ 	s32 err = BCME_OK;
+ 	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
+ 	struct parsed_ies ies;
+@@ -4844,7 +4854,11 @@
+ 		sinfo.assoc_req_ies_len = len;
+ 		WL_INFORM_MEM(("[%s] new sta event for "MACDBG "\n",
+ 			ndev->name, MAC2STRDBG(e->addr.octet)));
++		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 8, 0))
++		cfg80211_new_sta(ndev->ieee80211_ptr, e->addr.octet, &sinfo, GFP_ATOMIC);
++#else
+ 		cfg80211_new_sta(ndev, e->addr.octet, &sinfo, GFP_ATOMIC);
++#endif
+ #ifdef WL_WPS_SYNC
+ 		wl_wps_session_update(ndev, WPS_STATE_LINKUP, e->addr.octet);
+ #endif /* WL_WPS_SYNC */
+@@ -4862,7 +4876,11 @@
+ 		 */
+ 		WL_INFORM_MEM(("[%s] del sta event for "MACDBG "\n",
+ 			ndev->name, MAC2STRDBG(e->addr.octet)));
++		#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 8, 0))
++		cfg80211_del_sta(ndev->ieee80211_ptr, e->addr.octet, GFP_ATOMIC);
++#else
+ 		cfg80211_del_sta(ndev, e->addr.octet, GFP_ATOMIC);
++#endif
+ #ifdef WL_WPS_SYNC
+ 		wl_wps_session_update(ndev, WPS_STATE_LINKDOWN, e->addr.octet);
+ #endif /* WL_WPS_SYNC */
+@@ -5018,6 +5036,10 @@
+ s32 wl_cfg80211_tdls_mgmt(struct wiphy *wiphy, struct net_device *dev,
+ 	const u8 *peer, u8 action_code, u8 dialog_token, u16 status_code,
+ 	u32 peer_capability, const u8 *buf, size_t len)
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++s32 wl_cfg80211_tdls_mgmt(struct wiphy *wiphy, struct net_device *dev,
++       const u8 *peer, int link_id, u8 action_code, u8 dialog_token, u16 status_code,
++       u32 peer_capability, bool initiator, const u8 *buf, size_t len)
+ #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0))
+ s32 wl_cfg80211_tdls_mgmt(struct wiphy *wiphy, struct net_device *dev,
+        const u8 *peer, u8 action_code, u8 dialog_token, u16 status_code,
+@@ -5327,8 +5349,13 @@
+ #endif /* WL_CFG80211_ACL */
+ 
+ #ifdef WL_CFG80211_MONITOR
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++int
++wl_cfg80211_set_monitor_channel(struct wiphy *wiphy, struct net_device *ndev_param, struct cfg80211_chan_def *chandef)
++#else
+ int
+ wl_cfg80211_set_monitor_channel(struct wiphy *wiphy, struct cfg80211_chan_def *chandef)
++#endif
+ {
+ 	int err = BCME_OK;
+ 	struct bcm_cfg80211 *cfg;
+@@ -5337,6 +5364,10 @@
+ 	u32 bw = WL_CHANSPEC_BW_20;
+ 	chanspec_t chspec = 0;
+ 
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++	(void)ndev_param;
++#endif
++
+ 	WL_TRACE(("%s: Enter\n", __FUNCTION__));
+ 
+ 	if (!wiphy) {
+@@ -5568,8 +5599,8 @@
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION (3, 8, 0))
+ 	freq = chandef.chan ? chandef.chan->center_freq : chandef.center_freq1;
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) || defined(WL_CH_SWITCH_BKPORT)
+-	/* force set link_id and pucturing bitmap as 0  */
+-	cfg80211_ch_switch_notify(dev, &chandef, 0, 0);
++	/* Mainline Linux 6.3+ takes 3 arguments: dev, chandef, link_id */
++	cfg80211_ch_switch_notify(dev, &chandef, 0);
+ #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 2)) || defined(WL_MLO_BKPORT)
+ 	cfg80211_ch_switch_notify(dev, &chandef, 0);
+ #else
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.h /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.h
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfgvif.h	2026-11-28 10:50:23.289000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/wl_cfgvif.h	2026-11-29 13:55:47.134740235 +0100
+@@ -160,6 +160,10 @@
+ extern s32 wl_cfg80211_tdls_mgmt(struct wiphy *wiphy, struct net_device *dev,
+ 	const u8 *peer, u8 action_code, u8 dialog_token, u16 status_code,
+ 	u32 peer_capability, const u8 *buf, size_t len);
++#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++extern s32 wl_cfg80211_tdls_mgmt(struct wiphy *wiphy, struct net_device *dev,
++       const u8 *peer, int link_id, u8 action_code, u8 dialog_token, u16 status_code,
++       u32 peer_capability, bool initiator, const u8 *buf, size_t len);
+ #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 18, 0))
+ extern s32 wl_cfg80211_tdls_mgmt(struct wiphy *wiphy, struct net_device *dev,
+        const u8 *peer, u8 action_code, u8 dialog_token, u16 status_code,
+@@ -195,8 +199,13 @@
+ #else
+ extern s32 wl_cfg80211_stop_ap(struct wiphy *wiphy, struct net_device *dev);
+ #endif /* LINUX_VERSION_CODE > KERNEL_VERSION(5, 19, 0) || WL_MLO_BKPORT */
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++extern s32 wl_cfg80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
++	struct cfg80211_ap_update *params);
++#else
+ extern s32 wl_cfg80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
+ 	struct cfg80211_beacon_data *info);
++#endif
+ #else
+ extern s32 wl_cfg80211_add_set_beacon(struct wiphy *wiphy, struct net_device *dev,
+ 	struct beacon_parameters *info);
+@@ -231,8 +240,13 @@
+ #endif /* LINUX_VERSION_CODE < KERNEL_VERSION(4, 12, 0) */
+ 	struct vif_params *params);
+ extern s32 wl_cfg80211_del_virtual_iface(struct wiphy *wiphy, bcm_struct_cfgdev *cfgdev);
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++extern s32 wl_cfg80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
++	struct cfg80211_ap_update *params);
++#else
+ extern s32 wl_cfg80211_change_beacon(struct wiphy *wiphy, struct net_device *dev,
+ 	struct cfg80211_beacon_data *info);
++#endif
+ 
+ extern s32 wl_get_auth_assoc_status(struct bcm_cfg80211 *cfg, struct net_device *ndev,
+ 	const wl_event_msg_t *e, void *data);

@@ -107,8 +107,15 @@ dhd_rx_pktpool_deinit(dhd_info_t *dhd)
 ```
 If `rx_pktpool_thread` was never initialized, `rx_pool->skb_q` was uninitialized; purging it caused a NULL pointer dereference (`0x0000000000000008`). Moving `skb_queue_purge` inside the initialization check completely eliminates this crash.
 
-### Fix 3: Early Delayed Work Initialization (`dhd_linux.c`)
-Moved `INIT_DELAYED_WORK(&dhd->dhd_dpc_dispatcher_work, dhd_dpc_tasklet_dispatcher_work)` to early `dhd_attach()` right after `dhd` allocation, ensuring `cancel_delayed_work_sync()` in `dhd_detach()` never triggers `__flush_work` warnings on uninitialized memory.
+### Fix 4: MSI Vector Routing (`dhd_pcie_linux.c`, `Kbuild`)
+Enabled `-DDHD_MSI_SUPPORT` and updated interrupt allocation to query `pci_irq_vector(pdev, 0)` before falling back to `pdev->irq`.
+
+### Fix 5: MAC Address Enforcement Override (`Kbuild`)
+Disabled `-DMACADDR_PROVISION_ENFORCED` to allow the driver to accept firmware-assigned locally administered MAC addresses.
+
+### Fix 6: WBRC NULL Pointer Protection (`wb_regon_coordinator.c`, `dhd_linux_platdev.c`)
+- Guarded `wbrc_wlan_on_started()` and `wbrc_bt2wl_reset()` against NULL `g_wbrc_data` pointer dereference.
+- Moved `wbrc_exit()` outside `#if !defined(CONFIG_DTS)` in `wifi_ctrlfunc_unregister_drv()` to guarantee clean unregistration of `/class/bcm` upon module unload.
 
 ---
 
@@ -120,18 +127,29 @@ Moved `INIT_DELAYED_WORK(&dhd->dhd_dpc_dispatcher_work, dhd_dpc_tasklet_dispatch
   ```
   Result: Clean compilation (exit code 0).
 - **Artifact SHA-256 Checksum**:
-  `9bf1bd0a41bf69cb8b04864457094c1280602df9fa2a2a4e5be763798d6be405  /tmp/opencode/gs101/bcmdhd73/bcmdhd.ko`
+  `5d0bbb2202e70988816b00d300b09596a547cb8cad90722593f540649836c819  /tmp/opencode/gs101/bcmdhd73/bcmdhd.ko`
 - **Target Deployment**:
-  Deployed via SCP to `/lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko` on target device, followed by `depmod -a`.
+  Deployed via SCP to `/lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko` on target device, permissions set to 0644, followed by `depmod -a`.
   Target checksum verified:
-  `9bf1bd0a41bf69cb8b04864457094c1280602df9fa2a2a4e5be763798d6be405  /lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko`
+  `5d0bbb2202e70988816b00d300b09596a547cb8cad90722593f540649836c819  /lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko`
 
 ---
 
-## 4. Pending Execution Sequence
+## 4. Completed Execution & Live Verification Sequence
 
-1. Hardware reboot via Power + Volume Down (10s) to clear hung shutdown state.
-2. Background watcher will detect `fastboot` and execute `fastboot reboot`, or detect SSH once booted.
-3. Capture `dmesg`, `ip link`, and `iw dev wlan0` measurements.
-4. Verify Wi-Fi network scanning (`iw dev wlan0 scan`).
-5. Build and verify unified kernel image candidate package.
+1. **Module Insertion**: `bcmdhd.ko` loaded successfully with MSI vector.
+2. **Interface Verification**:
+   - `wlan0`: `<BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500`
+   - MAC address: `fe:8d:6e:c5:16:61`
+3. **Dual-Band Scanning**:
+   - `sudo iw dev wlan0 scan` captured 30+ APs across 2.4 GHz and 5 GHz bands (`DUPLO`, `MINDSTORMS` -63 dBm, `Vodafone-2C08` -68 dBm, `FRITZ!Box 6660` -79 dBm, `Vodafone Hotspot` -70 dBm).
+4. **802.11 Link Association**:
+   - Associated with `Vodafone Hotspot` (freq: 2462.0 MHz, signal -70 dBm, RX bitrate: 229.0 MBit/s).
+5. **DHCP Acquisition**:
+   - `udhcpc -i wlan0 -n -q` obtained IPv4 lease `100.96.113.65/16` from `100.96.0.1`.
+6. **ICMP Ping**:
+   - `ping -I wlan0 -c 4 100.96.0.1` completed with 4 packets transmitted, 4 received, 0% packet loss.
+7. **Package & Persistence**:
+   - Comprehensive evidence and checksum matrix recorded in [PACKAGE_COMPLETE.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/PACKAGE_COMPLETE.md).
+   - Unified diff against upstream baseline recorded in [bcmdhd-kernel73-complete.diff](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff).
+   - Automated boot configuration persisted via `/etc/modules-load.d/gs101-wifi.conf` and `/etc/systemd/system/wlan0-up.service`.
