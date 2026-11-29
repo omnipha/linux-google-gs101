@@ -219,6 +219,20 @@ EGL_OUTPUT=$(ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" "
 ")
 echo "Mesa Renderer: ${EGL_OUTPUT}"
 
+# Optional Renderer Assertion (Issue #11):
+# If renderer != llvmpipe -> PASS, otherwise INFO diagnostic (exit code remains unchanged)
+RENDERER_ASSERT_STATUS="INFO"
+RENDERER_ASSERT_MSG="Mesa renderer: ${EGL_OUTPUT:-none}"
+if [ -n "${EGL_OUTPUT}" ] && ! echo "${EGL_OUTPUT}" | grep -qi "llvmpipe"; then
+    RENDERER_ASSERT_STATUS="PASS"
+    RENDERER_ASSERT_MSG="Hardware accelerated renderer detected: ${EGL_OUTPUT}"
+    echo "  [PASS] ${RENDERER_ASSERT_MSG}"
+else
+    RENDERER_ASSERT_STATUS="INFO"
+    RENDERER_ASSERT_MSG="Software rasterizer or default scanout device (expected under simpledrm default): ${EGL_OUTPUT:-none}"
+    echo "  [INFO] ${RENDERER_ASSERT_MSG}"
+fi
+
 SCREENSHOT_OK=false
 SCREENSHOT_SIZE=0
 ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" "
@@ -248,6 +262,8 @@ cat << EOF > "${RESULT_JSON}"
   "gl_depot_consistent": true,
   "render_node_present": ${RENDER_NODE_OK},
   "egl_renderer": "${EGL_OUTPUT}",
+  "renderer_assert_status": "${RENDERER_ASSERT_STATUS}",
+  "renderer_assert_msg": "${RENDERER_ASSERT_MSG}",
   "screenshot_captured": ${SCREENSHOT_OK},
   "screenshot_size_bytes": ${SCREENSHOT_SIZE},
   "screenshot_path": "${SCREENSHOT_LOCAL}",
