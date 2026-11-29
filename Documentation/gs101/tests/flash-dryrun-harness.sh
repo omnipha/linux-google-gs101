@@ -24,6 +24,7 @@ INSTALL_APPS_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/install-apps.sh"
 PURGE_S6SY_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/purge-s6sy761.sh"
 REMOVE_S6SY_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/remove-s6sy-from-rootfs.sh"
 VERIFY_RECOVERY_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/verify-recovery.sh"
+VERIFY_PHOSH_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/verify-phosh-usability.sh"
 
 TS="$(date +%Y%m%d-%H%M%S)"
 SANDBOX_DIR="/tmp/opencode/gs101/dryrun-${TS}"
@@ -36,7 +37,7 @@ exec > >(tee -a "${HARNESS_LOG}") 2>&1
 echo "=== Google Tensor GS101 Flash-Day Offline Dry-Run Harness ==="
 echo "Timestamp:    $(date -Iseconds)"
 echo "Sandbox:      ${SANDBOX_DIR}"
-echo "Scripts:      flash-cand22.sh, flash-cand23.sh, verify-gpu.sh, cand14-rollback.sh, rearm-cand14-after-cap.sh, install-gpu.sh, install-wlan.sh, install-apps.sh, purge-s6sy761.sh, remove-s6sy-from-rootfs.sh, verify-recovery.sh"
+echo "Scripts:      flash-cand22.sh, flash-cand23.sh, verify-gpu.sh, cand14-rollback.sh, rearm-cand14-after-cap.sh, install-gpu.sh, install-wlan.sh, install-apps.sh, purge-s6sy761.sh, remove-s6sy-from-rootfs.sh, verify-recovery.sh, verify-phosh-usability.sh"
 
 # ---------------------------------------------------------------------------
 # Setup PATH Shims
@@ -181,6 +182,21 @@ LSMOD_STATUS=panfrost gpu_sched bcmdhd cfg80211 rfkill pci_exynos bluetooth hci_
 DMESG_GPU=panfrost 1c500000.gpu: mali-g78 id 0x9002 major 0x0 minor 0x0 status 0x0
 ---TELEMETRY_END---
 TELEMETRY_MOCK
+        exit 0
+    elif [[ "$STDIN_DATA" =~ "---USABILITY_BEGIN---" ]]; then
+        cat << 'USABILITY_MOCK'
+---USABILITY_BEGIN---
+SQUEEK_BIN=/usr/bin/squeekboard
+SQUEEK_PID=2345
+BACKLIGHT_NODES=
+BACKLIGHT_BRIGHTNESS=
+BACKLIGHT_MAX=
+ROTATION_INFO=Transform: normal
+FB0_BLANK_READABLE=true
+POWER_KEY_FOUND=true
+INSTALLED_APPS=foot lxterminal pcmanfm galculator gnome-calculator
+---USABILITY_END---
+USABILITY_MOCK
         exit 0
     fi
     exit 0
@@ -951,6 +967,79 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# Test Suite J: verify-phosh-usability.sh Usability Audit Tests
+# ---------------------------------------------------------------------------
+echo ""
+echo "=== Test Suite J: verify-phosh-usability.sh Usability Audit Tests ==="
+
+# Test J1: verify-phosh-usability.sh Active Rollback Guard
+DIR_J1="${SANDBOX_DIR}/test_j1"
+mkdir -p "${DIR_J1}"
+> "${SSH_LOG}"
+
+export SHIM_ROLLBACK_STATE="active"
+export SHIM_PING_STATE="up"
+export SHIM_SSH_STATE="up"
+
+RC_J1=0
+EVIDENCE_DIR="${DIR_J1}" "${VERIFY_PHOSH_SCRIPT}" > "${DIR_J1}/stdout.log" 2>&1 || RC_J1=$?
+
+if [ "$RC_J1" -eq 3 ] && grep -q "FATAL: cand14-rollback service/process is currently active" "${DIR_J1}/stdout.log" && [ ! -s "${SSH_LOG}" ]; then
+    record_result "Test J1 (verify-phosh active rollback guard)" "PASS" "Exited 3, rollback watcher intercepted before SSH operations"
+else
+    record_result "Test J1 (verify-phosh active rollback guard)" "FAIL" "RC=${RC_J1}, ssh calls=$(wc -l < "${SSH_LOG}")"
+fi
+
+# Test J2: verify-phosh-usability.sh Active Network Guard (Ping down)
+DIR_J2="${SANDBOX_DIR}/test_j2"
+mkdir -p "${DIR_J2}"
+rm -f "${SANDBOX_DIR}/shim_unit_running"
+> "${SSH_LOG}"
+
+export SHIM_ROLLBACK_STATE="inactive"
+export SHIM_PING_STATE="down"
+export SHIM_SSH_STATE="up"
+
+RC_J2=0
+EVIDENCE_DIR="${DIR_J2}" "${VERIFY_PHOSH_SCRIPT}" > "${DIR_J2}/stdout.log" 2>&1 || RC_J2=$?
+
+JSON_J2_COUNT=$(find "${DIR_J2}" -name "verify-phosh-usability-*.json" | wc -l)
+
+if [ "$RC_J2" -eq 10 ] && grep -q "FATAL: Target host 172.16.42.1 is unreachable" "${DIR_J2}/stdout.log" && [ "$JSON_J2_COUNT" -eq 0 ]; then
+    record_result "Test J2 (verify-phosh active network guard)" "PASS" "Exited 10, ping failure intercepted, 0 JSON files emitted"
+else
+    record_result "Test J2 (verify-phosh active network guard)" "FAIL" "RC=${RC_J2}, json_files=${JSON_J2_COUNT}"
+fi
+
+# Test J3: verify-phosh-usability.sh Happy-Path Usability Acceptance
+DIR_J3="${SANDBOX_DIR}/test_j3"
+mkdir -p "${DIR_J3}"
+rm -f "${SANDBOX_DIR}/shim_unit_running"
+> "${SSH_LOG}"
+> "${FASTBOOT_LOG}"
+
+export SHIM_ROLLBACK_STATE="inactive"
+export SHIM_PING_STATE="up"
+export SHIM_SSH_STATE="up"
+
+RC_J3=0
+EVIDENCE_DIR="${DIR_J3}" "${VERIFY_PHOSH_SCRIPT}" > "${DIR_J3}/stdout.log" 2>&1 || RC_J3=$?
+
+JSON_J3_COUNT=$(find "${DIR_J3}" -name "verify-phosh-usability-*.json" | wc -l)
+JSON_J3_PASS=0
+if [ "$JSON_J3_COUNT" -ge 1 ]; then
+    if grep -q '"fail": 0' "${DIR_J3}"/verify-phosh-usability-*.json; then
+        JSON_J3_PASS=1
+    fi
+fi
+
+if [ "$RC_J3" -eq 0 ] && [ "$JSON_J3_PASS" -eq 1 ] && [ ! -s "${FASTBOOT_LOG}" ]; then
+    record_result "Test J3 (verify-phosh usability acceptance)" "PASS" "Exited 0, valid JSON generated (0 fails), strictly passive audit"
+else
+    record_result "Test J3 (verify-phosh usability acceptance)" "FAIL" "RC=${RC_J3}, json_pass=${JSON_J3_PASS}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
+fi
+
+# ---------------------------------------------------------------------------
 # Global Negative Prohibitions Assertion Audit
 # ---------------------------------------------------------------------------
 echo ""
@@ -966,6 +1055,7 @@ cat "${DIR_A22}"/stdout.log "${DIR_A23}"/stdout.log \
     "${SANDBOX_DIR}"/test_g*/*.log \
     "${SANDBOX_DIR}"/test_h*/*.log \
     "${SANDBOX_DIR}"/test_i*/*.log \
+    "${SANDBOX_DIR}"/test_j*/*.log \
     "${SANDBOX_DIR}"/*.log > "${COMBINED_FASTBOOT}"
 
 PROHIBITED_STRINGS=("bootloader" "vbmeta" "efs" "persist" "oem unlock" "flashing unlock" "flashing lock" "oem lock")

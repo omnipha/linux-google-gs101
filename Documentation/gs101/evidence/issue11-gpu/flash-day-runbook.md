@@ -153,6 +153,13 @@ Documentation/gs101/tests/verify-gpu.sh
 5. **Persistence Deployment**:
    - Run [Documentation/gs101/tests/install-gpu.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/install-gpu.sh) to copy modules to `/lib/modules/7.3.0-rc6-gs101/extra/` and enable `/etc/modules-load.d/panfrost.conf` for auto-loading across reboots.
 
+### Phosh-Usability-Verifikation (Issue #10)
+Following GPU verification and application staging, audit user-facing shell usability via [Documentation/gs101/tests/verify-phosh-usability.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/verify-phosh-usability.sh):
+```bash
+Documentation/gs101/tests/verify-phosh-usability.sh
+```
+Audits on-screen keyboard (`squeekboard`), backlight nodes, display rotation transform, `/sys/class/graphics/fb0/blank` power key wake, and core application presence (`foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`). Requires `FAIL == 0`. See [phosh-usability-verification.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/phosh-usability-verification.md).
+
 ---
 
 ## 7. Phase 6: Bluetooth & WLAN Deployment
