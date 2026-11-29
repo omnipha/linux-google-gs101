@@ -262,5 +262,51 @@ Detailed audit of `kernel/time/timer_migration.c`, `kernel/time/timer.c`, and `b
    - `dhd_rpm_state_thread`: Guarded re-arming with `dhd_runtimepm_ms > 0 && !dhd->pub.dongle_trap_occured` with a hard floor of `HZ` (1 second), completely removing `time_lapse` subtraction.
    - `dhd_os_wd_timer` & `dhd_os_runtimepm_timer`: Disallow starting timers if `dongle_trap_occured` is set; allow timer stop even when `busstate == DHD_BUS_DOWN`.
 3. **Artifact Hashes**:
-   - Updated `bcmdhd.ko`: SHA256 `44deb3c73e4017d77ecb17c4c6054f60780a5a35a3df2c8bef666d32e7e8dc80` (8.3 MB).
-   - Updated diff: `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` (SHA256: `5c3cc01af0753d27ccbd9f64ae59445fa888801e4ec20a3b51c68883a762b450`, 63 KB).
+   - Updated `bcmdhd.ko`: SHA256 `5545d13838bac4f516698b9be22f4205e5ac30e8999af015556973e4362e21ee` (8.2 MB).
+   - Updated diff: `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` (SHA256: `b16e8d46634f7de6fed9fa8cf5acc38988236a6d65aacc8b4380917681bb259e`, 66 KB).
+
+---
+
+## 6. Root Cause: PCIe Bus Suspend / D3hot Timeout (D3 ACK) & D0-Always Persistence (STEER 67)
+
+### 6.1 Measured Target Dmesg Trace (Boot 15:32, `/root/dmesg-15-39.txt`)
+Following successful `dhd_open()` at uptime 8.5s, while `wlan0` remained idle with no active association:
+```text
+[   46.581024] dhdpcie_bus_suspend: resumed on timeout for D3 ACK due to scheduling problem d3_inform_cnt 0
+[   46.581105] Check dongle trap in the case of d3 ack timeout
+[   46.581210] dhdpcie_fw_trap: DB7 trap detected!
+[   46.581290] dhd_os_check_hang: Event HANG send up due to D3_ACK timeout
+[   51.582410] dhd_query_bus_erros: Resumed on timeout for previous D3ACK, cannot proceed
+[   56.582615] dhd_query_bus_erros: Resumed on timeout for previous D3ACK, cannot proceed
+```
+Subsequent 802.11 scans returned empty results, the dongle remained dead, and bottom-half softirqs stalled on the unserviced trap state.
+
+### 6.2 Root Cause Analysis
+1. **L2/PME_Turn_Off Handshake Defect on Exynos PCIe RC**:
+   - When idle, `dhdpcie_bus_suspend()` transmits `H2D_HOST_D3_INFORM` to signal D3hot entry and awaits dongle acknowledgement (`D2H_HOST_D3_ACK`) via `dhd_os_d3ack_wait()`.
+   - On the Google Tensor GS101 Exynos PCIe host controller (`14520000.pcie`), the PCIe RC does not complete the L2 / `PME_Turn_Off` link handshake, or the MSI wake-up is dropped.
+   - After `D3_ACK_RESP_TIMEOUT` (4000 ms), `dhdpcie_bus_suspend()` times out (`timeleft == 0`), triggers a false dongle trap (`dhdpcie_fw_trap` DB7), and sets `dhdp->d3ack_timeout_occured = TRUE`.
+2. **Infinite 5-Second Failure Loop & Spam**:
+   - `dhdp->d3ack_timeout_occured` caused every subsequent query in `dhd_query_bus_erros()` to abort commands with `-EIO` ("Resumed on timeout for previous D3ACK, cannot proceed").
+   - Broadcom watchdog polls every 5 seconds, filling dmesg and causing repetitive driver stalls.
+
+### 6.3 Permanent D0-Always Bypass & Bounded Error Loop Implementation
+1. **D0-Always Persistence in `dhdpcie_bus_suspend` (`dhd_pcie.c`)**:
+   - For GS101 Exynos platforms (`CONFIG_ARCH_EXYNOS` / `DHD_SET_PCIE_DMA_MASK_FOR_GS101`), `dhdpcie_bus_suspend()` bypasses all D3hot state transitions at the entry of the function:
+     ```c
+     #if defined(CONFIG_ARCH_EXYNOS) || defined(DHD_SET_PCIE_DMA_MASK_FOR_GS101)
+         DHD_INFO(("%s: GS101 PCIe link kept in D0 (suspend state=%d bypassed)\n",
+             __FUNCTION__, state));
+         bus->dhd->busstate = DHD_BUS_DATA;
+         return BCME_OK;
+     #endif
+     ```
+   - The link remains powered and responsive in PCIe D0 at all times.
+2. **Device Suspend Bypass in `dhdpcie_pci_suspend_resume` (`dhd_pcie_linux.c`)**:
+   - Bypassed PCI device power state modification (`pci_set_power_state(dev, PCI_D3hot)`) on GS101, immediately returning `0`.
+3. **Runtime PM Suppression (`dhd.h` & `dhd_linux.c`)**:
+   - Explicitly configured `DEFAULT_DHD_RUNTIME_MS 0` and `uint dhd_runtimepm_ms = 0;`.
+   - `CONFIG_BCMDHD_PCIE_RPM` and `DHD_PCIE_RUNTIMEPM` remain disabled in `Kbuild`.
+4. **Bounded Error Logging & Memdump Protection**:
+   - `dhd_query_bus_erros()` in `dhd_common.c`: Bounded `d3ack_timeout_occured` logging to at most 3 messages (`d3ack_err_print_count < 3`).
+   - `dhdpcie_bus_suspend()` in `dhd_pcie.c`: Bounded `dhdpcie_mem_dump()` under D3 ACK timeout to at most 1 execution (`d3ack_dump_done`).

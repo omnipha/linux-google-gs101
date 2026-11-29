@@ -64,7 +64,14 @@ Key architectural fixes applied:
    - Added `dhd_stop_all_timers_on_trap(dhdp)` invoked across `dhdpcie_fw_trap`, `dhdpcie_handle_dongle_trap`, `dhdpcie_checkdied`, and `dhd_bus_stop` to immediately stop and delete `dhd->timer`, `dhd->rpm_timer`, delayed work items, packet dump timers, and cfg80211 timers.
    - Enforced `dhd_watchdog_ms > 0 && !dhd->pub.dongle_trap_occured` and `dhd_runtimepm_ms > 0 && !dhd->pub.dongle_trap_occured` with a hard minimum interval of `HZ` (1 second), eliminating 0 ms timer loops in the timer wheel and resolving remote CPU starvation in `tmigr_handle_remote_up`.
    - Guarded DPC tasklet rescheduling in `dhd_linux.c` and `dhd_pcie.c` on dongle traps.
-6. **Modern Linux Subsystems**:
+6. **D0-Always PCIe Link Persistence & Bounded Error Loop (STEER 67)**:
+   - Resolved root cause of idle-time firmware trap (`dhdpcie_bus_suspend: resumed on timeout for D3 ACK due to scheduling problem d3_inform_cnt 0` -> DB7 trap -> `dhd_query_bus_erros` failure loop).
+   - Bypassed D3hot/suspend in `dhdpcie_bus_suspend()` for GS101 Exynos (`CONFIG_ARCH_EXYNOS` / `DHD_SET_PCIE_DMA_MASK_FOR_GS101`), returning `BCME_OK` immediately and maintaining `busstate = DHD_BUS_DATA` (PCIe link permanently in D0).
+   - Bypassed `dhdpcie_pci_suspend_resume()` on GS101, returning 0 immediately.
+   - Enforced `dhd_runtimepm_ms = 0` and `DEFAULT_DHD_RUNTIME_MS = 0`.
+   - Bounded D3ACK timeout error messages in `dhd_query_bus_erros` to at most 3 prints.
+   - Bounded firmware coredump in D3 ACK timeout path to at most 1 dump.
+7. **Modern Linux Subsystems**:
    - `timer_delete` / `timer_delete_sync` for Linux 6.13+.
    - `hrtimer_setup` for Linux 6.14+.
    - `wiphy_lock` / `wiphy_unlock` for Linux 6.5+.
@@ -145,8 +152,8 @@ round-trip min/avg/max = 24.733/583.207/1640.904 ms
 | **cand22 boot.img** | `/tmp/opencode/gs101/cand22/boot.img` | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Target `boot_a` (Kernel 7.3.0-rc6-gs101 #17) |
 | **cand23 vendor_boot.img** | `/tmp/opencode/gs101/cand23/vendor_boot.img` | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Target `vendor_boot_a` (Dual-FDT region with PCIe DTB) |
 | **pci-exynos.ko** | `drivers/pci/controller/dwc/pci-exynos.ko` | `8bceea47071926a1b9c516a20c0556af44536fe27feb05f284bcf06589e6d3c2` | In-tree GS101 PCIe RC driver |
-| **bcmdhd.ko** | `/tmp/opencode/gs101/bcmdhd73/bcmdhd.ko` | `44deb3c73e4017d77ecb17c4c6054f60780a5a35a3df2c8bef666d32e7e8dc80` | Out-of-tree Broadcom DHD driver (WBRC static mutex & trap timer stop fixes) |
-| **bcmdhd diff** | `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` | `5c3cc01af0753d27ccbd9f64ae59445fa888801e4ec20a3b51c68883a762b450` | Complete compatibility patch with WBRC and trap timer stop fixes |
+| **bcmdhd.ko** | `/tmp/opencode/gs101/bcmdhd73/bcmdhd.ko` | `5545d13838bac4f516698b9be22f4205e5ac30e8999af015556973e4362e21ee` | Out-of-tree Broadcom DHD driver (WBRC static mutex, trap timer stop, and D0-always bypass) |
+| **bcmdhd diff** | `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` | `b16e8d46634f7de6fed9fa8cf5acc38988236a6d65aacc8b4380917681bb259e` | Complete compatibility patch with WBRC, trap timer stop, and D0-always bypass |
 
 ### Automated Rootfs Persistence
 - `/etc/modprobe.d/bcmdhd-blacklist.conf`: Blacklists `bcmdhd` to prevent udev deadlocks during early boot before PCIe LTSSM L0.

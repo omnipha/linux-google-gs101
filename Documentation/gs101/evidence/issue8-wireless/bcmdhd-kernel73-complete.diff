@@ -1,6 +1,23 @@
+diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_common.c /tmp/opencode/gs101/bcmdhd73/dhd_common.c
+--- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_common.c	2026-11-28 10:50:22.624000000 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_common.c	2026-11-29 18:04:18.747115320 +0100
+@@ -714,8 +714,11 @@
+ 
+ #ifdef PCIE_FULL_DONGLE
+ 	if (dhdp->d3ack_timeout_occured) {
+-		DHD_ERROR_RLMT(("%s: Resumed on timeout for previous D3ACK, cannot proceed\n",
+-			__FUNCTION__));
++		static uint32 d3ack_err_print_count = 0;
++		if (d3ack_err_print_count < 3) {
++			DHD_ERROR(("%s: Resumed on timeout for previous D3ACK (count %u/3), cannot proceed\n",
++				__FUNCTION__, ++d3ack_err_print_count));
++		}
+ 		ret = TRUE;
+ 	}
+ 	if (dhdp->livelock_occured) {
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd.h /tmp/opencode/gs101/bcmdhd73/dhd.h
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd.h	2026-11-28 10:50:22.610000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd.h	2026-11-29 17:48:44.623832483 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd.h	2026-11-29 18:04:26.379142474 +0100
 @@ -2561,6 +2561,7 @@
  extern void *dhd_os_open_image1(dhd_pub_t *pub, char *filename); /* rev1 function signature */
  extern void dhd_os_close_image1(dhd_pub_t *pub, void *image);
@@ -9,9 +26,18 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  #ifdef DHD_PCIE_RUNTIMEPM
  extern void dhd_os_runtimepm_timer(void *bus, uint tick);
  #endif /* DHD_PCIE_RUNTIMEPM */
+@@ -3995,7 +3996,7 @@
+ #endif /* DHD_MAP_PKTID_LOGGING */
+ 
+ #ifdef DHD_PCIE_RUNTIMEPM
+-#define DEFAULT_DHD_RUNTIME_MS 100
++#define DEFAULT_DHD_RUNTIME_MS 0
+ #ifndef CUSTOM_DHD_RUNTIME_MS
+ #define CUSTOM_DHD_RUNTIME_MS DEFAULT_DHD_RUNTIME_MS
+ #endif /* CUSTOM_DHD_RUNTIME_MS */
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_linux.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c	2026-11-28 10:50:22.677000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 17:52:19.020979620 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 18:04:35.886176299 +0100
 @@ -321,7 +321,9 @@
  #endif /* ENABLE_WAKEUP_PKT_DUMP */
  #endif /* defined(CONFIG_PM_SLEEP) */
@@ -22,6 +48,15 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  static void dhd_hang_process(struct work_struct *work_data);
  MODULE_LICENSE("GPL and additional rights");
  
+@@ -557,7 +559,7 @@
+ module_param(dhd_watchdog_ms, uint, 0);
+ 
+ #ifdef DHD_PCIE_RUNTIMEPM
+-uint dhd_runtimepm_ms = CUSTOM_DHD_RUNTIME_MS;
++uint dhd_runtimepm_ms = 0;
+ 
+ #ifdef RPM_FAST_TRIGGER
+ uint dhd_fast_runtimepm_ms = RPM_FAST_TRIGGER_THR;
 @@ -3448,14 +3450,21 @@
  		return;
  	}
@@ -471,7 +506,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	agg_db_info->direct_db_cnt = 0;
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie.c	2026-11-28 10:50:22.762000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c	2026-11-29 17:50:06.638477535 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c	2026-11-29 18:03:51.849019619 +0100
 @@ -3152,6 +3152,8 @@
  	if (!bus->dhd)
  		return;
@@ -526,7 +561,42 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		dhdpcie_schedule_log_dump(bus);
  	}
  	if (MULTIBP_ENAB(bus->sih)) {
-@@ -12174,6 +12182,11 @@
+@@ -9327,6 +9335,17 @@
+ 		DHD_ERROR(("bus not inited\n"));
+ 		return BCME_ERROR;
+ 	}
++
++#if defined(CONFIG_ARCH_EXYNOS) || defined(DHD_SET_PCIE_DMA_MASK_FOR_GS101)
++	/* GS101 Exynos PCIe RC does not complete the L2/D3 handshake (no D3 ACK).
++	 * Keeping the PCIe link in D0 permanently avoids D3_ACK timeout, false DB7
++	 * dongle traps, bus error states, and subsequent softirq RCU stalls.
++	 */
++	DHD_INFO(("%s: GS101 PCIe link kept in D0 (suspend state=%d bypassed)\n",
++		__FUNCTION__, state));
++	bus->dhd->busstate = DHD_BUS_DATA;
++	return BCME_OK;
++#endif
+ 	if (bus->dhd->prot == NULL) {
+ 		DHD_ERROR(("prot is not inited\n"));
+ 		return BCME_ERROR;
+@@ -9773,9 +9792,13 @@
+ 				dhd_prot_debug_info_print(bus->dhd);
+ #ifdef DHD_FW_COREDUMP
+ 				if (cur_memdump_mode) {
+-					/* write core dump to file */
+-					bus->dhd->memdump_type = DUMP_TYPE_D3_ACK_TIMEOUT;
+-					dhdpcie_mem_dump(bus);
++					static bool d3ack_dump_done = FALSE;
++					if (!d3ack_dump_done) {
++						d3ack_dump_done = TRUE;
++						/* write core dump to file (bounded to at most once) */
++						bus->dhd->memdump_type = DUMP_TYPE_D3_ACK_TIMEOUT;
++						dhdpcie_mem_dump(bus);
++					}
+ 				}
+ #endif /* DHD_FW_COREDUMP */
+ 
+@@ -12174,6 +12197,11 @@
  static void
  dhdpcie_fw_trap(dhd_bus_t *bus)
  {
@@ -538,7 +608,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	if (bus->dhd->db7_trap.fw_db7w_trap) {
  		uint32 addr = dhd_bus_db1_addr_3_get(bus);
  
-@@ -12701,9 +12714,9 @@
+@@ -12701,9 +12729,9 @@
  
  	bus->dpc_entry_time = OSL_LOCALTIME_NS();
  
@@ -550,7 +620,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			return 0;
  		}
  	}
-@@ -12778,6 +12791,10 @@
+@@ -12778,6 +12806,10 @@
  	dhd_os_busbusy_wake(bus->dhd);
  	DHD_GENERAL_UNLOCK(bus->dhd, flags);
  
@@ -563,7 +633,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  }
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' '--exclude=*.orig' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_pcie_linux.c	2026-11-28 10:50:22.788000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c	2026-11-29 16:31:43.092151315 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c	2026-11-29 18:04:10.528086077 +0100
 @@ -270,7 +270,9 @@
  #endif /* DHD_PCIE_RUNTIMEPM */
  
@@ -574,7 +644,26 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	name:		"pcieh",
  	id_table:	dhdpcie_pci_devid,
  	probe:		dhdpcie_pci_probe,
-@@ -1567,21 +1569,14 @@
+@@ -1491,6 +1493,10 @@
+ 
+ int dhdpcie_pci_suspend_resume(dhd_bus_t *bus, bool state)
+ {
++#if defined(CONFIG_ARCH_EXYNOS) || defined(DHD_SET_PCIE_DMA_MASK_FOR_GS101)
++	/* GS101 Exynos PCIe RC does not complete the L2/D3 handshake; keep link in D0 always */
++	return 0;
++#else
+ 	int rc;
+ 
+ 	struct pci_dev *dev = bus->dev;
+@@ -1539,6 +1545,7 @@
+ 		}
+ 	}
+ 	return rc;
++#endif /* CONFIG_ARCH_EXYNOS || DHD_SET_PCIE_DMA_MASK_FOR_GS101 */
+ }
+ 
+ static int dhdpcie_device_scan(struct device *dev, void *data)
+@@ -1567,21 +1574,14 @@
  {
  	int error = 0;
  
@@ -602,7 +691,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  }
  
  void
-@@ -1590,7 +1585,8 @@
+@@ -1590,7 +1590,8 @@
  	unsigned long flags;
  	dhd_pub_t *dhdp = NULL;
  	if (!g_dhd_bus) {
@@ -612,7 +701,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		return;
  	}
  	dhdp = g_dhd_bus->dhd;
-@@ -1844,9 +1840,13 @@
+@@ -1844,9 +1845,13 @@
  			}
  		}
  
@@ -628,7 +717,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  			if (bus->d2h_intr_method == PCIE_MSI) {
  				dhdpcie_disable_msi(pdev);
  			}
-@@ -1931,16 +1931,18 @@
+@@ -1931,16 +1936,18 @@
  #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 0, 0) */
  #endif /* EXYNOS_MODULE_PATCH */
  
@@ -657,7 +746,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  	do {
  		if (pci_enable_device(pdev)) {
-@@ -2388,7 +2390,10 @@
+@@ -2388,7 +2395,10 @@
  #endif /* SET_PCIE_IRQ_CPU_CORE || DHD_CONTROL_PCIE_CPUCORE_WIFI_TURNON ||
  		* CLEAN_IRQ_AFFINITY_HINT
  		*/
