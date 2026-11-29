@@ -45,68 +45,42 @@ During live bringup of `wlan0` (`ip link set wlan0 up`), the kernel logged the f
 - When `ip link set wlan0 up` called `dhd_open()` -> `wl_android_wifi_on()` -> `wbrc_wlan_on_started()`, the code attempted `mutex_lock(&g_wbrc_data->lock)`, dereferencing offset `0x78` on NULL.
 - Because `dhd_open()` is executed with `rtnl_lock` held by the Linux network stack, the oops occurred while holding `rtnl_lock`. The lock was never released, permanently deadlocking `ip`, `sudo`, `udev`, and system shutdown.
 
-### 1.2 The WBRC Stub Solution
-Rather than attempting to emulate Android userspace messaging, `wb_regon_coordinator.c` was completely replaced with a safe, zero-overhead stub:
-```c
-// SPDX-License-Identifier: GPL-2.0
-/*
- * wb_regon_coordinator.c - Wi-Fi / Bluetooth RegOn Coordinator stub
- *
- * Replaces legacy Android userspace coordinator with a safe, zero-overhead stub
- * for Linux mainline / postmarketOS. Eliminates rtnl_lock deadlocks, uninitialized
- * mutex crashes, and sysfs duplicate class errors.
- */
+### 1.2 The WBRC NULL Pointer & Module Init Fix
+To eliminate the `0x78` NULL dereference and restore full coordination support:
+1. **Static Synchronization Primitives (`wb_regon_coordinator.c`)**:
+   - Replaced uninitialized runtime mutex initialization with static definitions:
+     ```c
+     static struct wbrc_pvt_data *g_wbrc_data = NULL;
+     static DEFINE_MUTEX(wbrc_mutex);
+     static DECLARE_WAIT_QUEUE_HEAD(outmsg_waitq);
+     ```
+   - Guaranteed `wbrc_mutex` is valid immediately at module load time before any caller invokes `WBRC_LOCK(wbrc_mutex)`.
+2. **Strict NULL Safety on Pointer Dereference**:
+   - Updated `wbrc_wlan_on_started()` to safely check `g_wbrc_data`:
+     ```c
+     int wbrc_wlan_on_started(void)
+     {
+         struct wbrc_pvt_data *wbrc_data;
 
-#include <linux/module.h>
-#include <linux/kernel.h>
-#include <linux/init.h>
-#include <typedefs.h>
-#include <bcmutils.h>
-#include <dhd.h>
-#include <dhd_linux.h>
-#include <wb_regon_coordinator.h>
+         WBRC_LOCK(wbrc_mutex);
+         wbrc_data = g_wbrc_data;
+         if (!wbrc_data) {
+             WBRC_UNLOCK(wbrc_mutex);
+             return 0;
+         }
+         pr_info("%s: reset wlan_on_ack\n", __func__);
+         wbrc_data->wlan_on_ack = FALSE;
+         WBRC_UNLOCK(wbrc_mutex);
+         return 0;
+     }
+     ```
+   - Added guards to `wbrc_bt_reset_ack()`, `wbrc_wlan_on_ack()`, and `wbrc_wl2bt_reset()`.
+3. **Module Initcall Integration (`dhd_linux_platdev.c`)**:
+   - Under modular builds (`BCMDHD_MODULAR`), `module_init(wbrc_init)` was previously omitted because it was guarded by `#ifndef BCMDHD_MODULAR`.
+   - Wired `wbrc_init()` into `wifi_ctrlfunc_register_drv()` and `wbrc_exit()` into `wifi_ctrlfunc_unregister_drv()`.
+   - Updated `wbrc_init()` with `class_create(CLASS_NAME)` compatibility for modern Linux 6.4+.
 
-int wbrc_init(void)
-{
-	return 0;
-}
-
-void wbrc_exit(void)
-{
-}
-
-int wbrc_wlan_on_started(void)
-{
-	return 0;
-}
-
-int wbrc_wlan_on_ack(void)
-{
-	return 0;
-}
-
-int wbrc_wl2bt_reset(void)
-{
-	return 0;
-}
-EXPORT_SYMBOL(wbrc_wl2bt_reset);
-
-int wbrc_bt_reset_ack(void)
-{
-	return 0;
-}
-
-int wbrc_reset_wait_on_condition(int condition)
-{
-	return 1;
-}
-
-void wbrc_signal_bt_reset(void)
-{
-}
-```
-
-The resulting module `bcmdhd.ko` (SHA256: `523de5cda56f71cbb8757fb63d62ded38b8aad9a622236ab9916b7a3f143743d`) builds cleanly against `7.3.0-rc6-gs101` and completely eliminates all crashes in `dhd_open`.
+The resulting module `bcmdhd.ko` (SHA256: `930233e966a3bccf5c3966c29e8c44382e90ecb9285e43b81d2ffbd821d720a8`) builds cleanly against `7.3.0-rc6-gs101` and completely eliminates all crashes in `dhd_open`.
 
 ---
 
@@ -258,6 +232,6 @@ Detailed audit of `kernel/time/timer.c::run_timer_softirq()` and `bcmdhd` bottom
 2. **DPC Tasklet Termination on Trap**:
    - In `dhd_linux.c:5086`, added `!dhd->pub.dongle_trap_occured && !dhd_query_bus_erros(&dhd->pub)` guards before calling `tasklet_schedule(&dhd->tasklet)`.
    - In `dhd_pcie.c:12704` and `12780`, ensured `dhd_bus_dpc` immediately exits and returns `0` (FALSE) if `bus->dhd->dongle_trap_occured` is set.
-3. **Artifact Hash**:
-   - Updated `bcmdhd.ko`: SHA256 `7ca8ef8858b66e730b85063e72518cd53acfc89fa4783699afc4deb0e49331d9`.
-   - Updated diff: `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` (71 KB).
+3. **Artifact Hashes**:
+   - Updated `bcmdhd.ko`: SHA256 `930233e966a3bccf5c3966c29e8c44382e90ecb9285e43b81d2ffbd821d720a8`.
+   - Updated diff: `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` (SHA256: `c930a912b5967658dd9667dd87214d58e1d3e21ff9250af4e5e52ba221ee9536`, 56 KB).
