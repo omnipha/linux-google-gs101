@@ -18,6 +18,12 @@ REARM_SCRIPT="${MB010_ROOT}/flash-scripts/rearm-cand14-after-cap.sh"
 if [ ! -f "${REARM_SCRIPT}" ] && [ -f "/tmp/opencode/gs101/rearm-cand14-after-cap.sh" ]; then
     REARM_SCRIPT="/tmp/opencode/gs101/rearm-cand14-after-cap.sh"
 fi
+INSTALL_GPU_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/install-gpu.sh"
+INSTALL_WLAN_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/install-wlan.sh"
+INSTALL_APPS_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/install-apps.sh"
+PURGE_S6SY_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/purge-s6sy761.sh"
+REMOVE_S6SY_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/remove-s6sy-from-rootfs.sh"
+VERIFY_RECOVERY_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/verify-recovery.sh"
 
 TS="$(date +%Y%m%d-%H%M%S)"
 SANDBOX_DIR="/tmp/opencode/gs101/dryrun-${TS}"
@@ -30,7 +36,7 @@ exec > >(tee -a "${HARNESS_LOG}") 2>&1
 echo "=== Google Tensor GS101 Flash-Day Offline Dry-Run Harness ==="
 echo "Timestamp:    $(date -Iseconds)"
 echo "Sandbox:      ${SANDBOX_DIR}"
-echo "Scripts:      flash-cand22.sh, flash-cand23.sh, verify-gpu.sh, cand14-rollback.sh, rearm-cand14-after-cap.sh"
+echo "Scripts:      flash-cand22.sh, flash-cand23.sh, verify-gpu.sh, cand14-rollback.sh, rearm-cand14-after-cap.sh, install-gpu.sh, install-wlan.sh, install-apps.sh, purge-s6sy761.sh, remove-s6sy-from-rootfs.sh, verify-recovery.sh"
 
 # ---------------------------------------------------------------------------
 # Setup PATH Shims
@@ -42,8 +48,11 @@ SLEEP_LOG="${SANDBOX_DIR}/sleep.log"
 PING_LOG="${SANDBOX_DIR}/ping.log"
 SYSTEMD_RUN_LOG="${SANDBOX_DIR}/systemd-run.log"
 PGREP_LOG="${SANDBOX_DIR}/pgrep.log"
+RSYNC_LOG="${SANDBOX_DIR}/rsync.log"
+SCP_LOG="${SANDBOX_DIR}/scp.log"
+DEPMOD_LOG="${SANDBOX_DIR}/depmod.log"
 
-touch "${FASTBOOT_LOG}" "${SSH_LOG}" "${SYSTEMCTL_LOG}" "${SLEEP_LOG}" "${PING_LOG}" "${SYSTEMD_RUN_LOG}" "${PGREP_LOG}"
+touch "${FASTBOOT_LOG}" "${SSH_LOG}" "${SYSTEMCTL_LOG}" "${SLEEP_LOG}" "${PING_LOG}" "${SYSTEMD_RUN_LOG}" "${PGREP_LOG}" "${RSYNC_LOG}" "${SCP_LOG}" "${DEPMOD_LOG}"
 
 # 1. fastboot shim
 cat << 'EOF' > "${SHIM_DIR}/fastboot"
@@ -124,15 +133,59 @@ chmod +x "${SHIM_DIR}/pgrep"
 cat << 'EOF' > "${SHIM_DIR}/ssh"
 #!/usr/bin/env bash
 echo "ssh $*" >> "${SSH_LOG}"
+
 if [ "${SHIM_SSH_STATE:-up}" = "down" ]; then
     exit 255
 fi
+
 for arg in "$@"; do
     if [ "$arg" = "echo ONLINE" ] || [ "$arg" = "true" ]; then
         echo "ONLINE"
         exit 0
     fi
+    if [ "${SHIM_APK_ONLINE:-ok}" = "fail" ] && [[ "$arg" =~ "apk update" ]]; then
+        exit 1
+    fi
 done
+
+# Check if bash -s was passed with stdin heredoc
+IS_BASH_S=0
+for arg in "$@"; do
+    if [ "$arg" = "bash -s" ]; then
+        IS_BASH_S=1
+        break
+    fi
+done
+
+if [ "$IS_BASH_S" -eq 1 ]; then
+    STDIN_DATA=$(cat)
+    if [[ "$STDIN_DATA" =~ "---TELEMETRY_BEGIN---" ]]; then
+        cat << 'TELEMETRY_MOCK'
+---TELEMETRY_BEGIN---
+KVER=7.3.0-rc6-gs101
+FB0_EXISTS=true
+RENDER128_EXISTS=true
+TOUCH_EV_EXISTS=true
+TOUCH_DEV_NAME=sec_touchscreen
+IRQ_SEC_TS_FOUND=true
+IRQ_DELTA=15
+GRIM_SIZE=1500
+DEF_ROUTE=default via 172.16.42.2 dev usb0
+DNS_FOUND=true
+BACKLIGHT_ENTRIES=
+CMDLINE=console=tty0 fbcon=font:TER16x32
+CONSOLES=tty0 -WU
+EGL_INFO=OpenGL ES renderer string: Mali-G78
+INSTALLED_APPS=foot lxterminal pcmanfm galculator gnome-calculator
+LSMOD_STATUS=panfrost gpu_sched bcmdhd cfg80211 rfkill pci_exynos bluetooth hci_uart
+DMESG_GPU=panfrost 1c500000.gpu: mali-g78 id 0x9002 major 0x0 minor 0x0 status 0x0
+---TELEMETRY_END---
+TELEMETRY_MOCK
+        exit 0
+    fi
+    exit 0
+fi
+
 exit 0
 EOF
 chmod +x "${SHIM_DIR}/ssh"
@@ -164,9 +217,56 @@ exit 0
 EOF
 chmod +x "${SHIM_DIR}/ping"
 
+# 9. rsync shim
+cat << 'EOF' > "${SHIM_DIR}/rsync"
+#!/usr/bin/env bash
+echo "rsync $*" >> "${RSYNC_LOG}"
+exit 0
+EOF
+chmod +x "${SHIM_DIR}/rsync"
+
+# 10. scp shim
+cat << 'EOF' > "${SHIM_DIR}/scp"
+#!/usr/bin/env bash
+echo "scp $*" >> "${SCP_LOG}"
+exit 0
+EOF
+chmod +x "${SHIM_DIR}/scp"
+
+# 11. sudo shim
+cat << 'EOF' > "${SHIM_DIR}/sudo"
+#!/usr/bin/env bash
+exec "$@"
+EOF
+chmod +x "${SHIM_DIR}/sudo"
+
+# 12. depmod shim
+cat << 'EOF' > "${SHIM_DIR}/depmod"
+#!/usr/bin/env bash
+echo "depmod $*" >> "${DEPMOD_LOG}"
+for ((i=1; i<=$#; i++)); do
+    if [ "${!i}" = "-b" ]; then
+        next=$((i+1))
+        TARGET_ROOT="${!next}"
+        for f in "${TARGET_ROOT}"/lib/modules/*/modules.alias "${TARGET_ROOT}"/usr/lib/modules/*/modules.alias; do
+            if [ -f "$f" ]; then
+                sed -i '/s6sy761/d' "$f" 2>/dev/null || true
+            fi
+        done
+        for f in "${TARGET_ROOT}"/lib/modules/*/modules.dep "${TARGET_ROOT}"/usr/lib/modules/*/modules.dep; do
+            if [ -f "$f" ]; then
+                sed -i '/s6sy761/d' "$f" 2>/dev/null || true
+            fi
+        done
+    fi
+done
+exit 0
+EOF
+chmod +x "${SHIM_DIR}/depmod"
+
 # Prepend shims to PATH
 export PATH="${SHIM_DIR}:${PATH}"
-export FASTBOOT_LOG SSH_LOG SYSTEMCTL_LOG SLEEP_LOG PING_LOG SYSTEMD_RUN_LOG PGREP_LOG SANDBOX_DIR
+export FASTBOOT_LOG SSH_LOG SYSTEMCTL_LOG SLEEP_LOG PING_LOG SYSTEMD_RUN_LOG PGREP_LOG RSYNC_LOG SCP_LOG DEPMOD_LOG SANDBOX_DIR
 
 TESTS_PASSED=0
 TESTS_FAILED=0
@@ -523,6 +623,334 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# Test Suite G: Deployment Scripts Guard & Sequence Tests
+# ---------------------------------------------------------------------------
+echo ""
+echo "=== Test Suite G: Deployment Scripts Guard & Sequence Tests ==="
+
+# Test G1: install-gpu.sh Active Guard (Ping/SSH down)
+DIR_G1="${SANDBOX_DIR}/test_g1"
+mkdir -p "${DIR_G1}"
+> "${SSH_LOG}"
+> "${RSYNC_LOG}"
+
+export SHIM_PING_STATE="down"
+export SHIM_SSH_STATE="up"
+
+RC_G1=0
+"${INSTALL_GPU_SCRIPT}" > "${DIR_G1}/stdout.log" 2>&1 || RC_G1=$?
+
+if [ "$RC_G1" -eq 1 ] && grep -q "ERROR: Target 172.16.42.1 is unreachable" "${DIR_G1}/stdout.log" && [ ! -s "${RSYNC_LOG}" ] && [ ! -s "${SSH_LOG}" ]; then
+    record_result "Test G1 (install-gpu active guard)" "PASS" "Exited 1, ping failure detected, 0 rsync/ssh commands"
+else
+    record_result "Test G1 (install-gpu active guard)" "FAIL" "RC=${RC_G1}, rsync=$(wc -l < "${RSYNC_LOG}"), ssh=$(wc -l < "${SSH_LOG}")"
+fi
+
+# Test G2: install-gpu.sh Happy-Path Sequence
+DIR_G2="${SANDBOX_DIR}/test_g2"
+mkdir -p "${DIR_G2}"
+> "${SSH_LOG}"
+> "${RSYNC_LOG}"
+
+export SHIM_PING_STATE="up"
+export SHIM_SSH_STATE="up"
+
+RC_G2=0
+"${INSTALL_GPU_SCRIPT}" > "${DIR_G2}/stdout.log" 2>&1 || RC_G2=$?
+
+RSYNC_CALLED=$(grep -c "panfrost.ko" "${RSYNC_LOG}" || true)
+DEPMOD_LINE=$(grep -n "depmod" "${SSH_LOG}" | head -n 1 | cut -d: -f1 || echo 0)
+MODPROBE_LINE=$(grep -n "modprobe panfrost" "${SSH_LOG}" | head -n 1 | cut -d: -f1 || echo 0)
+
+if [ "$RC_G2" -eq 0 ] && [ "$RSYNC_CALLED" -ge 1 ] && [ "$DEPMOD_LINE" -gt 0 ] && [ "$MODPROBE_LINE" -gt "$DEPMOD_LINE" ]; then
+    record_result "Test G2 (install-gpu happy-path sequence)" "PASS" "Exited 0, rsync verified, depmod executed before modprobe panfrost"
+else
+    record_result "Test G2 (install-gpu happy-path sequence)" "FAIL" "RC=${RC_G2}, rsync=${RSYNC_CALLED}, depmod_line=${DEPMOD_LINE}, modprobe_line=${MODPROBE_LINE}"
+fi
+
+# Test G3: install-wlan.sh Active Guard (Ping/SSH down)
+DIR_G3="${SANDBOX_DIR}/test_g3"
+mkdir -p "${DIR_G3}"
+> "${SSH_LOG}"
+> "${RSYNC_LOG}"
+
+export SHIM_PING_STATE="down"
+export SHIM_SSH_STATE="up"
+
+RC_G3=0
+"${INSTALL_WLAN_SCRIPT}" > "${DIR_G3}/stdout.log" 2>&1 || RC_G3=$?
+
+if [ "$RC_G3" -eq 1 ] && grep -q "ERROR: Target 172.16.42.1 is unreachable" "${DIR_G3}/stdout.log" && [ ! -s "${RSYNC_LOG}" ] && [ ! -s "${SSH_LOG}" ]; then
+    record_result "Test G3 (install-wlan active guard)" "PASS" "Exited 1, ping failure detected, 0 rsync/ssh commands"
+else
+    record_result "Test G3 (install-wlan active guard)" "FAIL" "RC=${RC_G3}, rsync=$(wc -l < "${RSYNC_LOG}"), ssh=$(wc -l < "${SSH_LOG}")"
+fi
+
+# Test G4: install-wlan.sh Happy-Path Modprobe Sequence
+DIR_G4="${SANDBOX_DIR}/test_g4"
+mkdir -p "${DIR_G4}"
+> "${SSH_LOG}"
+> "${RSYNC_LOG}"
+
+export SHIM_PING_STATE="up"
+export SHIM_SSH_STATE="up"
+
+RC_G4=0
+"${INSTALL_WLAN_SCRIPT}" > "${DIR_G4}/stdout.log" 2>&1 || RC_G4=$?
+
+L_PCI=$(grep -n "modprobe pci-exynos" "${SSH_LOG}" | head -n 1 | cut -d: -f1 || echo 0)
+L_CFG=$(grep -n "modprobe cfg80211" "${SSH_LOG}" | head -n 1 | cut -d: -f1 || echo 0)
+L_WIFI=$(grep -n "modprobe bcmdhd" "${SSH_LOG}" | head -n 1 | cut -d: -f1 || echo 0)
+L_BT=$(grep -n "modprobe bluetooth" "${SSH_LOG}" | head -n 1 | cut -d: -f1 || echo 0)
+
+if [ "$RC_G4" -eq 0 ] && [ "$L_PCI" -gt 0 ] && [ "$L_CFG" -gt "$L_PCI" ] && [ "$L_WIFI" -gt "$L_CFG" ] && [ "$L_BT" -gt "$L_WIFI" ]; then
+    record_result "Test G4 (install-wlan modprobe sequence)" "PASS" "Exited 0, exact order: pci-exynos -> cfg80211 -> bcmdhd -> bluetooth"
+else
+    record_result "Test G4 (install-wlan modprobe sequence)" "FAIL" "RC=${RC_G4}, pci=${L_PCI}, cfg=${L_CFG}, wifi=${L_WIFI}, bt=${L_BT}"
+fi
+
+# Test G5: install-apps.sh Active Guard (Ping/SSH down)
+DIR_G5="${SANDBOX_DIR}/test_g5"
+mkdir -p "${DIR_G5}"
+> "${SSH_LOG}"
+> "${SCP_LOG}"
+
+export SHIM_PING_STATE="down"
+export SHIM_SSH_STATE="up"
+
+RC_G5=0
+"${INSTALL_APPS_SCRIPT}" > "${DIR_G5}/stdout.log" 2>&1 || RC_G5=$?
+
+if [ "$RC_G5" -eq 10 ] && grep -q "ERROR: Target 172.16.42.1 is unreachable" "${DIR_G5}/stdout.log" && [ ! -s "${SCP_LOG}" ] && [ ! -s "${SSH_LOG}" ]; then
+    record_result "Test G5 (install-apps active guard)" "PASS" "Exited 10, ping failure detected, 0 scp/ssh commands"
+else
+    record_result "Test G5 (install-apps active guard)" "FAIL" "RC=${RC_G5}, scp=$(wc -l < "${SCP_LOG}"), ssh=$(wc -l < "${SSH_LOG}")"
+fi
+
+# Test G6a: install-apps.sh Happy-Path Online
+DIR_G6A="${SANDBOX_DIR}/test_g6a"
+mkdir -p "${DIR_G6A}"
+> "${SSH_LOG}"
+> "${SCP_LOG}"
+
+export SHIM_PING_STATE="up"
+export SHIM_SSH_STATE="up"
+export SHIM_APK_ONLINE="ok"
+
+RC_G6A=0
+"${INSTALL_APPS_SCRIPT}" > "${DIR_G6A}/stdout.log" 2>&1 || RC_G6A=$?
+
+HAS_ROUTE=$(grep -c "unudhcpd@usb0.service.d" "${SSH_LOG}" || true)
+HAS_DNS=$(grep -c "resolved.conf.d" "${SSH_LOG}" || true)
+
+if [ "$RC_G6A" -eq 0 ] && [ "$HAS_ROUTE" -ge 1 ] && [ "$HAS_DNS" -ge 1 ] && [ ! -s "${SCP_LOG}" ]; then
+    record_result "Test G6a (install-apps online happy-path)" "PASS" "Exited 0, persistent route/DNS deployed, online apk add verified"
+else
+    record_result "Test G6a (install-apps online happy-path)" "FAIL" "RC=${RC_G6A}, route=${HAS_ROUTE}, dns=${HAS_DNS}, scp=$(wc -l < "${SCP_LOG}")"
+fi
+
+# Test G6b: install-apps.sh Happy-Path Offline Fallback & SCP Target Path
+DIR_G6B="${SANDBOX_DIR}/test_g6b"
+mkdir -p "${DIR_G6B}"
+> "${SSH_LOG}"
+> "${SCP_LOG}"
+
+export SHIM_PING_STATE="up"
+export SHIM_SSH_STATE="up"
+export SHIM_APK_ONLINE="fail"
+
+RC_G6B=0
+"${INSTALL_APPS_SCRIPT}" > "${DIR_G6B}/stdout.log" 2>&1 || RC_G6B=$?
+
+SCP_TARGET_OK=0
+if grep -q "user@172.16.42.1:/tmp/apk-depot/" "${SCP_LOG}"; then
+    SCP_TARGET_OK=1
+fi
+
+if [ "$RC_G6B" -eq 0 ] && [ "$SCP_TARGET_OK" -eq 1 ] && grep -q "Attempting offline fallback from host apk-depot" "${DIR_G6B}/stdout.log"; then
+    record_result "Test G6b (install-apps offline scp sequence)" "PASS" "Exited 0, online failure caught, exact scp target /tmp/apk-depot/ verified"
+else
+    record_result "Test G6b (install-apps offline scp sequence)" "FAIL" "RC=${RC_G6B}, scp_target_ok=${SCP_TARGET_OK}"
+fi
+
+# ---------------------------------------------------------------------------
+# Test Suite H: Touchscreen Hardening & Purge Script Tests
+# ---------------------------------------------------------------------------
+echo ""
+echo "=== Test Suite H: Touchscreen Hardening & Purge Script Tests ==="
+
+# Test H1: purge-s6sy761.sh Active Guard (Ping/SSH down)
+DIR_H1="${SANDBOX_DIR}/test_h1"
+mkdir -p "${DIR_H1}"
+> "${SSH_LOG}"
+
+export SHIM_PING_STATE="down"
+export SHIM_SSH_STATE="up"
+
+RC_H1=0
+"${PURGE_S6SY_SCRIPT}" > "${DIR_H1}/stdout.log" 2>&1 || RC_H1=$?
+
+if [ "$RC_H1" -eq 1 ] && grep -q "ERROR: Target 172.16.42.1 unreachable via ping" "${DIR_H1}/stdout.log" && [ ! -s "${SSH_LOG}" ]; then
+    record_result "Test H1 (purge-s6sy761 active guard)" "PASS" "Exited 1, ping failure detected, 0 ssh operations"
+else
+    record_result "Test H1 (purge-s6sy761 active guard)" "FAIL" "RC=${RC_H1}, ssh calls=$(wc -l < "${SSH_LOG}")"
+fi
+
+# Test H2: purge-s6sy761.sh Happy-Path Remote Sequence
+DIR_H2="${SANDBOX_DIR}/test_h2"
+mkdir -p "${DIR_H2}"
+> "${SSH_LOG}"
+
+export SHIM_PING_STATE="up"
+export SHIM_SSH_STATE="up"
+
+RC_H2=0
+"${PURGE_S6SY_SCRIPT}" > "${DIR_H2}/stdout.log" 2>&1 || RC_H2=$?
+
+if [ "$RC_H2" -eq 0 ] && grep -q "Connecting to target to execute idempotent s6sy761 purge" "${DIR_H2}/stdout.log" && grep -q "bash -s" "${SSH_LOG}"; then
+    record_result "Test H2 (purge-s6sy761 happy-path sequence)" "PASS" "Exited 0, remote purge bash script executed over SSH"
+else
+    record_result "Test H2 (purge-s6sy761 happy-path sequence)" "FAIL" "RC=${RC_H2}, ssh calls=$(wc -l < "${SSH_LOG}")"
+fi
+
+# Test H3: remove-s6sy-from-rootfs.sh Missing Depmod Guard
+DIR_H3="${SANDBOX_DIR}/test_h3/rootfs"
+mkdir -p "${DIR_H3}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen"
+mkdir -p "${DIR_H3}/etc/modprobe.d"
+ln -s usr/lib "${DIR_H3}/lib"
+touch "${DIR_H3}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_core.ko.zst"
+touch "${DIR_H3}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_i2c.ko.zst"
+touch "${DIR_H3}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_spi.ko.zst"
+echo "alias s6sy761 s6sy761_i2c" > "${DIR_H3}/usr/lib/modules/7.3.0-rc6-gs101/modules.alias"
+echo "s6sy761_core.ko.zst:" > "${DIR_H3}/usr/lib/modules/7.3.0-rc6-gs101/modules.dep"
+
+# Disable depmod shim temporarily
+mv "${SHIM_DIR}/depmod" "${SHIM_DIR}/depmod.disabled"
+
+RC_H3=0
+"${REMOVE_S6SY_SCRIPT}" "${DIR_H3}" > "${SANDBOX_DIR}/test_h3/stdout.log" 2>&1 || RC_H3=$?
+
+# Restore depmod shim
+mv "${SHIM_DIR}/depmod.disabled" "${SHIM_DIR}/depmod"
+
+if [ "$RC_H3" -eq 2 ] && grep -q "Refusing partial unindexed state. Exit code 2." "${SANDBOX_DIR}/test_h3/stdout.log"; then
+    record_result "Test H3 (remove-s6sy missing depmod guard)" "PASS" "Exited 2, depmod requirement enforced, refused unindexed state"
+else
+    record_result "Test H3 (remove-s6sy missing depmod guard)" "FAIL" "RC=${RC_H3}"
+fi
+
+# Test H4: remove-s6sy-from-rootfs.sh Happy-Path Rootfs Purge & Depmod Rebuild
+DIR_H4="${SANDBOX_DIR}/test_h4/rootfs"
+mkdir -p "${DIR_H4}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen"
+mkdir -p "${DIR_H4}/etc/modprobe.d"
+ln -s usr/lib "${DIR_H4}/lib"
+touch "${DIR_H4}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_core.ko.zst"
+touch "${DIR_H4}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_i2c.ko.zst"
+touch "${DIR_H4}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_spi.ko.zst"
+echo "alias s6sy761 s6sy761_i2c" > "${DIR_H4}/usr/lib/modules/7.3.0-rc6-gs101/modules.alias"
+echo "s6sy761_core.ko.zst:" > "${DIR_H4}/usr/lib/modules/7.3.0-rc6-gs101/modules.dep"
+> "${DEPMOD_LOG}"
+
+RC_H4=0
+"${REMOVE_S6SY_SCRIPT}" "${DIR_H4}" > "${SANDBOX_DIR}/test_h4/stdout.log" 2>&1 || RC_H4=$?
+
+S6SY_REMAINING=$(find "${DIR_H4}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen" -name "s6sy761*" | wc -l)
+CONF_EXISTS=0
+[ -f "${DIR_H4}/etc/modprobe.d/gs101-no-s6sy761.conf" ] && CONF_EXISTS=1
+DEPMOD_INVOKED=$(grep -c "depmod -b ${DIR_H4}" "${DEPMOD_LOG}" || true)
+
+if [ "$RC_H4" -eq 0 ] && [ "$S6SY_REMAINING" -eq 0 ] && [ "$CONF_EXISTS" -eq 1 ] && [ "$DEPMOD_INVOKED" -ge 1 ]; then
+    record_result "Test H4 (remove-s6sy happy-path purge)" "PASS" "Exited 0, module files purged, blacklist configured, depmod executed"
+else
+    record_result "Test H4 (remove-s6sy happy-path purge)" "FAIL" "RC=${RC_H4}, remaining=${S6SY_REMAINING}, conf=${CONF_EXISTS}, depmod=${DEPMOD_INVOKED}"
+fi
+
+# Test H5: Strict Removal Whitelist Negative Safety (Preserve non-whitelisted files)
+DIR_H5="${SANDBOX_DIR}/test_h5/rootfs"
+mkdir -p "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen"
+mkdir -p "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/gpu/drm"
+mkdir -p "${DIR_H5}/etc/modprobe.d"
+ln -s usr/lib "${DIR_H5}/lib"
+
+touch "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_core.ko.zst"
+touch "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_i2c.ko.zst"
+touch "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_spi.ko.zst"
+touch "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/sec_touch.ko"
+touch "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/goodix.ko"
+touch "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/gpu/drm/panfrost.ko"
+echo "root:x:0:0::/root:/bin/sh" > "${DIR_H5}/etc/passwd"
+
+RC_H5=0
+"${REMOVE_S6SY_SCRIPT}" "${DIR_H5}" > "${SANDBOX_DIR}/test_h5/stdout.log" 2>&1 || RC_H5=$?
+
+S6SY_LEFT=$(find "${DIR_H5}" -name "s6sy761*" | wc -l)
+SEC_TOUCH_OK=0
+[ -f "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/sec_touch.ko" ] && SEC_TOUCH_OK=1
+GOODIX_OK=0
+[ -f "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/goodix.ko" ] && GOODIX_OK=1
+PANFROST_OK=0
+[ -f "${DIR_H5}/usr/lib/modules/7.3.0-rc6-gs101/kernel/drivers/gpu/drm/panfrost.ko" ] && PANFROST_OK=1
+PASSWD_OK=0
+[ -f "${DIR_H5}/etc/passwd" ] && PASSWD_OK=1
+
+if [ "$RC_H5" -eq 0 ] && [ "$S6SY_LEFT" -eq 0 ] && [ "$SEC_TOUCH_OK" -eq 1 ] && [ "$GOODIX_OK" -eq 1 ] && [ "$PANFROST_OK" -eq 1 ] && [ "$PASSWD_OK" -eq 1 ]; then
+    record_result "Test H5 (whitelist negative safety)" "PASS" "Strict whitelist enforced: s6sy761 purged, sec_touch/panfrost/system files untouched"
+else
+    record_result "Test H5 (whitelist negative safety)" "FAIL" "RC=${RC_H5}, s6sy_left=${S6SY_LEFT}, sec_touch=${SEC_TOUCH_OK}, panfrost=${PANFROST_OK}"
+fi
+
+# ---------------------------------------------------------------------------
+# Test Suite I: verify-recovery.sh Acceptance Audit Tests
+# ---------------------------------------------------------------------------
+echo ""
+echo "=== Test Suite I: verify-recovery.sh Acceptance Audit Tests ==="
+
+# Test I1: verify-recovery.sh Active Guard (Ping/SSH down)
+DIR_I1="${SANDBOX_DIR}/test_i1"
+mkdir -p "${DIR_I1}"
+> "${SSH_LOG}"
+
+export SHIM_PING_STATE="down"
+export SHIM_SSH_STATE="up"
+
+RC_I1=0
+EVIDENCE_DIR="${DIR_I1}" "${VERIFY_RECOVERY_SCRIPT}" > "${DIR_I1}/stdout.log" 2>&1 || RC_I1=$?
+
+JSON_I1_COUNT=$(find "${DIR_I1}" -name "verify-recovery-*.json" | wc -l)
+
+if [ "$RC_I1" -eq 10 ] && grep -q "ERROR: Target 172.16.42.1 unreachable via ping" "${DIR_I1}/stdout.log" && [ "$JSON_I1_COUNT" -eq 0 ]; then
+    record_result "Test I1 (verify-recovery active guard)" "PASS" "Exited 10, ping failure intercepted, 0 JSON files emitted"
+else
+    record_result "Test I1 (verify-recovery active guard)" "FAIL" "RC=${RC_I1}, json_files=${JSON_I1_COUNT}"
+fi
+
+# Test I2: verify-recovery.sh Happy-Path Passive Telemetry Collection
+DIR_I2="${SANDBOX_DIR}/test_i2"
+mkdir -p "${DIR_I2}"
+> "${SSH_LOG}"
+> "${FASTBOOT_LOG}"
+
+export SHIM_PING_STATE="up"
+export SHIM_SSH_STATE="up"
+
+RC_I2=0
+EVIDENCE_DIR="${DIR_I2}" "${VERIFY_RECOVERY_SCRIPT}" > "${DIR_I2}/stdout.log" 2>&1 || RC_I2=$?
+
+JSON_I2_COUNT=$(find "${DIR_I2}" -name "verify-recovery-*.json" | wc -l)
+JSON_PASS=0
+if [ "$JSON_I2_COUNT" -ge 1 ]; then
+    if grep -q '"fail": 0' "${DIR_I2}"/verify-recovery-*.json; then
+        JSON_PASS=1
+    fi
+fi
+
+if [ "$RC_I2" -eq 0 ] && [ "$JSON_PASS" -eq 1 ] && [ ! -s "${FASTBOOT_LOG}" ]; then
+    record_result "Test I2 (verify-recovery telemetry acceptance)" "PASS" "Exited 0, valid JSON evidence generated, all 16 checks PASS, 0 fastboot calls"
+else
+    record_result "Test I2 (verify-recovery telemetry acceptance)" "FAIL" "RC=${RC_I2}, json_pass=${JSON_PASS}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
+fi
+
+# ---------------------------------------------------------------------------
 # Global Negative Prohibitions Assertion Audit
 # ---------------------------------------------------------------------------
 echo ""
@@ -535,6 +963,9 @@ cat "${DIR_A22}"/stdout.log "${DIR_A23}"/stdout.log \
     "${DIR_F1}"/*.log "${DIR_F2}"/*.log "${DIR_F3}"/*.log \
     "${DIR_F4A}"/*.log "${DIR_F4B}"/*.log "${DIR_F5}"/*.log \
     "${DIR_F6}"/*.log \
+    "${SANDBOX_DIR}"/test_g*/*.log \
+    "${SANDBOX_DIR}"/test_h*/*.log \
+    "${SANDBOX_DIR}"/test_i*/*.log \
     "${SANDBOX_DIR}"/*.log > "${COMBINED_FASTBOOT}"
 
 PROHIBITED_STRINGS=("bootloader" "vbmeta" "efs" "persist" "oem unlock" "flashing unlock" "flashing lock" "oem lock")

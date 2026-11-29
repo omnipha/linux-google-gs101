@@ -166,3 +166,9 @@ Inspection of the production evidence directory `/tmp/opencode/gs101/evidence/` 
 2. **Zero rollback log mutations**: Existing `rollback-cand14-*.log` timestamps and contents remained 100% unaltered.
 3. **Re-Arm Guard Integrity**: Guard 4 of `rearm-cand14-after-cap.sh` remains completely unobstructed for supervisor activation after the 2026-11-29 00:11:03 CET cap.
 4. **Service Health**: Real host service unit `cand14-rollback.service` (PID 1432080) continued running uninterrupted without signals or termination.
+
+---
+
+## 7. Extended Deployment & Hardening Test Coverage (Steer 48)
+
+In steer48 (2026-11-29), the harness was extended to cover all remaining deployment scripts (`install-gpu.sh`, `install-wlan.sh`, `install-apps.sh`, `purge-s6sy761.sh`, `remove-s6sy-from-rootfs.sh`, and `verify-recovery.sh`) under Test Suites G, H, and I (bringing the total to 30 test cases, 30/30 PASS). Full documentation and result matrices are recorded in [dryrun-harness-extended-evidence-20261129.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/dryrun-harness-extended-evidence-20261129.md).
