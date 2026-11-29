@@ -1,6 +1,6 @@
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c /tmp/opencode/gs101/bcmdhd73/dhd_linux.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/dhd_linux.c	2026-11-28 10:50:22.677000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 12:12:23.525936667 +0100
++++ /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-29 15:42:15.474316316 +0100
 @@ -321,7 +321,9 @@
  #endif /* ENABLE_WAKEUP_PKT_DUMP */
  #endif /* defined(CONFIG_PM_SLEEP) */
@@ -11,7 +11,68 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  static void dhd_hang_process(struct work_struct *work_data);
  MODULE_LICENSE("GPL and additional rights");
  
-@@ -9059,6 +9061,7 @@
+@@ -3448,14 +3450,21 @@
+ 		return;
+ 	}
+ 	/* Exit if dhd_stop is in progress which will be called with rtnl_lock */
+-	while (!rtnl_trylock()) {
+-		if (dhd->pub.stop_in_progress) {
+-			DHD_PRINT(("%s: exit as dhd_stop in progress\n", __FUNCTION__));
+-			return;
++	{
++		int retry_cnt = 0;
++		while (!rtnl_trylock()) {
++			if (dhd->pub.stop_in_progress) {
++				DHD_PRINT(("%s: exit as dhd_stop in progress\n", __FUNCTION__));
++				return;
++			}
++			if (++retry_cnt > 100) {
++				DHD_ERROR(("%s: rtnl_trylock timed out after 5s! Bailing out.\n", __FUNCTION__));
++				return;
++			}
++			/* wait for 50msec and retry rtnl_lock */
++			DHD_PRINT(("%s: rtnl_lock held mostly by dhd_open, wait (%d)\n", __FUNCTION__, retry_cnt));
++			OSL_SLEEP(50);
+ 		}
+-		/* wait for 20msec and retry rtnl_lock */
+-		DHD_PRINT(("%s: rtnl_lock held mostly by dhd_open, wait\n", __FUNCTION__));
+-		OSL_SLEEP(50);
+ 	}
+ 	DHD_PRINT(("%s: netdev_update_features\n", __FUNCTION__));
+ 	netdev_update_features(net);
+@@ -8019,14 +8028,24 @@
+ {
+ 	int err = 0;
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+-	if (need_rtnl_lock) {
+-		rtnl_lock();
+-		wiphy_lock(net->ieee80211_ptr->wiphy);
+-		err = cfg80211_register_netdevice(net);
+-		wiphy_unlock(net->ieee80211_ptr->wiphy);
+-		rtnl_unlock();
++	if (net->ieee80211_ptr && net->ieee80211_ptr->wiphy) {
++		if (need_rtnl_lock) {
++			DHD_INFO(("%s: acquiring rtnl_lock & wiphy_lock for [%s]\n", __FUNCTION__, net->name));
++			rtnl_lock();
++			wiphy_lock(net->ieee80211_ptr->wiphy);
++			err = cfg80211_register_netdevice(net);
++			wiphy_unlock(net->ieee80211_ptr->wiphy);
++			rtnl_unlock();
++			DHD_INFO(("%s: released rtnl_lock & wiphy_lock for [%s], err %d\n", __FUNCTION__, net->name, err));
++		} else {
++			err = cfg80211_register_netdevice(net);
++		}
+ 	} else {
+-		err = cfg80211_register_netdevice(net);
++		if (need_rtnl_lock) {
++			err = register_netdev(net);
++		} else {
++			err = register_netdevice(net);
++		}
+ 	}
+ #else
+ 	if (need_rtnl_lock) {
+@@ -9059,6 +9078,7 @@
  	}
  	memset(dhd, 0, sizeof(dhd_info_t));
  	dhd_state |= DHD_ATTACH_STATE_DHD_ALLOC;
@@ -19,7 +80,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  
  	dhd->unit = dhd_found + instance_base; /* do not increment dhd_found, yet */
  
-@@ -10145,7 +10148,7 @@
+@@ -10145,7 +10165,7 @@
  
  #if defined(BCMPCIE_OOB_HOST_WAKE)
  	dhd_bus_oob_intr_set(dhdp, TRUE);
@@ -28,7 +89,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	/* Enable oob at firmware */
  	dhd_enable_oob_intr(dhd->pub.bus, TRUE);
  #endif /* BCMPCIE_OOB_HOST_WAKE */
-@@ -21892,9 +21895,14 @@
+@@ -21892,9 +21912,14 @@
  	bcm_binit(&strbuf, tmp_buf, KIRQ_PRINT_BUF_LEN);
  	raw_spin_lock_irqsave(&desc->lock, flags);
  	bcm_bprintf(&strbuf, "dhd irq %u:", irq_num);
@@ -384,7 +445,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
 +#endif
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/Kbuild /tmp/opencode/gs101/bcmdhd73/Kbuild
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/Kbuild	2026-11-28 10:50:22.575000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/Kbuild	2026-11-29 14:27:05.794939317 +0100
++++ /tmp/opencode/gs101/bcmdhd73/Kbuild	2026-11-29 15:41:51.570210228 +0100
 @@ -22,16 +22,17 @@
  
  # Path to the module source, KERNEL_SRC is defined for out-of-tree Kbuild
@@ -419,6 +480,17 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  endif
  ifneq ($(CONFIG_BCMDHD_PCIE),)
  	DHDCFLAGS += -DDHD_WAKE_STATUS
+@@ -565,8 +566,8 @@
+ ifeq ($(CONFIG_SOC_GS201),)
+ 	DHDCFLAGS += -DDHD_ALLOC_COHERENT_MEM_FROM_ATOMIC_POOL
+ endif
+-# Runtime PM feature
+-	DHDCFLAGS += -DDHD_PCIE_RUNTIMEPM -DMAX_IDLE_COUNT=5
++# Runtime PM feature disabled on GS101 to prevent D3ACK timeout and rtnl_lock deadlocks
++#	DHDCFLAGS += -DDHD_PCIE_RUNTIMEPM -DMAX_IDLE_COUNT=5
+ 
+ #AXI error logging
+ DHDCFLAGS += -DDNGL_AXI_ERROR_LOGGING
 @@ -799,6 +800,7 @@
  
  ifneq ($(CONFIG_BCMDHD_PCIE),)
@@ -527,7 +599,7 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  		DHD_ERROR(("wl_android_get_p2p_dev_addr: buflen %d is less than p2p dev addr\n",
 diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--exclude=modules.order' '--exclude=Module.symvers' /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfg80211.c /tmp/opencode/gs101/bcmdhd73/wl_cfg80211.c
 --- /home/gregor/phone-second-life-data/mb010/bcmdhd-src/kernel-6.1/wl_cfg80211.c	2026-11-28 10:50:23.095000000 +0100
-+++ /tmp/opencode/gs101/bcmdhd73/wl_cfg80211.c	2026-11-29 13:57:13.751028250 +0100
++++ /tmp/opencode/gs101/bcmdhd73/wl_cfg80211.c	2026-11-29 15:42:37.607414543 +0100
 @@ -507,7 +507,11 @@
  /*
   * cfg80211_ops api/callback list
@@ -988,7 +1060,48 @@ diff -uNr '--exclude=*.o' '--exclude=*.ko' '--exclude=*.mod*' '--exclude=.*' '--
  	int err = BCME_OK;
  	struct bcm_cfg80211 *cfg = wiphy_priv(wiphy);
  #ifdef BCMSUP_4WAY_HANDSHAKE
-@@ -24725,15 +24858,23 @@
+@@ -12075,21 +12208,25 @@
+ #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0) && WL_CROSS_AKM_BKPORT */
+ 
+ 	/* Now we can register wiphy with cfg80211 module */
++	WL_ERR(("wl_setup_wiphy: registering wiphy\n"));
+ 	err = wiphy_register(wdev->wiphy);
+ 	if (unlikely(err < 0)) {
+ 		WL_ERR(("Couldn not register wiphy device (%d)\n", err));
+ 		wiphy_free(wdev->wiphy);
+ 		return err;
+ 	}
++	WL_ERR(("wl_setup_wiphy: wiphy_register OK\n"));
+ 
+ 	/* set wiphy->regd through reg_process_self_managed_hints
+ 	 * need to call it after wiphy_register
+ 	 * since wiphy_register adds rdev to cfg80211_rdev_list
+ 	 */
+ 	if (IS_REGDOM_SELF_MANAGED(wdev->wiphy)) {
++		WL_ERR(("wl_setup_wiphy: notifying self-managed regd under rtnl_lock\n"));
+ 		rtnl_lock();
+ 		wl_notify_regd(wdev->wiphy, NULL);
+ 		rtnl_unlock();
++		WL_ERR(("wl_setup_wiphy: self-managed regd notified\n"));
+ 	}
+ 	return err;
+ }
+@@ -17167,12 +17304,14 @@
+ 
+ 	if (!wl_cfg80211_netdev_notifier_registered) {
+ 		wl_cfg80211_netdev_notifier_registered = TRUE;
++		WL_ERR(("wl_cfg80211_attach: calling register_netdevice_notifier\n"));
+ 		err = register_netdevice_notifier(&wl_cfg80211_netdev_notifier);
+ 		if (err) {
+ 			wl_cfg80211_netdev_notifier_registered = FALSE;
+ 			WL_ERR(("Failed to register notifierl %d\n", err));
+ 			goto cfg80211_attach_out;
+ 		}
++		WL_ERR(("wl_cfg80211_attach: register_netdevice_notifier OK\n"));
+ 	}
+ 
+ 	cfg->btcoex_info = wl_cfg80211_btcoex_init(cfg->wdev->netdev);
+@@ -24725,15 +24864,23 @@
  void
  wl_cfg80211_wdev_lock(struct wireless_dev *wdev)
  {

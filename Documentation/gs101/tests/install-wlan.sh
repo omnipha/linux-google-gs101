@@ -77,8 +77,9 @@ ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" "sudo modprobe rfkill && sudo modp
 # --- Step C: Broadcom BCM4389 FullMAC Wi-Fi Driver ---
 # Standard request_firmware() resolves /lib/firmware/fw_bcmdhd.bin and /lib/firmware/bcmdhd.cal.
 echo "--> Loading bcmdhd (Broadcom BCM4389 Wi-Fi) ..."
-if ! ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" "sudo modprobe bcmdhd"; then
-    echo "WARNING: Failed to load bcmdhd. Verify PCIe link state and firmware presence." >&2
+echo "--> Loading bcmdhd under armed watchdog protocol (STEER 60) ..."
+if ! ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" 'sudo bash -c "exec 3>/dev/watchdog0; timeout 20 modprobe bcmdhd && echo V >&3"'; then
+    echo "WARNING: Failed to load bcmdhd under watchdog. Verify PCIe link state and firmware presence." >&2
 fi
 
 # --- Step D: Bluetooth Subsystem & Serdev HCI Driver ---
@@ -86,16 +87,15 @@ fi
 echo "--> Loading bluetooth and hci_uart ..."
 ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" "sudo modprobe bluetooth && sudo modprobe hci_uart"
 
-# --- Step E: Configure Boot Autoload Persistence ---
+# --- Step E: Configure Boot Autoload Persistence (excluding bcmdhd until verified) ---
 echo "--> Configuring boot autoload persistence (/etc/modules-load.d/gs101-wireless.conf) ..."
 ssh $SSH_OPTS "${TARGET_USER}@${TARGET_HOST}" '
     sudo mkdir -p /etc/modules-load.d
     cat << "CONF_EOF" | sudo tee /etc/modules-load.d/gs101-wireless.conf >/dev/null
-# GS101 BCM4389 WLAN & Bluetooth boot autoload
+# GS101 BCM4389 PCIe and core wireless boot autoload (bcmdhd excluded pending STEER 60)
 pci-exynos
 rfkill
 cfg80211
-bcmdhd
 bluetooth
 hci_uart
 CONF_EOF
