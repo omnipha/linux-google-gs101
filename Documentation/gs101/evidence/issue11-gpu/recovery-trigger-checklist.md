@@ -15,6 +15,7 @@
 - **Single Flash Writer Rule**: `cand14-rollback.service` (Main PID `1578596`, armed wait until 2026-11-30 00:18:28 CET) is the **sole authorized flash writer** on the host.
 - **Prohibition**: Never execute `fastboot flash`, `flash-cand20.sh`, `flash-cand21.sh`, `flash-cand22.sh`, `flash-cand23.sh`, or any secondary flash utility while `cand14-rollback.service` is active.
 - **Permanent Artifact Roots**: Canonical flash images and deployment bundles are stored under `/home/gregor/phone-second-life-data/mb010/` (documented in [durable-artifact-layout-20261128.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/durable-artifact-layout-20261128.md)). If `/tmp` is empty following a host reboot, run `./Documentation/gs101/tests/build-deploy-bundle.sh` to reconstitute the bundle.
+- **Host-Reboot-Fall**: Wurde der Host neu gestartet, bevor das Gerät zurückkehrt, ist die transiente Rollback-Unit nicht aktiv. In diesem Fall muss `/home/gregor/phone-second-life-data/mb010/flash-scripts/rearm-cand14-after-cap.sh` (Guards 1–5) ausgeführt werden, BEVOR der Owner die Physischaktion startet — nur dann fängt der armed Rollback das fastboot-Gerät sofort ab. Nach `/tmp`-Verlust greifen Guard 3/4 vacuously (keine Altdaten), während Guard 5 die Skript-Integrität strikt erzwingt.
 
 ---
 

@@ -59,7 +59,7 @@ To eliminate the risk of early boot hangs preventing userspace and USB initializ
 | **cand20 boot.img** | `/tmp/opencode/gs101/cand20/boot.img` | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | `CONFIG_DRM_PANFROST=m`, simpledrm console, vermagic `7.3.0-rc6-gs101` (Option A LOCALVERSION="") |
 | **panfrost.ko** | `/tmp/opencode/gs101/cand20/modules/panfrost.ko` | `562f9bc1f377a3f028182402c61439e128ca9e67efe2ecab8f1196f5e308a5c4` | G78 entry (0x9002) + AArch64 MMU quirk |
 | **gpu-sched.ko** | `/tmp/opencode/gs101/cand20/modules/gpu-sched.ko` | `eb00f25f5f61f9a3b70c6174781bf11878e35e67ec195d664bd6acb0af9967bf` | DRM scheduler dependency |
-| **Rollback boot_a** | `/tmp/opencode/gs101/cand14/boot.img` | `84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36` | Target rollback image for cand14-rollback.service |
+| **Rollback boot_a** | `/home/gregor/phone-second-life-data/mb010/cand-images/cand14-boot-rollback.img` (fallback `/tmp/...`) | `84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36` | Target rollback image for cand14-rollback.service |
 
 ---
 

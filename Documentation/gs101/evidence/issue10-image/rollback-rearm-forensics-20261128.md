@@ -67,16 +67,16 @@ flowchart TD
     G3 -- No --> Stop3["Exit 0: Open unclosed log detected"]
     G3 -- Yes --> G4{"Guard 4: Flash JSON or completed result exists?"}
     G4 -- Yes --> Stop4["Exit 0: Flash already completed"]
-    G4 -- No --> G5{"Guard 5: SHA256 of cand14-rollback.sh == bb480a4e?"}
+    G4 -- No --> G5{"Guard 5: SHA256 of cand14-rollback.sh == 7b2ecbbc...?"}
     G5 -- No --> Fatal["Exit 1: Script corrupted"]
     G5 -- Yes --> Arm["systemd-run --user --unit=cand14-rollback.service --collect"]
 ```
 
 1. **Guard 1 (Process Check)**: If `pgrep -f "cand14-rollback.sh"` finds any active PID, abort with exit code `0`.
 2. **Guard 2 (Unit Status Check)**: If `systemctl --user is-active cand14-rollback.service` returns `active`, abort with exit code `0`.
-3. **Guard 3 (Log Completion Check)**: If the most recent rollback log lacks `TIMEOUT` or `rollback done`, abort with exit code `0` to prevent racing with an ambiguous background instance.
-4. **Guard 4 (Flash Result Check)**: If any `flash-cand*.json` exists or a completed rollback is recorded, abort with exit code `0`.
-5. **Guard 5 (Cryptographic Integrity)**: Verifies `sha256sum cand14-rollback.sh` matches `bb480a4e4eb329bd27e19b43bf855b922d7f027efeb16b5f079600d109fcc9e5`.
+3. **Guard 3 (Log Completion Check)**: If the most recent rollback log lacks `TIMEOUT` or `rollback done`, abort with exit code `0` to prevent racing with an ambiguous background instance (vacuously passes post host reboot).
+4. **Guard 4 (Flash Result Check)**: If any `flash-cand*.json` exists or a completed rollback is recorded, abort with exit code `0` (vacuously passes post host reboot).
+5. **Guard 5 (Cryptographic Integrity)**: Verifies `sha256sum cand14-rollback.sh` matches `7b2ecbbc56e6683df5409629c69b7dd01e93176355a59b6aa1948c08fcaf7903`.
 
 Once all guards pass, the script executes:
 ```bash
@@ -105,7 +105,7 @@ This guarantees an unbroken, strictly serialized single-writer guard for the GS1
 ### 4.2 Cryptographic Verification & Image Integrity
 - **Rollback Script Integrity**:
   - Script path: `/home/gregor/phone-second-life-data/mb010/flash-scripts/cand14-rollback.sh` (mirrored at `/tmp/opencode/gs101/cand14-rollback.sh`)
-  - Expected & verified SHA-256: `bb480a4e4eb329bd27e19b43bf855b922d7f027efeb16b5f079600d109fcc9e5`
+  - Expected & verified SHA-256: `bb480a4e4eb329bd27e19b43bf855b922d7f027efeb16b5f079600d109fcc9e5` (at 00:18 launch); updated to `7b2ecbbc56e6683df5409629c69b7dd01e93176355a59b6aa1948c08fcaf7903` for reboot resilience.
 - **Target Rollback Boot Image**:
   - Rollback image: `/home/gregor/phone-second-life-data/mb010/cand-images/cand14-boot-rollback.img` (mirrored at `/tmp/opencode/gs101/cand14/boot.img`)
   - Expected & verified SHA-256: `84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36`

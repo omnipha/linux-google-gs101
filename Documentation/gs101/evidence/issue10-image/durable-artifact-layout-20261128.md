@@ -77,8 +77,8 @@ All artifacts have been verified using SHA-256 and confirm 100% binary reproduci
 | `deploy-harden/ssh/known_hosts` | `be0b9d84069fae0eaa3f816db1a08333116564d93cb1102acac7c5cbc9e7bf26` | Target SSH ECDSA key verification |
 | `flash-scripts/flash-cand22.sh` | `10eff17b1c0be4f67113ef5c8ec6fe1b6c91d8ce1bf7a1575839b3ce97182e82` | Candidate 22 flash script (hardened ENV defaults) |
 | `flash-scripts/flash-cand23.sh` | `33d7ebc9a2d0cee3e51e13075d6ec3768fdc08d99d1b38ceaea3a2f689bac444` | Candidate 23 flash script (hardened ENV defaults) |
-| `flash-scripts/cand14-rollback.sh` | `bb480a4e4eb329bd27e19b43bf855b922d7f027efeb16b5f079600d109fcc9e5` | Rollback service execution script |
-| `flash-scripts/rearm-cand14-after-cap.sh` | `2819219ef7dec8015a99e61a465c8e956fd48ffb06df25ec5ea08f1b9a3670af` | Prepared post-cap rollback re-arm helper (EVIDENCE_DIR hardened) |
+| `flash-scripts/cand14-rollback.sh` | `7b2ecbbc56e6683df5409629c69b7dd01e93176355a59b6aa1948c08fcaf7903` | Rollback service execution script (durable storage default) |
+| `flash-scripts/rearm-cand14-after-cap.sh` | `f7ec7baa81836b844edc96762a3b39b24b8a6f59ec84aedad919a4cd6b677811` | Prepared post-cap rollback re-arm helper (EVIDENCE_DIR hardened) |
 | `flash-scripts/sshc.sh` | `f5abe1af4a6bcb9721271ca07ac5615d5fa67880b96733e5861af6d42a5fb6f4` | SSH execution helper script |
 
 ---

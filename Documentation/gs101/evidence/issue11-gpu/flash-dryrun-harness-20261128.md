@@ -114,7 +114,7 @@ flowchart TD
     G3 -- No (F3) --> Abort3["Exit 0: Unclosed log ambiguity"]
     G3 -- Yes --> G4{"Guard 4: No flash-cand*.json AND no rollback done?"}
     G4 -- No (F4a/F4b) --> Abort4["Exit 0: Flash already completed"]
-    G4 -- Yes --> G5{"Guard 5: sha256 cand14-rollback.sh == bb480a4e...?"}
+    G4 -- Yes --> G5{"Guard 5: sha256 cand14-rollback.sh == 7b2ecbbc...?"}
     G5 -- No (F5) --> Fatal["Exit 1: FATAL script hash mismatch"]
     G5 -- Yes (F6 Run 1) --> Arm["systemd-run --user --unit=cand14-rollback.service --collect ..."]
     Arm --> SecondRun["Immediate Run 2 (Idempotency)"]
@@ -133,8 +133,8 @@ flowchart TD
   `GUARD 4 TRIGGERED: Flash result JSON already exists in evidence. Flash already performed.`
 - **F4b (Guard 4b - Rollback Done Guard)**: When history log contains `rollback done flash_rc=0`:
   `GUARD 4 TRIGGERED: Rollback execution already succeeded in log history.`
-- **F5 (Guard 5 - Cryptographic Integrity Guard)**: When `cand14-rollback.sh` does not match expected hash `bb480a4e4eb329bd27e19b43bf855b922d7f027efeb16b5f079600d109fcc9e5`:
-  `FATAL: Rollback script hash mismatch: ... != bb480a4e...` (Exit 1).
+- **F5 (Guard 5 - Cryptographic Integrity Guard)**: When `cand14-rollback.sh` does not match expected hash `7b2ecbbc56e6683df5409629c69b7dd01e93176355a59b6aa1948c08fcaf7903`:
+  `FATAL: Rollback script hash mismatch: ... != 7b2ecbbc...` (Exit 1).
 - **F6 (Happy-Path & Idempotency)**:
   - **Run 1**: All guards pass. Exact activation logged to `systemd-run.log`:
     `systemd-run --user --unit=cand14-rollback.service --collect /home/gregor/phone-second-life-data/mb010/flash-scripts/cand14-rollback.sh`

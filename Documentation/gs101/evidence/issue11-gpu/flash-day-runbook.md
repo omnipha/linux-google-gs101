@@ -70,6 +70,7 @@ The rollback waiter unit (`cand14-rollback.service`) and the Flash-Day deploymen
 - **Active Unit Rejection**: Both `flash-cand22.sh` and `flash-cand23.sh` enforce Guard 2 (`systemctl --user is-active cand14-rollback.service`). If the service is active, both scripts immediately abort with `flash_rc=3` and 0 fastboot calls.
 - **No Action Required Prior to Return**: There is zero operational need or action required before the device physically returns.
 - **Supervisor/Owner-Gated Decision**: The decision whether to allow automatic recovery via Candidate 14 rollback or to disarm the unit (`systemctl --user stop cand14-rollback.service`) for direct Candidate 22/23 flashing is strictly gated by operator/supervisor authorization after physical device power-on.
+- **Host-Reboot-Fall**: Wurde der Host vor der Geräte-Rückkehr neu gestartet, existiert die transiente systemd-Unit nicht mehr. Vor der physischen Recovery-Aktion des Owners muss `/home/gregor/phone-second-life-data/mb010/flash-scripts/rearm-cand14-after-cap.sh` ausgeführt werden, damit der armed Rollback scharf ist. Nach `/tmp`-Verlust greifen Guard 3/4 vacuously (keine Altdaten), während Guard 5 die kryptographische Integrität des Rollback-Skripts trägt.
 
 Before any manual flash command is executed, verify whether the single-writer rollback unit is inactive:
 
