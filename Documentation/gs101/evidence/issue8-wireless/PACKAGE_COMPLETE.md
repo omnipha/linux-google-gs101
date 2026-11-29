@@ -56,9 +56,10 @@ Key architectural fixes applied:
 1. **wiphy_register Duplicate Cipher Rejection**: Modern Linux strictly validates `wiphy->cipher_suites` for duplicates (`wiphy_cipher_suites_valid()`). Guarded duplicate BIP GMAC ciphers in `wl_cfg80211.c` under `#ifndef MFP`.
 2. **MSI Interrupt Support**: Enabled `-DDHD_MSI_SUPPORT` and routed interrupts through `pci_irq_vector(pdev, 0)` with proper fallback.
 3. **MAC Address Enforcement**: Disabled `-DMACADDR_PROVISION_ENFORCED` to allow firmware-generated locally administered MAC addresses on dev/test hardware.
-4. **WBRC Null Pointer Dereference Protection**:
-   - Added `if (!wbrc_data)` guards in `wbrc_wlan_on_started()` and `wbrc_bt2wl_reset()`.
-   - Moved `wbrc_exit()` in `wifi_ctrlfunc_unregister_drv()` outside of `#if !defined(CONFIG_DTS)` to prevent duplicate `/class/bcm` registration failures on module reload.
+4. **WBRC Zero-Overhead Stub Architecture**:
+   - Replaced Android userspace `wb_regon_coordinator.c` with a safe, zero-overhead stub eliminating `/dev/wbrc_sequencer` and uninitialized mutex dereference at `0x78` during `dhd_open()` under `rtnl_lock`.
+   - Completely resolved sysfs duplicate `/class/bcm` registration failures on module reload.
+   - Fully documented in [bcmdhd-wbrc-touch-watchdog-resolution.md](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bcmdhd-wbrc-touch-watchdog-resolution.md).
 5. **Modern Linux Subsystems**:
    - `timer_delete` / `timer_delete_sync` for Linux 6.13+.
    - `hrtimer_setup` for Linux 6.14+.
@@ -140,8 +141,8 @@ round-trip min/avg/max = 24.733/583.207/1640.904 ms
 | **cand22 boot.img** | `/tmp/opencode/gs101/cand22/boot.img` | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Target `boot_a` (Kernel 7.3.0-rc6-gs101 #17) |
 | **cand23 vendor_boot.img** | `/tmp/opencode/gs101/cand23/vendor_boot.img` | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Target `vendor_boot_a` (Dual-FDT region with PCIe DTB) |
 | **pci-exynos.ko** | `drivers/pci/controller/dwc/pci-exynos.ko` | `8bceea47071926a1b9c516a20c0556af44536fe27feb05f284bcf06589e6d3c2` | In-tree GS101 PCIe RC driver |
-| **bcmdhd.ko** | `/tmp/opencode/gs101/bcmdhd73/bcmdhd.ko` | `7ca24fa5d59fafa9bc42b0f1811fe75e3038acbe3011a97390a0bdeaeeeac18a` | Out-of-tree Broadcom DHD driver (STEER 60/61 verified) |
-| **bcmdhd diff** | `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` | `e2a77ec6d46df3c088dd5141068c290b2bfca423719875a6c11b1580ee47a618` | Complete 1,350-line compatibility patch |
+| **bcmdhd.ko** | `/tmp/opencode/gs101/bcmdhd73/bcmdhd.ko` | `523de5cda56f71cbb8757fb63d62ded38b8aad9a622236ab9916b7a3f143743d` | Out-of-tree Broadcom DHD driver (STEER 60/61/62 verified with WBRC stub) |
+| **bcmdhd diff** | `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` | `22fe6b805c6eb8682a85d212091828f5eb31c7ca5383039f47f940b5a2a13198` | Complete compatibility patch with WBRC stub |
 
 ### Automated Rootfs Persistence
 - `/etc/modprobe.d/bcmdhd-blacklist.conf`: Blacklists `bcmdhd` to prevent udev deadlocks during early boot before PCIe LTSSM L0.
