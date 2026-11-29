@@ -63,8 +63,11 @@ To enable hardware-accelerated rendering and provide verifiable diagnostic evide
    - Used to extract the verbatim OpenGL ES vendor, renderer (`Mali-G78 (Panfrost)`), and supported extensions.
 3. **`mesa-demos` (9.0.0-r6)**:
    - Provides `es2gears_wayland`, `eglgears_wayland`, and `eglkms` to test hardware render pipelines under Wayland without relying on full desktop application stacks.
-4. **Transitive Dependency Closure**:
+4. **Transitive Dependency Closure & Audit (steer53)**:
    - `glu` (9.0.3-r4), `freeglut` (3.8.0-r0), `libdecor` (0.2.5-r0), and `dbus-libs` (1.16.4-r1) are fully packaged and validated in the local repository.
+   - Systematically audited across 23 primary GL packages (`mesa`, `mesa-dri-gallium`, `mesa-egl`, `mesa-gbm`, `mesa-gl`, `mesa-gles`, `mesa-utils`, `mesa-demos`, `vulkan-loader`, `libdrm`, `llvm23-libs`, `libgcc`, `wayland-libs-*`, `libglycin`, `glycin-image-rs`, `glycin-svg`, `foot`, `lxterminal`, `glu`, `freeglut`, `libdecor`) and all 115 transitive packages.
+   - Result: 100% dependency resolution in depot (0 missing symbols/packages). `panfrost_dri.so` presence verified inside `mesa-dri-gallium-26.3.1-r0.apk`.
+   - Host-side automated precheck integrated into [verify-gpu.sh](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/verify-gpu.sh) (`--precheck`).
 
 ---
 

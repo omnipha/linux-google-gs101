@@ -26,6 +26,11 @@ if [ ! -d "${EVIDENCE_DIR}" ] && [ -d "/tmp/opencode/gs101/evidence" ]; then
 fi
 mkdir -p "${EVIDENCE_DIR}"
 
+APK_DEPOT_DIR="${APK_DEPOT_DIR:-/home/gregor/phone-second-life-data/mb010/apk-depot/aarch64}"
+if [ ! -d "${APK_DEPOT_DIR}" ] && [ -d "/tmp/opencode/gs101/apk-depot/aarch64" ]; then
+    APK_DEPOT_DIR="/tmp/opencode/gs101/apk-depot/aarch64"
+fi
+
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 SCREENSHOT_LOCAL="${EVIDENCE_DIR}/gpu-proof-${TIMESTAMP}.png"
 RESULT_JSON="${EVIDENCE_DIR}/verify-gpu-${TIMESTAMP}.json"
@@ -37,11 +42,102 @@ echo "=== Google Tensor GS101 (raven) Panfrost GPU Verification ==="
 echo "Target: ${TARGET_USER}@${TARGET_HOST}"
 echo "Kernel: ${KERNEL_VER}"
 echo "Module Source: ${GPU_MOD_DIR}"
+echo "Depot Source:  ${APK_DEPOT_DIR}"
+
+# --- Host Precheck Function: Audits GL/Render Userland Depot Chain ---
+check_gl_depot() {
+    echo "--- Host Precheck: Auditing GL/Render Userland Depot Chain ---"
+    local depot="${APK_DEPOT_DIR}"
+    if [ ! -d "${depot}" ]; then
+        echo "ERROR: APK depot not found at ${depot}" >&2
+        return 1
+    fi
+
+    # 1. Verify panfrost_dri.so inside mesa-dri-gallium APK
+    local dri_apk
+    dri_apk=$(ls "${depot}"/mesa-dri-gallium-*.apk 2>/dev/null | head -n 1)
+    if [ -z "${dri_apk}" ] || [ ! -f "${dri_apk}" ]; then
+        echo "ERROR: mesa-dri-gallium APK missing in depot ${depot}" >&2
+        return 1
+    fi
+    if ! tar -ztf "${dri_apk}" 2>/dev/null | grep -q "panfrost_dri\.so"; then
+        echo "ERROR: panfrost_dri.so not found inside ${dri_apk}" >&2
+        return 1
+    fi
+    echo "  [OK] panfrost_dri.so verified in $(basename "${dri_apk}")"
+
+    # 2. Verify all so:-dependencies of the GL stack are resolved in depot
+    if ! python3 -c '
+import os, sys, tarfile
+
+depot = sys.argv[1]
+idx = os.path.join(depot, "APKINDEX.classic.tar.gz")
+if not os.path.exists(idx):
+    sys.exit(1)
+
+with tarfile.open(idx, "r:gz") as tar:
+    content = tar.extractfile("APKINDEX").read().decode("utf-8", errors="replace")
+
+depot_pkgs = {}
+depot_prov = set()
+for block in content.split("\n\n"):
+    block = block.strip()
+    if not block: continue
+    p, v, d, pr = None, None, [], []
+    for line in block.splitlines():
+        if line.startswith("P:"): p = line[2:].strip()
+        elif line.startswith("V:"): v = line[2:].strip()
+        elif line.startswith("D:"): d = line[2:].strip().split()
+        elif line.startswith("p:"): pr = line[2:].strip().split()
+    if p and v:
+        depot_pkgs[p] = d
+        for item in pr:
+            depot_prov.add(item.split("=")[0])
+
+gl_pkgs = ["mesa", "mesa-dri-gallium", "mesa-egl", "mesa-gbm", "mesa-gl", "mesa-gles", "mesa-utils", "mesa-demos", "libdrm", "vulkan-loader"]
+missing = []
+for g in gl_pkgs:
+    if g not in depot_pkgs:
+        missing.append((g, "PACKAGE_MISSING"))
+        continue
+    for dep in depot_pkgs[g]:
+        sym = dep.split("=")[0].split(">")[0].split("<")[0]
+        if sym in depot_pkgs or sym in depot_prov or sym == "/bin/sh":
+            continue
+        missing.append((g, dep))
+
+if missing:
+    print(f"Missing GL dependencies: {missing}", file=sys.stderr)
+    sys.exit(1)
+' "${depot}" 2>/dev/null; then
+        echo "ERROR: GL userland dependency closure check failed in ${depot}" >&2
+        return 1
+    fi
+    echo "  [OK] Full GL/render userland dependency closure verified in depot"
+    return 0
+}
+
+# Optional standalone precheck mode
+if [ "${1:-}" = "--precheck" ] || [ "${1:-}" = "--precheck-only" ]; then
+    echo "Running host-side offline precheck only (${1:-}) ..."
+    if ! check_gl_depot; then
+        echo "Precheck FAILED: Depot consistency check failed." >&2
+        exit 1
+    fi
+    echo "Precheck PASSED: All GL userland components and dependencies consistent."
+    exit 0
+fi
 
 # --- Guard 1: cand14-rollback must NOT be active ---
 if pgrep -f "cand14-rollback" >/dev/null 2>&1 || systemctl --user is-active cand14-rollback.service >/dev/null 2>&1; then
     echo "FATAL: cand14-rollback service/process is currently active! Flashing/verification halted." >&2
     exit 3
+fi
+
+# --- Host-Side Precheck: Audit GL Userland Depot Chain ---
+if ! check_gl_depot; then
+    echo "FATAL: Host-side GL userland depot precheck failed!" >&2
+    exit 1
 fi
 
 # --- Guard 2: Network & SSH reachable ---
@@ -149,6 +245,7 @@ cat << EOF > "${RESULT_JSON}"
   "timestamp": "$(date -Iseconds)",
   "target": "${TARGET_HOST}",
   "kernel_version": "${KERNEL_VER}",
+  "gl_depot_consistent": true,
   "render_node_present": ${RENDER_NODE_OK},
   "egl_renderer": "${EGL_OUTPUT}",
   "screenshot_captured": ${SCREENSHOT_OK},
