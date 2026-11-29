@@ -1,0 +1,139 @@
+# Google Tensor GS101 (Pixel 6 Pro, Raven) Image Build Manifest
+
+**Scope**: Authoritative checklist and component manifest for packaging the unified postmarketOS / Alpine / Linux rootfs and boot images (Issue #10).  
+**Kernel Target**: `7.3.0-rc6-gs101` (LLVM=1 aarch64, vermagic: `7.3.0-rc6-gs101 SMP preempt mod_unload aarch64`)  
+**Target Device**: Google Pixel 6 Pro (`raven`, GS101)
+
+---
+
+## 1. Overview & Architectural Principles
+
+Earlier development phases attempted to use the proprietary Android vendor touchscreen driver (`sec_touch` / `sec_ts`), requiring workarounds such as `touch-bind.service` and driver blacklisting. As proven in production bringup (Steer 56–59):
+1. **Touchscreen**: Mainline Linux driver `s6sy761_spi` natively binds to `touchscreen@0` (compatible `"samsung,s6sy791"`) on `spi10.0` using firmware `s6sy79x.bin`. Stale blacklists and override services must be purged.
+2. **Wi-Fi**: Broadcom BCM4389 communicates over GS101 PCIe RC (`pci-exynos.ko`) using the mainline-compatible `bcmdhd.ko` (MSI enabled, wiphy register fixes).
+3. **GPU**: Arm Mali-G78 runs via `panfrost.ko` and `gpu-sched.ko`, driving hardware DRM render node `/dev/dri/renderD128`.
+
+---
+
+## 2. Boot & Device Tree Artifacts
+
+| Component | Repository Source | Target Location / Partition | Notes |
+| :--- | :--- | :--- | :--- |
+| **Kernel Image** | `arch/arm64/boot/Image.lz4` | `boot_a` (Android boot v4) | Built with `LLVM=1`, vermagic `7.3.0-rc6-gs101` |
+| **Raven DTB** | `arch/arm64/boot/dts/exynos/google/gs101-raven.dtb` | `vendor_boot_a` (or concatenated) | Contains `compatible = "samsung,s6sy791"`, `touchscreen-size-x/y = <1440 3120>` |
+| **Initramfs** | PostmarketOS / Alpine initramfs | `vendor_boot_a` / `boot_a` | Minimal initramfs with USB CDC-NCM gadget (`g_ether` or `configfs`) |
+
+---
+
+## 3. Kernel Modules Manifest
+
+All kernel modules must be installed into `/lib/modules/7.3.0-rc6-gs101/` followed by `depmod -a`.
+
+### 3.1 Input / Touchscreen Subsystem
+- **`s6sy761_core.ko`**: Core Samsung S6SY761/S6SY791 touch logic (`drivers/input/touchscreen/s6sy761_core.c`).
+- **`s6sy761_spi.ko`**: SPI bus transport driver (`drivers/input/touchscreen/s6sy761_spi.c`).
+  - Matches `of:N*T*Csamsung,s6sy791`.
+
+### 3.2 Wireless Subsystem (BCM4389)
+- **`pci-exynos.ko`**: GS101 PCIe Host Controller driver (`drivers/pci/controller/dwc/pci-exynos.c`).
+- **`bcmdhd.ko`**: Broadcom BCM4389 FullMAC Wi-Fi driver (`drivers/net/wireless/bcmdhd/`).
+  - Compiled with `DHD_MSI_SUPPORT`, fixed `wiphy_register` cipher validation, safe delayed work init.
+- **`cfg80211.ko`**: Linux wireless configuration subsystem.
+- **`rfkill.ko`**: Radio subsystem switch.
+
+### 3.3 Bluetooth Subsystem
+- **`bluetooth.ko`**: Core Bluetooth subsystem.
+- **`hci_uart.ko`**: HCI UART serdev transport driver.
+- **`btbcm.ko`**: Broadcom Bluetooth firmware and protocol helper.
+- **`btqca.ko`**: Qualcomm Bluetooth helper (modular fallback).
+
+### 3.4 Graphics / GPU Subsystem
+- **`gpu-sched.ko`**: DRM GPU scheduler (`drivers/gpu/drm/scheduler/`).
+- **`panfrost.ko`**: Arm Mali Bifrost/Valhall driver (`drivers/gpu/drm/panfrost/`).
+
+---
+
+## 4. Firmware Blobs Manifest
+
+All firmware must reside in `/lib/firmware/` with appropriate subdirectories:
+
+| Subsystem | Source Path | Target Location on Rootfs | Function |
+| :--- | :--- | :--- | :--- |
+| **Touch** | Stock raven vendor dump | `/lib/firmware/s6sy79x.bin` | S6SY792 / S6SY791 touchscreen firmware |
+| **Touch (link)**| Symlink to `s6sy79x.bin` | `/lib/firmware/s6sy791.bin` | Fallback name requested by mainline driver |
+| **WLAN FW** | Stock raven dump | `/lib/firmware/fw_bcmdhd.bin` | BCM4389 Wi-Fi firmware binary |
+| **WLAN Cal** | Stock raven dump | `/lib/firmware/bcmdhd.cal` | Radio RF NVRAM calibration |
+| **WLAN CLM** | Stock raven dump | `/lib/firmware/bcmdhd_clm.blob`| Country Locale Matrix blob |
+| **WLAN Links**| Directory mirror | `/lib/firmware/bcm/*` | Mirrored links for driver path lookups |
+| **Bluetooth** | Stock raven dump | `/lib/firmware/brcm/BCM.hcd` | Broadcom Bluetooth patchram firmware |
+| **Bluetooth** | Stock raven dump | `/lib/firmware/brcm/BTFW_B.hcd` | Alternate hardware revision BT patchram |
+
+---
+
+## 5. Rootfs Removal & Hardening Checklist
+
+To prevent regressions and bus contention during early boot, the rootfs must be cleansed of legacy workaround artifacts:
+
+### 5.1 Remove Obsolete Workaround Services
+- [x] **Remove `touch-bind.service`**:
+  - Delete `/etc/systemd/system/touch-bind.service`
+  - Delete `/etc/systemd/system/multi-user.target.wants/touch-bind.service`
+  - *Reason*: Mainline `samsung,s6sy791` DT node binds automatically; manual `driver_override` scripts are obsolete and cause race conditions.
+
+### 5.2 Remove Obsolete Modprobe Blacklists
+- [x] **Remove `/etc/modprobe.d/blacklist-s6sy761.conf`**
+- [x] **Remove `/etc/modprobe.d/gs101-no-s6sy761.conf`**
+  - *Reason*: `s6sy761` was mistakenly blacklisted during early vendor driver trials. It is the active driver for Raven.
+
+### 5.3 Purge / Blacklist Conflicting Vendor Drivers
+- [x] **Remove or Blacklist `sec_touch.ko` / `sec_ts.ko`**:
+  - Add to `/etc/modprobe.d/blacklist-sec-touch.conf`:
+    ```ini
+    # Prevent proprietary vendor touch driver from colliding with mainline s6sy761
+    blacklist sec_touch
+    blacklist sec_ts
+    ```
+
+### 5.4 Deprecation Notice for Legacy Test Scripts
+- **Notice on `purge-s6sy761.sh` and `remove-s6sy-from-rootfs.sh`**:
+  These scripts were designed during early testing to suppress `s6sy761` in favor of `sec_touch`. They are retained in `Documentation/gs101/tests/` for historical provenance only. **DO NOT EXECUTE** these scripts on the production image rootfs.
+
+---
+
+## 6. Userspace Configuration & Usability Manifest
+
+### 6.1 Display Scaling
+- **Target**: Text scale factor 1.3 for high-DPI readability on 1440x3120 panel.
+- **Location**: `/usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override`
+- **Content**:
+  ```ini
+  [org.gnome.desktop.interface]
+  text-scaling-factor=1.3
+  ```
+- **Action**: Run `glib-compile-schemas /usr/share/glib-2.0/schemas/`.
+
+### 6.2 Pre-installed Applications & Depot
+- **Packages**: `squeekboard` (on-screen keyboard), `wlr-randr` (display rotation tool), `foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`.
+- **Depot**: Offline fallback available at `/home/gregor/phone-second-life-data/mb010/apk-depot/aarch64` (279 packages verified).
+
+### 6.3 Host CDC-NCM Networking
+- Target: `172.16.42.1/24` on device USB interface (`usb0` / `enx*`).
+- Host IP: `172.16.42.2/24` with forwarding enabled (`sysctl net.ipv4.ip_forward=1`) and persistent NAT masquerade.
+
+---
+
+## 7. Verification Gates
+
+Before declaring the image ready for flashing or distribution, verify against the separation gates:
+
+1. **Kernel Module Check**:
+   ```bash
+   modinfo -F vermagic s6sy761_spi.ko bcmdhd.ko panfrost.ko
+   ```
+   Must return `7.3.0-rc6-gs101 SMP preempt mod_unload aarch64`.
+2. **DTB Audit**:
+   Decompiled DTB must contain `compatible = "samsung,s6sy791"` with valid dimensions `1440` x `3120`.
+3. **Depmod Tables**:
+   `/lib/modules/7.3.0-rc6-gs101/modules.dep` must resolve `s6sy761_spi -> s6sy761_core` and `bcmdhd -> cfg80211, rfkill`.
+4. **Offline Rootfs Audit**:
+   Verify `/etc/modprobe.d/` contains zero rules blacklisting `s6sy761` and `/etc/systemd/system/` contains zero references to `touch-bind.service`.
