@@ -1,0 +1,204 @@
+================================================================================
+GS101 (Google Pixel 6 Pro - raven) Broadcom BCM4389 Bluetooth Bring-Up Evidence
+Issue #8 Wireless Bring-Up: Acceptance Milestone - Bluetooth Bring-Up
+================================================================================
+
+--- Uptime & Kernel ---
+$ uname -a; uptime
+Linux mb010 7.3.0-rc6-gs101 #17 SMP PREEMPT Sat Nov 28 06:45:21 CET 2026 aarch64 Linux
+ 02:44:36 up 39 min,  0 users,  load average: 0.00, 0.04, 0.06
+
+
+--- HCI Controller Status ---
+$ hciconfig -a
+hci0:	Type: Primary  Bus: UART
+	BD Address: 43:89:00:00:76:93  ACL MTU: 1021:12  SCO MTU: 254:1
+	UP RUNNING PSCAN ISCAN 
+	RX bytes:125965 acl:6 sco:0 events:2869 errors:0
+	TX bytes:486837 acl:6 sco:0 commands:3302 errors:0
+	Features: 0xbf 0xfe 0x8f 0xfe 0xdb 0xff 0x7b 0x87
+	Packet type: DM1 DM3 DM5 DH1 DH3 DH5 HV1 HV2 HV3 
+	Link policy: RSWITCH SNIFF 
+	Link mode: PERIPHERAL ACCEPT 
+	Name: 'Google Pixel 6 Pro'
+	Class: 0x6c020c
+	Service Classes: Rendering, Capturing, Audio, Telephony
+	Device Class: Phone, Smart phone
+	HCI Version: 5.2 (0xb)  Revision: 0x20cb
+	LMP Version: 5.2 (0xb)  Subversion: 0x6209
+	Manufacturer: Broadcom Corporation (15)
+
+
+--- BlueZ Controller Show ---
+$ bluetoothctl show
+Controller 43:89:00:00:76:93 (public)
+	Manufacturer: 0x000f (15)
+	Version: 0x0b (11)
+	Name: Google Pixel 6 Pro
+	Alias: Google Pixel 6 Pro
+	Class: 0x006c020c (7078412)
+	Powered: yes
+	PowerState: on
+	Discoverable: no
+	DiscoverableTimeout: 0x000000b4 (180)
+	Pairable: no
+	UUID: A/V Remote Control        (0000110e-0000-1000-8000-00805f9b34fb)
+	UUID: Handsfree Audio Gateway   (0000111f-0000-1000-8000-00805f9b34fb)
+	UUID: PnP Information           (00001200-0000-1000-8000-00805f9b34fb)
+	UUID: Audio Sink                (0000110b-0000-1000-8000-00805f9b34fb)
+	UUID: Headset                   (00001108-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control Target (0000110c-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Access Profile    (00001800-0000-1000-8000-00805f9b34fb)
+	UUID: Audio Source              (0000110a-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Attribute Profile (00001801-0000-1000-8000-00805f9b34fb)
+	UUID: Device Information        (0000180a-0000-1000-8000-00805f9b34fb)
+	Modalias: usb:v1D6Bp0246d0558
+	Discovering: no
+	Roles: central
+	Roles: peripheral
+Advertising Features:
+	ActiveInstances: 0x00 (0)
+	SupportedInstances: 0x10 (16)
+	SupportedIncludes: tx-power
+	SupportedIncludes: appearance
+	SupportedIncludes: local-name
+	SupportedSecondaryChannels: 1M
+	SupportedSecondaryChannels: 2M
+	SupportedSecondaryChannels: Coded
+	SupportedCapabilities.MinTxPower: 0xffffffcb (-53)
+	SupportedCapabilities.MaxTxPower: 0x000c (12)
+	SupportedCapabilities.MaxAdvLen: 0xfb (251)
+	SupportedCapabilities.MaxScnRspLen: 0xfb (251)
+	SupportedFeatures: CanSetTxPower
+	SupportedFeatures: HardwareOffload
+
+
+--- Bluetooth Inquiry (hcitool inq) ---
+$ hcitool inq
+Inquiring ...
+	0E:F9:C5:85:E2:61	clock offset: 0x6b8b	class: 0x280704
+	00:24:E4:22:AE:F3	clock offset: 0x7ffe	class: 0x000404
+
+
+--- Remote Device Info over Radio Link (Withings Aura F2) ---
+$ hcitool info 00:24:E4:22:AE:F3
+Requesting information ...
+	BD Address:  00:24:E4:22:AE:F3
+	OUI Company: Withings (00-24-E4)
+	Device Name: Withings Aura F2
+	LMP Version: 4.0 (0x6) LMP Subversion: 0x4103
+	Manufacturer: Broadcom Corporation (15)
+	Features page 0: 0xbf 0xfe 0xcf 0xfe 0xdb 0xff 0x7b 0x87
+		<3-slot packets> <5-slot packets> <encryption> <slot offset> 
+		<timing accuracy> <role switch> <sniff mode> <RSSI> 
+		<channel quality> <SCO link> <HV2 packets> <HV3 packets> 
+		<u-law log> <A-law log> <CVSD> <paging scheme> <power control> 
+		<transparent SCO> <broadcast encrypt> <EDR ACL 2 Mbps> 
+		<EDR ACL 3 Mbps> <enhanced iscan> <interlaced iscan> 
+		<interlaced pscan> <inquiry with RSSI> <extended SCO> 
+		<EV4 packets> <EV5 packets> <AFH cap. perip.> 
+		<AFH cls. perip.> <LE support> <3-slot EDR ACL> 
+		<5-slot EDR ACL> <sniff subrating> <pause encryption> 
+		<AFH cap. central> <AFH cls. central> <EDR eSCO 2 Mbps> 
+		<EDR eSCO 3 Mbps> <3-slot EDR eSCO> <extended inquiry> 
+		<LE and BR/EDR> <simple pairing> <encapsulated PDU> 
+		<err. data report> <non-flush flag> <LSTO> <inquiry TX power> 
+		<EPC> <extended features> 
+	Features page 1: 0x07 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+
+
+--- Baseband ACL Connection & RSSI ---
+$ hcitool cc 00:24:E4:22:AE:F3 && hcitool rssi 00:24:E4:22:AE:F3
+RSSI return value: -13
+
+
+--- BlueZ Discovered Devices ---
+$ timeout 8 bluetoothctl scan on >/dev/null 2>&1; bluetoothctl devices
+Device 00:24:E4:22:AE:F3 Withings Aura F2
+
+
+--- Wi-Fi Status & Coexistence Verification (MINDSTORMS 5620 MHz) ---
+$ iw dev wlan0 link; ping -c 5 -I wlan0 8.8.8.8
+Connected to 04:b4:fe:2a:4b:0e (on wlan0)
+	SSID: MINDSTORMS
+	freq: 5620.0
+	RX: 1583965 bytes (13007 packets)
+	TX: 5726 bytes (210 packets)
+	signal: -72 dBm
+	rx bitrate: 288.0 MBit/s
+	tx bitrate: 272.0 MBit/s
+PING 8.8.8.8 (8.8.8.8): 56 data bytes
+64 bytes from 8.8.8.8: seq=0 ttl=116 time=19.027 ms
+64 bytes from 8.8.8.8: seq=1 ttl=116 time=15.891 ms
+64 bytes from 8.8.8.8: seq=2 ttl=116 time=15.926 ms
+64 bytes from 8.8.8.8: seq=3 ttl=116 time=16.313 ms
+64 bytes from 8.8.8.8: seq=4 ttl=116 time=15.706 ms
+
+--- 8.8.8.8 ping statistics ---
+5 packets transmitted, 5 packets received, 0% packet loss
+round-trip min/avg/max = 15.706/16.572/19.027 ms
+
+
+--- Kernel Dmesg (Bluetooth Bring-up & Coexistence) ---
+$ dmesg | grep -i -E "bluetooth|bcm|hci" | tail -n 60
+[  779.047087] Bluetooth: HCI UART protocol H4 registered
+[  779.047137] Bluetooth: HCI UART protocol LL registered
+[  779.047243] Bluetooth: HCI UART protocol Broadcom registered
+[  779.047255] Bluetooth: HCI UART protocol QCA registered
+[  779.047269] Bluetooth: HCI UART protocol Marvell registered
+[  779.047383] hci_uart_bcm serial0-0: supply vbat not found, using dummy regulator
+[  779.047445] hci_uart_bcm serial0-0: supply vddio not found, using dummy regulator
+[  779.327745] Bluetooth: hci0: bcm_setup: initializing BCM Bluetooth (oper_speed=115200)
+[  779.442674] Bluetooth: hci0: BCM: chip id 170
+[  779.445581] Bluetooth: hci0: BCM: features 0x0f
+[  779.469380] Bluetooth: hci0: BCM4389C1
+[  779.469384] Bluetooth: hci0: BCM (003.002.009) build 0000
+[  779.471507] Bluetooth: hci0: BCM 'brcm/BCM.hcd' Patch
+[  781.536914] Bluetooth: hci0: command 0xfc4c tx timeout
+[  781.536940] Bluetooth: hci0: BCM: Patch command fc4c failed (-110)
+[  781.536949] Bluetooth: hci0: BCM: Patch failed (-110)
+[  783.552906] Bluetooth: hci0: command 0xfc4c tx timeout
+[  783.552919] Bluetooth: hci0: BCM: Reset failed (-110)
+[ 1835.459204] Bluetooth: HCI UART driver ver 2.3
+[ 1835.459239] Bluetooth: HCI UART protocol H4 registered
+[ 1835.459313] Bluetooth: HCI UART protocol LL registered
+[ 1835.459595] Bluetooth: HCI UART protocol Broadcom registered
+[ 1835.459637] Bluetooth: HCI UART protocol QCA registered
+[ 1835.459675] Bluetooth: HCI UART protocol Marvell registered
+[ 1835.459754] hci_uart_bcm serial0-0: supply vbat not found, using dummy regulator
+[ 1835.459837] hci_uart_bcm serial0-0: supply vddio not found, using dummy regulator
+[ 1835.737588] Bluetooth: hci0: bcm_setup: initializing BCM Bluetooth (oper_speed=115200)
+[ 1835.850980] Bluetooth: hci0: BCM: chip id 170
+[ 1835.853870] Bluetooth: hci0: BCM: features 0x0f
+[ 1835.877632] Bluetooth: hci0: BCM4389C1
+[ 1835.877635] Bluetooth: hci0: BCM (003.002.009) build 0000
+[ 1835.878072] Bluetooth: hci0: BCM 'brcm/BCM.hcd' Patch
+[ 1843.416775] Bluetooth: hci0: BCM: Streamed 500 patchram chunks...
+[ 1850.917050] Bluetooth: hci0: BCM: Streamed 1000 patchram chunks...
+[ 1858.427262] Bluetooth: hci0: BCM: Streamed 1500 patchram chunks...
+[ 1865.933855] Bluetooth: hci0: BCM: Streamed 2000 patchram chunks...
+[ 1873.445139] Bluetooth: hci0: BCM: Streamed 2500 patchram chunks...
+[ 1880.955488] Bluetooth: hci0: BCM: Streamed 3000 patchram chunks...
+[ 1882.057603] Bluetooth: hci0: BCM: Launching RAM (opcode 0xfc4e) after 3038 chunks
+[ 1882.427319] Bluetooth: hci0: BCM: features 0x0f
+[ 1882.451069] Bluetooth: hci0: BCM4389C1 ES1PX_GG_R4  FW:a13e154d3f CFG:6874aff84e [Baseline: 0395]
+[ 1882.451074] Bluetooth: hci0: BCM (003.002.009) build 0203
+[ 1882.616729] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 1882.621325] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 1882.625924] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 1882.630550] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 1882.635141] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 1882.639743] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 1882.650633] Bluetooth: MGMT ver 1.23
+[ 2110.687214] Bluetooth: RFCOMM TTY layer initialized
+[ 2110.687257] Bluetooth: RFCOMM socket layer initialized
+[ 2110.687304] Bluetooth: RFCOMM ver 1.11
+[ 2110.690708] Bluetooth: HIDP (Human Interface Emulation) ver 1.2
+[ 2110.690726] Bluetooth: HIDP socket layer initialized
+[ 2115.347161] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 2115.351761] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 2115.356391] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 2115.360998] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 2115.365593] Bluetooth: hci0: Failed to read codec capabilities (-22)
+[ 2115.370192] Bluetooth: hci0: Failed to read codec capabilities (-22)
+

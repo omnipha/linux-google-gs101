@@ -169,10 +169,15 @@ MODULE_PARM_DESC(irq_polarity, "IRQ polarity 0: active-high 1: active-low");
 
 static inline void host_set_baudrate(struct hci_uart *hu, unsigned int speed)
 {
+	unsigned int actual_speed = speed;
+
+	if (of_machine_is_compatible("google,gs101"))
+		actual_speed = speed / 16;
+
 	if (hu->serdev)
-		serdev_device_set_baudrate(hu->serdev, speed);
+		serdev_device_set_baudrate(hu->serdev, actual_speed);
 	else
-		hci_uart_set_baudrate(hu, speed);
+		hci_uart_set_baudrate(hu, actual_speed);
 }
 
 static int bcm_set_baudrate(struct hci_uart *hu, unsigned int speed)
@@ -275,6 +280,11 @@ static int bcm_gpio_set_power(struct bcm_device *dev, bool powered)
 		err = clk_prepare_enable(dev->txco_clk);
 		if (err)
 			goto err_lpo_clk_disable;
+
+		/* Ensure clean reset pulse on power-on (matches nitrous sequence) */
+		dev->set_shutdown(dev, false);
+		dev->set_device_wakeup(dev, false);
+		msleep(35);
 	}
 
 	err = dev->set_shutdown(dev, powered);
@@ -591,9 +601,14 @@ static int bcm_setup(struct hci_uart *hu)
 	hu->hdev->set_diag = bcm_set_diag;
 	hu->hdev->set_bdaddr = btbcm_set_bdaddr;
 
+	bt_dev_info(hu->hdev, "bcm_setup: initializing BCM Bluetooth (oper_speed=%u)\n",
+		    bcm->dev ? bcm->dev->oper_speed : 0);
+
 	err = btbcm_initialize(hu->hdev, &fw_load_done, use_autobaud_mode);
-	if (err)
+	if (err) {
+		bt_dev_err(hu->hdev, "bcm_setup: btbcm_initialize failed (%d)\n", err);
 		return err;
+	}
 
 	if (!fw_load_done)
 		return 0;
@@ -619,7 +634,7 @@ static int bcm_setup(struct hci_uart *hu)
 	else
 		speed = 0;
 
-	if (speed) {
+	if (speed && speed != 115200) {
 		err = bcm_set_baudrate(hu, speed);
 		if (!err)
 			host_set_baudrate(hu, speed);
@@ -694,11 +709,21 @@ static const struct h4_recv_pkt bcm_recv_pkts[] = {
 static int bcm_recv(struct hci_uart *hu, const void *data, int count)
 {
 	struct bcm_data *bcm = hu->priv;
+	const u8 *ptr = data;
+	int orig_count = count;
 
 	if (!test_bit(HCI_UART_REGISTERED, &hu->flags))
 		return -EUNATCH;
 
-	bcm->rx_skb = h4_recv_buf(hu, bcm->rx_skb, data, count,
+	/* Discard leading zeroes / line break noise when waiting for packet header */
+	while (!bcm->rx_skb && count > 0 && *ptr == 0x00) {
+		ptr++;
+		count--;
+	}
+	if (!count)
+		return orig_count;
+
+	bcm->rx_skb = h4_recv_buf(hu, bcm->rx_skb, ptr, count,
 				  bcm_recv_pkts, ARRAY_SIZE(bcm_recv_pkts));
 	if (IS_ERR(bcm->rx_skb)) {
 		int err = PTR_ERR(bcm->rx_skb);
@@ -715,7 +740,7 @@ static int bcm_recv(struct hci_uart *hu, const void *data, int count)
 		mutex_unlock(&bcm_device_lock);
 	}
 
-	return count;
+	return orig_count;
 }
 
 static int bcm_enqueue(struct hci_uart *hu, struct sk_buff *skb)
@@ -1573,6 +1598,12 @@ static struct bcm_device_data bcm43438_device_data = {
 	.drive_rts_on_open = true,
 };
 
+static struct bcm_device_data bcm4349_device_data = {
+	.no_early_set_baudrate = true,
+	.drive_rts_on_open = false,
+	.max_speed = 115200,
+};
+
 static struct bcm_device_data cyw4373a0_device_data = {
 	.no_uart_clock_set = true,
 };
@@ -1590,7 +1621,8 @@ static const struct of_device_id bcm_bluetooth_of_match[] = {
 	{ .compatible = "brcm,bcm43430a0-bt" },
 	{ .compatible = "brcm,bcm43430a1-bt" },
 	{ .compatible = "brcm,bcm43438-bt", .data = &bcm43438_device_data },
-	{ .compatible = "brcm,bcm4349-bt", .data = &bcm43438_device_data },
+	{ .compatible = "brcm,bcm4349-bt", .data = &bcm4349_device_data },
+	{ .compatible = "brcm,bcm4389-bt", .data = &bcm4349_device_data },
 	{ .compatible = "brcm,bcm43540-bt", .data = &bcm4354_device_data },
 	{ .compatible = "brcm,bcm4335a0" },
 	{ .compatible = "cypress,cyw4373a0-bt", .data = &cyw4373a0_device_data },

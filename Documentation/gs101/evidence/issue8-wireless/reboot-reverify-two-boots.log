@@ -1,0 +1,299 @@
+================================================================================
+GS101 (Google Pixel 6 Pro - raven) Issue #8 Reboot-Persistence Re-Verification
+Two consecutive unattended boots with automatic wlan0 bringup, association to MINDSTORMS (5620 MHz),
+DHCP IP acquisition, and successful internet routing (ping 8.8.8.8) with 0% loss.
+================================================================================
+
+=== BOOT 1 EVIDENCE ===
+Sun Nov 29 22:49:51 CET 2026
+ 22:49:51 up 0 min,  0 users,  load average: 0.80, 0.20, 0.06
+--- systemctl status wlan0-up.service ---
+● wlan0-up.service - GS101 Wi-Fi Bringup and Connection Service
+     Loaded: loaded (/etc/systemd/system/wlan0-up.service; enabled; preset: disabled)
+     Active: active (exited) since Sun 2026-11-29 22:49:33 CET; 17s ago
+ Invocation: 94bdae6406924230b3425526f14adfcd
+    Process: 3729 ExecStart=/usr/local/bin/gs101-wifi-service.sh (code=exited, status=0/SUCCESS)
+   Main PID: 3729 (code=exited, status=0/SUCCESS)
+      Tasks: 2 (limit: 14358)
+     Memory: 6M (peak: 9.6M)
+        CPU: 1.002s
+     CGroup: /system.slice/wlan0-up.service
+             ├─3819 wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant-wlan0.conf -P /run/wpa_wlan0.pid
+             └─3855 udhcpc -i wlan0 -b -s /usr/share/udhcpc/default.script -p /run/udhcpc.wlan0.pid
+
+Nov 29 22:49:26 mb010 systemd[1]: Starting GS101 Wi-Fi Bringup and Connection Service...
+Nov 29 22:49:28 mb010 gs101-wifi-service.sh[3815]: Successfully initialized wpa_supplicant
+Nov 29 22:49:28 mb010 gs101-wifi-service.sh[3815]: nl80211: kernel reports: Registration to specific type not supported
+Nov 29 22:49:33 mb010 gs101-wifi-service.sh[3841]: udhcpc: started, v1.38.0
+Nov 29 22:49:33 mb010 gs101-wifi-service.sh[3841]: udhcpc: broadcasting discover
+Nov 29 22:49:33 mb010 gs101-wifi-service.sh[3841]: udhcpc: broadcasting select for 192.168.178.107, server 192.168.178.1
+Nov 29 22:49:33 mb010 gs101-wifi-service.sh[3841]: udhcpc: lease of 192.168.178.107 obtained from 192.168.178.1, lease time 864000
+Nov 29 22:49:33 mb010 systemd[1]: Finished GS101 Wi-Fi Bringup and Connection Service.
+--- journalctl -u wlan0-up.service ---
+Nov 29 15:19:45 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 15:19:45 mb010 ip[3714]: ip: ioctl 0x8913 failed: No such device
+Nov 29 15:19:45 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 15:19:45 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 15:19:45 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 15:21:37 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 15:21:40 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 6cf15a934ecf4665878096fb7202438e --
+Nov 29 15:32:44 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 15:32:47 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 4b1212001f6e4d91b08f540251d64dce --
+Nov 29 15:49:39 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 15:49:42 mb010 systemd[1]: Finished Bring up wlan0 interface.
+Nov 29 15:50:44 mb010 systemd[1]: wlan0-up.service: Deactivated successfully.
+Nov 29 15:50:44 mb010 systemd[1]: Stopped Bring up wlan0 interface.
+Nov 29 15:50:44 mb010 systemd[1]: wlan0-up.service: Consumed 1.138s CPU time over 1min 4.740s wall clock time, 2.1M memory peak.
+-- Boot f719d38b3a53448eb133c32e449c3ed5 --
+Nov 29 15:52:43 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 15:52:48 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot c1ff23df130941bcbe289d94d88a3daa --
+Nov 29 16:19:12 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 16:19:14 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot c805c93dfea045e6bbe86fcf55255170 --
+Nov 29 16:24:13 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 16:24:13 mb010 ip[3751]: ip: ioctl 0x8913 failed: No such device
+Nov 29 16:24:13 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 16:24:13 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 16:24:13 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 16:24:31 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 16:24:34 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot bdc927cc4e5d471bb93c3bf2fd3bd3f2 --
+Nov 29 16:56:41 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 16:56:41 mb010 ip[3729]: ip: ioctl 0x8913 failed: No such device
+Nov 29 16:56:41 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 16:56:41 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 16:56:41 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 16:57:56 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 16:58:00 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 6877405c560f420bb15ee10b642d48fb --
+Nov 29 17:00:48 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 17:00:48 mb010 ip[3700]: ip: ioctl 0x8913 failed: No such device
+Nov 29 17:00:48 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 17:00:48 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 17:00:48 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 17:01:35 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 17:01:39 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot adbe51ff960d4138b0f61503da5d23a2 --
+Nov 29 17:15:01 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 17:15:01 mb010 ip[3764]: ip: ioctl 0x8913 failed: No such device
+Nov 29 17:15:01 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 17:15:01 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 17:15:01 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 17:15:19 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 17:15:23 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 2e83241a111142c2b57aae648e9ea8fe --
+Nov 29 18:01:30 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:01:30 mb010 ip[3784]: ip: ioctl 0x8913 failed: No such device
+Nov 29 18:01:30 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 18:01:30 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 18:01:30 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 18:01:44 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:01:46 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 349a11081ca047a9999adf82370fdc75 --
+Nov 29 18:07:22 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:07:22 mb010 ip[3696]: ip: ioctl 0x8913 failed: No such device
+Nov 29 18:07:22 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 18:07:22 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 18:07:22 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+-- Boot a6225efea7dc4ac5b579a5a62d895987 --
+Nov 29 18:13:49 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:13:49 mb010 ip[3760]: ip: ioctl 0x8913 failed: No such device
+Nov 29 18:13:49 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 18:13:49 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 18:13:49 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 18:14:23 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:14:25 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot b2db1ce48f0d4c429d749ed6124137b1 --
+Nov 29 18:18:11 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:18:11 mb010 ip[3695]: ip: ioctl 0x8913 failed: No such device
+Nov 29 18:18:11 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 18:18:11 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 18:18:11 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 18:24:58 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:25:00 mb010 systemd[1]: Finished Bring up wlan0 interface.
+Nov 29 18:25:03 mb010 systemd[1]: wlan0-up.service: Deactivated successfully.
+Nov 29 18:25:03 mb010 systemd[1]: Stopped Bring up wlan0 interface.
+Nov 29 18:25:03 mb010 systemd[1]: Stopping Bring up wlan0 interface...
+Nov 29 18:25:03 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:25:03 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 898e4f169fba4391a5a7840bbb36f64a --
+Nov 29 18:44:18 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:44:18 mb010 ip[3711]: ip: ioctl 0x8913 failed: No such device
+Nov 29 18:44:18 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 18:44:18 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 18:44:18 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 18:55:31 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:55:34 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot c87ffebd8bea470ea027a87e5b2a8bdf --
+Nov 29 18:57:39 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 18:57:39 mb010 ip[3757]: ip: ioctl 0x8913 failed: No such device
+Nov 29 18:57:39 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 18:57:39 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 18:57:39 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 19:10:20 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 19:10:22 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot b378e01b9ea544909bde3c2983e00194 --
+Nov 29 19:15:25 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 19:15:25 mb010 ip[3729]: ip: ioctl 0x8913 failed: No such device
+Nov 29 19:15:25 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 19:15:25 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 19:15:25 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 19:35:39 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 19:35:41 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot c7f2944a4fa744949a64ded87cb02054 --
+Nov 29 19:40:32 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 19:40:32 mb010 ip[3709]: ip: ioctl 0x8913 failed: No such device
+Nov 29 19:40:32 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 19:40:32 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 19:40:32 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 20:18:25 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 20:18:28 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 3d213bf5511a49c5b7465aec45a46744 --
+Nov 29 20:26:09 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 20:26:09 mb010 ip[3728]: ip: ioctl 0x8913 failed: No such device
+Nov 29 20:26:09 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 20:26:09 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 20:26:09 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 20:43:48 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 20:43:51 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 0a2952fb6c4845e9b74510a6fea4398a --
+Nov 29 20:54:41 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 20:54:41 mb010 ip[3752]: ip: ioctl 0x8913 failed: No such device
+Nov 29 20:54:41 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 20:54:41 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 20:54:41 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 21:29:32 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 21:29:34 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 41271dadce9143059f115768201b3692 --
+Nov 29 21:34:48 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 21:34:48 mb010 ip[3733]: ip: ioctl 0x8913 failed: No such device
+Nov 29 21:34:48 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 21:34:48 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 21:34:48 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 21:50:53 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 21:50:55 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 530808ba58414cc59014d1490677df32 --
+Nov 29 21:53:39 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 21:53:39 mb010 ip[3717]: ip: ioctl 0x8913 failed: No such device
+Nov 29 21:53:39 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 21:53:39 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 21:53:39 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 22:09:40 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 22:09:42 mb010 systemd[1]: Finished Bring up wlan0 interface.
+-- Boot 4b53e8dc17e34ae8b171df202d7ee565 --
+Nov 29 22:11:11 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 22:11:11 mb010 ip[3791]: ip: ioctl 0x8913 failed: No such device
+Nov 29 22:11:11 mb010 systemd[1]: wlan0-up.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 29 22:11:11 mb010 systemd[1]: wlan0-up.service: Failed with result 'exit-code'.
+Nov 29 22:11:11 mb010 systemd[1]: Failed to start Bring up wlan0 interface.
+Nov 29 22:18:31 mb010 systemd[1]: Starting Bring up wlan0 interface...
+Nov 29 22:18:32 mb010 systemd[1]: Finished Bring up wlan0 interface.
+Nov 29 22:48:54 mb010 systemd[1]: wlan0-up.service: Deactivated successfully.
+Nov 29 22:48:54 mb010 systemd[1]: Stopped GS101 Wi-Fi Bringup and Connection Service.
+-- Boot 8f82be8fc6b84337975477c9f13d5934 --
+Nov 29 22:49:26 mb010 systemd[1]: Starting GS101 Wi-Fi Bringup and Connection Service...
+Nov 29 22:49:28 mb010 gs101-wifi-service.sh[3815]: Successfully initialized wpa_supplicant
+Nov 29 22:49:28 mb010 gs101-wifi-service.sh[3815]: nl80211: kernel reports: Registration to specific type not supported
+Nov 29 22:49:33 mb010 gs101-wifi-service.sh[3841]: udhcpc: started, v1.38.0
+Nov 29 22:49:33 mb010 gs101-wifi-service.sh[3841]: udhcpc: broadcasting discover
+Nov 29 22:49:33 mb010 gs101-wifi-service.sh[3841]: udhcpc: broadcasting select for 192.168.178.107, server 192.168.178.1
+Nov 29 22:49:33 mb010 gs101-wifi-service.sh[3841]: udhcpc: lease of 192.168.178.107 obtained from 192.168.178.1, lease time 864000
+Nov 29 22:49:33 mb010 systemd[1]: Finished GS101 Wi-Fi Bringup and Connection Service.
+--- iw dev wlan0 link ---
+Connected to 04:b4:fe:2a:4b:0e (on wlan0)
+	SSID: MINDSTORMS
+	freq: 5620.0
+	RX: 18926 bytes (210 packets)
+	TX: 3800 bytes (89 packets)
+	signal: -73 dBm
+	rx bitrate: 432.0 MBit/s
+	tx bitrate: 408.0 MBit/s
+--- ip addr show wlan0 ---
+4: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP qlen 1000
+    link/ether 56:11:91:74:40:23 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.178.107/24 brd 192.168.178.255 scope global wlan0
+       valid_lft forever preferred_lft forever
+    inet6 fd82:2dec:1075:0:5411:91ff:fe74:4023/64 scope global dynamic flags 100 
+       valid_lft 7183sec preferred_lft 3583sec
+    inet6 2a02:8109:aa31:7900:5411:91ff:fe74:4023/64 scope global dynamic flags 100 
+       valid_lft 7183sec preferred_lft 3583sec
+    inet6 fe80::5411:91ff:fe74:4023/64 scope link 
+       valid_lft forever preferred_lft forever
+--- ping 8.8.8.8 ---
+PING 8.8.8.8 (8.8.8.8): 56 data bytes
+64 bytes from 8.8.8.8: seq=0 ttl=116 time=21.956 ms
+64 bytes from 8.8.8.8: seq=1 ttl=116 time=19.394 ms
+64 bytes from 8.8.8.8: seq=2 ttl=116 time=30.958 ms
+
+--- 8.8.8.8 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 19.394/24.102/30.958 ms
+
+================================================================================
+
+=== BOOT 2 EVIDENCE ===
+Sun Nov 29 22:52:44 CET 2026
+ 22:52:44 up 0 min,  0 users,  load average: 1.64, 0.48, 0.16
+--- systemctl status wlan0-up.service ---
+● wlan0-up.service - GS101 Wi-Fi Bringup and Connection Service
+     Loaded: loaded (/etc/systemd/system/wlan0-up.service; enabled; preset: disabled)
+     Active: active (exited) since Sun 2026-11-29 22:52:17 CET; 26s ago
+ Invocation: 21508780738249f3ab1934cb06a4e1c9
+    Process: 3803 ExecStart=/usr/local/bin/gs101-wifi-service.sh (code=exited, status=0/SUCCESS)
+   Main PID: 3803 (code=exited, status=0/SUCCESS)
+      Tasks: 2 (limit: 14358)
+     Memory: 6M (peak: 9.8M)
+        CPU: 924ms
+     CGroup: /system.slice/wlan0-up.service
+             ├─3889 wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant-wlan0.conf -P /run/wpa_wlan0.pid
+             └─3925 udhcpc -i wlan0 -b -s /usr/share/udhcpc/default.script -p /run/udhcpc.wlan0.pid
+
+Nov 29 22:52:10 mb010 systemd[1]: Starting GS101 Wi-Fi Bringup and Connection Service...
+Nov 29 22:52:12 mb010 gs101-wifi-service.sh[3882]: Successfully initialized wpa_supplicant
+Nov 29 22:52:12 mb010 gs101-wifi-service.sh[3882]: nl80211: kernel reports: Registration to specific type not supported
+Nov 29 22:52:17 mb010 gs101-wifi-service.sh[3911]: udhcpc: started, v1.38.0
+Nov 29 22:52:17 mb010 gs101-wifi-service.sh[3911]: udhcpc: broadcasting discover
+Nov 29 22:52:17 mb010 gs101-wifi-service.sh[3911]: udhcpc: broadcasting select for 192.168.178.113, server 192.168.178.1
+Nov 29 22:52:17 mb010 gs101-wifi-service.sh[3911]: udhcpc: lease of 192.168.178.113 obtained from 192.168.178.1, lease time 864000
+Nov 29 22:52:17 mb010 systemd[1]: Finished GS101 Wi-Fi Bringup and Connection Service.
+--- journalctl -u wlan0-up.service -b ---
+Nov 29 22:52:10 mb010 systemd[1]: Starting GS101 Wi-Fi Bringup and Connection Service...
+Nov 29 22:52:12 mb010 gs101-wifi-service.sh[3882]: Successfully initialized wpa_supplicant
+Nov 29 22:52:12 mb010 gs101-wifi-service.sh[3882]: nl80211: kernel reports: Registration to specific type not supported
+Nov 29 22:52:17 mb010 gs101-wifi-service.sh[3911]: udhcpc: started, v1.38.0
+Nov 29 22:52:17 mb010 gs101-wifi-service.sh[3911]: udhcpc: broadcasting discover
+Nov 29 22:52:17 mb010 gs101-wifi-service.sh[3911]: udhcpc: broadcasting select for 192.168.178.113, server 192.168.178.1
+Nov 29 22:52:17 mb010 gs101-wifi-service.sh[3911]: udhcpc: lease of 192.168.178.113 obtained from 192.168.178.1, lease time 864000
+Nov 29 22:52:17 mb010 systemd[1]: Finished GS101 Wi-Fi Bringup and Connection Service.
+--- iw dev wlan0 link ---
+Connected to 04:b4:fe:2a:4b:0e (on wlan0)
+	SSID: MINDSTORMS
+	freq: 5620.0
+	RX: 24831 bytes (191 packets)
+	TX: 3667 bytes (104 packets)
+	signal: -73 dBm
+	rx bitrate: 432.0 MBit/s
+	tx bitrate: 272.0 MBit/s
+--- ip addr show wlan0 ---
+4: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP qlen 1000
+    link/ether ea:73:8c:01:0d:26 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.178.113/24 brd 192.168.178.255 scope global wlan0
+       valid_lft forever preferred_lft forever
+    inet6 fd82:2dec:1075:0:e873:8cff:fe01:d26/64 scope global dynamic flags 100 
+       valid_lft 7174sec preferred_lft 3574sec
+    inet6 2a02:8109:aa31:7900:e873:8cff:fe01:d26/64 scope global dynamic flags 100 
+       valid_lft 7174sec preferred_lft 3574sec
+    inet6 fe80::e873:8cff:fe01:d26/64 scope link 
+       valid_lft forever preferred_lft forever
+--- ping 8.8.8.8 ---
+PING 8.8.8.8 (8.8.8.8): 56 data bytes
+64 bytes from 8.8.8.8: seq=0 ttl=116 time=16.917 ms
+64 bytes from 8.8.8.8: seq=1 ttl=116 time=17.784 ms
+64 bytes from 8.8.8.8: seq=2 ttl=116 time=21.782 ms
+
+--- 8.8.8.8 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 16.917/18.827/21.782 ms

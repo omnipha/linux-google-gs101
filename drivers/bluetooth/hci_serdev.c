@@ -15,11 +15,23 @@
 #include <linux/types.h>
 #include <linux/serdev.h>
 #include <linux/skbuff.h>
+#include <linux/of.h>
 
 #include <net/bluetooth/bluetooth.h>
 #include <net/bluetooth/hci_core.h>
 
 #include "hci_uart.h"
+
+static inline unsigned int gs101_scale_baud(unsigned int speed)
+{
+	/* On GS101, the APM UART baud clock reported by clk framework is
+	 * 12.288 MHz while actual hardware clock is 196.608 MHz (16x).
+	 * Scale baud rate by 16 to achieve target physical wire baud rate.
+	 */
+	if (of_machine_is_compatible("google,gs101"))
+		return speed / 16;
+	return speed;
+}
 
 static inline void hci_uart_tx_complete(struct hci_uart *hu, int pkt_type)
 {
@@ -192,7 +204,7 @@ static int hci_uart_setup(struct hci_dev *hdev)
 		speed = 0;
 
 	if (speed)
-		serdev_device_set_baudrate(hu->serdev, speed);
+		serdev_device_set_baudrate(hu->serdev, gs101_scale_baud(speed));
 
 	/* Operational speed if any */
 	if (hu->oper_speed)
@@ -207,7 +219,7 @@ static int hci_uart_setup(struct hci_dev *hdev)
 		if (err)
 			bt_dev_err(hdev, "Failed to set baudrate");
 		else
-			serdev_device_set_baudrate(hu->serdev, speed);
+			serdev_device_set_baudrate(hu->serdev, gs101_scale_baud(speed));
 	}
 
 	if (hu->proto->setup)

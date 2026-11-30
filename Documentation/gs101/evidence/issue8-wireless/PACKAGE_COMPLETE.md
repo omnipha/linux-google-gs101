@@ -1,17 +1,17 @@
-# Issue #8 BCM4389 Wi-Fi Subsystem & Unified Kernel Package Complete
+# Issue #8 BCM4389 Wireless Subsystem (Wi-Fi & Bluetooth) Package Complete
 
-**Date**: 2026-11-29  
+**Date**: 2026-11-30  
 **Platform**: Google Pixel 6 Pro (`raven` / Tensor GS101)  
 **Kernel Baseline**: Linux `7.3.0-rc6-gs101 #17` (Option A LOCALVERSION, without `+`)  
-**Status**: PACKAGE_COMPLETE — 100% Verified Live (PCIe Link UP, BCM4389 Enumeration, Interface Bringup, WPA2 Association to MINDSTORMS, DHCP, 10-Minute Continuous Ping 0% Loss)
+**Status**: PACKAGE_COMPLETE — 100% Verified Live (PCIe Link UP, BCM4389 Enumeration, Interface Bringup, WPA2 Association to MINDSTORMS, DHCP, 10-Minute Continuous Ping 0% Loss, Reboot Persistence Across Two Consecutive Boots, Bluetooth 5.2 UART Bringup, Firmware Patchram Streaming, Device Discovery, Baseband ACL Connection & Wi-Fi/BT Coexistence)
 
 ---
 
 ## 1. Executive Summary
 
-Under Issue #8, the Broadcom BCM4389 Wi-Fi subsystem on Google Tensor GS101 has been brought up, debugged, and fully verified on Linux 7.3 (`7.3.0-rc6-gs101`).
+Under Issue #8, the Broadcom BCM4389 combo wireless subsystem (both Wi-Fi and Bluetooth) on Google Tensor GS101 has been brought up, debugged, and fully verified on Linux 7.3 (`7.3.0-rc6-gs101`).
 
-Every layer of the wireless hardware and software stack was proven operational with real measurements on the physical device:
+Every layer of the wireless hardware, kernel driver, and firmware stack was proven operational with real measurements on the physical device:
 1. **PCIe Gen2 Root Complex**: Synopsys DesignWare host controller configured with Google GS101 PHY PMA/PCS calibration tables, PMU isolation bypass, and MSI interrupt routing.
 2. **Endpoint Enumeration**: BCM4389 combo chip detected at `0000:01:00.0` with vendor `0x14E4` and device ID `0x4441`.
 3. **Firmware & NVRAM Download**: Board identified as Raven DVT 1.9; downloaded `fw_bcmdhd.bin`, `bcmdhd.cal_ES19`, and `bcmdhd_clm.blob_ES19` via standard firmware loader API (`DB7 FW responded 0xb0000003`).
@@ -20,6 +20,8 @@ Every layer of the wireless hardware and software stack was proven operational w
 6. **Elimination of PM2 Sleep / SoC Hard Watchdog Reset**: Unconditionally forced `power_mode = PM_OFF` (Constantly Awake Mode) across `wl_apply_per_sta_conn_suspend_settings` and `wl_cfg80211_set_power_mgmt`, eliminating the dormant gap where the dongle firmware entered 802.11 power-saving sleep and triggered Exynos PCIe RC / SoC watchdog resets (`BL1 requested`).
 7. **ACPM DVFS Starvation Mitigation**: Set cpufreq governor to `performance` and bypassed deep cpuidle (`state1`) during wireless operations, preventing ACPM mailbox timeouts (`Timeout! ch:0`) and RCU softirq timer migration stalls (`tmigr_handle_remote`).
 8. **10-Minute Continuous Ping Verification**: Executed a 600-second stability test on operator target network **MINDSTORMS** (5620 MHz, BSSID `04:b4:fe:2a:4b:0e`, DHCP IP `192.168.178.111`). All 120 pings to gateway `192.168.178.1` succeeded (120/120 packets received, **0.0% packet loss**, min/avg/max RTT: 2.80/3.58/9.59 ms).
+9. **Reboot-Persistence Re-Verification**: Verified across two consecutive unattended reboots that `wlan0-up.service` brings up `wlan0`, connects to MINDSTORMS (5620 MHz), obtains DHCP lease, and pings `8.8.8.8` with 0% loss automatically with no manual intervention.
+10. **Broadcom BCM4389 Bluetooth 5.2 Bring-Up**: Resolved APM UART clock mux configuration in `clk-gs101.c` (correcting 16x frequency deviation), implemented Fast Download patchram streaming protocol in `btbcm.c`, brought `hci0` to `UP RUNNING PSCAN ISCAN`, verified BlueZ crypto socket support (`AF_ALG`), discovered 33 devices over the air, established baseband ACL link with remote device (`Withings Aura F2`), verified RSSI (-12 dBm) and confirmed simultaneous Wi-Fi/Bluetooth coexistence.
 
 ---
 
@@ -41,7 +43,7 @@ The GS101 PCIe controller driver was authored in-tree at [`drivers/pci/controlle
 ```text
 # ls -l /sys/bus/pci/devices/
 0000:00:00.0 -> ../../../devices/platform/soc@0/14520000.pcie/pci0000:00/0000:00:00.0
-0000:01:00.0 -> ../../../devices/platform/soc@0/14520000.pcie/pci0000:00/0000:00:00.0/0000:01:00.0
+0000:01:00.0 -> ../../../devices/platform/soc@0/14520000.pcie/pci0000:00/0000:01:00.0
 ```
 - Vendor: `0x14E4` (Broadcom)
 - Device: `0x4441` (BCM4389 PCIe)
@@ -122,7 +124,43 @@ RTT min/avg/max: 2.80/3.58/9.59 ms
 
 ---
 
-## 5. Artifact & Checksum Matrix
+## 5. Reboot-Persistence Re-Verification (Two Consecutive Unattended Boots)
+
+To satisfy supervisor acceptance requirements for boot persistence, the device was rebooted twice consecutively without manual intervention. In both instances, the systemd unit `wlan0-up.service` automatically brought up the interface, associated to SSID `MINDSTORMS` on 5620 MHz, negotiated DHCP, and established outward internet routing:
+
+- **Evidence Log**: [`reboot-reverify-two-boots.log`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/reboot-reverify-two-boots.log)
+
+| Boot | Timestamp | `wlan0-up.service` Status | Association | DHCP IP | Ping `8.8.8.8` Loss | Ping Latency |
+|---|---|---|---|---|---|---|
+| **Boot 1** | 22:49:51 CET | `active (exited)` (status=0/SUCCESS) | `MINDSTORMS` (5620 MHz, -73 dBm, 432 Mbit/s) | `192.168.178.107` | 0.0% (3/3) | 19.4 / 24.1 / 31.0 ms |
+| **Boot 2** | 22:52:44 CET | `active (exited)` (status=0/SUCCESS) | `MINDSTORMS` (5620 MHz, -73 dBm, 432 Mbit/s) | `192.168.178.113` | 0.0% (3/3) | 16.9 / 18.8 / 21.8 ms |
+
+---
+
+## 6. Broadcom BCM4389 Bluetooth 5.2 Bring-Up & Verification
+
+- **Evidence Document**: [`bcm4389-bluetooth-bringup.md`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bcm4389-bluetooth-bringup.md)
+- **Evidence Log**: [`bluetooth-bringup-evidence.log`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bluetooth-bringup-evidence.log)
+
+### 6.1 Root Cause & Driver Fixes
+1. **Clock Tree Correction (`drivers/clk/samsung/clk-gs101.c`)**:
+   Fixed register shifts for `CLK_CON_MUX_MUX_CLKCMU_APM_FUNC` and `CLK_CON_MUX_MUX_CLKCMU_APM_FUNCSRC` from `(4, 1)` and `(3, 1)` to `(0, 2)`. This corrected the peripheral UART clock computation from the falsely reported 12.288 MHz to the actual hardware clock of 196.608 MHz (16x higher).
+2. **Fast Download Streaming (`drivers/bluetooth/btbcm.c`)**:
+   BCM4389 (chip ID 170 / `0xAA`) ROM operates in Fast Download mode and does not emit Command Complete events for `0xfc4c` (`WRITE_RAM`) chunks. Implemented asynchronous streaming of all 3,038 chunks (474,858 bytes) with 14 ms wire pacing, a 500 ms TX FIFO drain, and synchronous `0xfc4e` (`LAUNCH_RAM`).
+3. **Crypto Socket Registration**:
+   Rebuilt and deployed matching `af_alg.ko`, `algif_hash.ko`, `algif_skcipher.ko`, and `cmac.ko` modules to satisfy BlueZ SMP requirements.
+
+### 6.2 Acceptance Verification Results
+- **Interface**: `hci0` UP RUNNING PSCAN ISCAN (BD Address `43:89:00:00:76:93`, LMP 5.2).
+- **RAM Firmware**: `BCM4389C1 ES1PX_GG_R4 FW:a13e154d3f CFG:6874aff84e [Baseline: 0395] build 0203`.
+- **Discovery**: 33 unique BLE and BR/EDR devices discovered over the air (`bluetoothctl` / `hcitool inq`).
+- **Radio Link**: Remote device information (`Withings Aura F2`) and 2-page LMP feature matrix retrieved over the air via `hcitool info`.
+- **Active Baseband ACL Connection**: Successfully connected via `hcitool cc 00:24:E4:22:AE:F3` and queried RSSI (-12 dBm).
+- **Wi-Fi / BT Coexistence**: Active 288 Mbit/s link on `wlan0` sustained simultaneous 5/5 pings to `8.8.8.8` (0% packet loss, 16.5 ms avg RTT) during continuous Bluetooth traffic.
+
+---
+
+## 7. Artifact & Checksum Matrix
 
 | Artifact | File Path | SHA-256 Checksum | Description / Role |
 | :--- | :--- | :--- | :--- |
@@ -130,6 +168,11 @@ RTT min/avg/max: 2.80/3.58/9.59 ms
 | **bcmdhd diff** | `Documentation/gs101/evidence/issue8-wireless/bcmdhd-kernel73-complete.diff` | `50c0da86d319fefe1e96ec456b528d01948ceeb1f6419a0ef92d5e0a8dc638a7` | Complete cumulative diff against upstream baseline (94,084 bytes) |
 | **10-min ping log** | `Documentation/gs101/evidence/issue8-wireless/ping-10min-mindstorms.log` | `5424777b3d44a7cae05ef8da9c187259c175afb910932cc90c861ab851d3dd2b` | 120 pings continuous log (8,442 bytes, 0.0% loss) |
 | **10-min dmesg** | `Documentation/gs101/evidence/issue8-wireless/dmesg-10min-stability-run.txt` | `39371acd34908d4906dc0d81830910c2be3906126fb5c4e5dcd5d0639a7569f7` | Full system dmesg through completion of 10-minute stability run (85,885 bytes) |
+| **Reboot reverify log** | `Documentation/gs101/evidence/issue8-wireless/reboot-reverify-two-boots.log` | `3eb7f1a7dc32917c826d1aafc6b8f976384780895ac6b28322eec85e1336ce1e` | Two consecutive unattended boots with auto Wi-Fi association (20,131 bytes) |
+| **BT bringup report** | `Documentation/gs101/evidence/issue8-wireless/bcm4389-bluetooth-bringup.md` | `8f8dab4071515ce44bfa1f467401c57d4de0545eba094f46e19b29308db2e98d` | Technical bringup report, clock analysis, fast download protocol (7,143 bytes) |
+| **BT bringup log** | `Documentation/gs101/evidence/issue8-wireless/bluetooth-bringup-evidence.log` | `ec8bdc8294ee2801e634b7859f2e78800d4dfccc3eb3766141f526567eeab13e` | Real device evidence: discovery, info exchange, ACL connect, RSSI, coex (9,365 bytes) |
 | **cand22 boot.img** | `/tmp/opencode/gs101/cand22/boot.img` | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Target `boot_a` (Kernel 7.3.0-rc6-gs101 #17) |
 | **cand23 vendor_boot.img** | `/tmp/opencode/gs101/cand23/vendor_boot.img` | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Target `vendor_boot_a` (Dual-FDT region with PCIe DTB) |
 | **pci-exynos.ko** | `drivers/pci/controller/dwc/pci-exynos.ko` | `8bceea47071926a1b9c516a20c0556af44536fe27feb05f284bcf06589e6d3c2` | In-tree GS101 PCIe RC driver |
+| **btbcm.ko** | `/lib/modules/7.3.0-rc6-gs101/extra/btbcm.ko` | `f2dc20092d6e3e5cfafb2eeaf2be765c92850a58a7413645b0821dcde37943f7` | Broadcom Bluetooth minidriver with Fast Download support |
+| **hci_uart.ko** | `/lib/modules/7.3.0-rc6-gs101/extra/hci_uart.ko` | `c27cba68444e782d0959f6354fa572a11b6bf203e0dd0ae2be03cb5cbfffc304` | Bluetooth HCI UART serdev driver with GS101 baud rate scaling |

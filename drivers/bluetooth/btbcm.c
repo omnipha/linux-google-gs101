@@ -10,6 +10,7 @@
 #include <linux/module.h>
 #include <linux/firmware.h>
 #include <linux/dmi.h>
+#include <linux/delay.h>
 #include <linux/of.h>
 #include <linux/string.h>
 #include <linux/unaligned.h>
@@ -216,6 +217,8 @@ int btbcm_patchram(struct hci_dev *hdev, const struct firmware *fw)
 	struct sk_buff *skb;
 	u16 opcode;
 	int err = 0;
+	bool is_fast = of_machine_is_compatible("google,gs101");
+	unsigned int count = 0;
 
 	/* Start Download */
 	skb = __hci_cmd_sync(hdev, 0xfc2e, 0, NULL, HCI_INIT_TIMEOUT);
@@ -251,15 +254,35 @@ int btbcm_patchram(struct hci_dev *hdev, const struct firmware *fw)
 
 		opcode = le16_to_cpu(cmd->opcode);
 
-		skb = __hci_cmd_sync(hdev, opcode, cmd->plen, cmd_param,
-				     HCI_INIT_TIMEOUT);
-		if (IS_ERR(skb)) {
-			err = PTR_ERR(skb);
-			bt_dev_err(hdev, "BCM: Patch command %04x failed (%d)",
-				   opcode, err);
-			return err;
+		if (is_fast && opcode != 0xfc4e) {
+			err = __hci_cmd_send(hdev, opcode, cmd->plen, cmd_param);
+			if (err) {
+				bt_dev_err(hdev, "BCM: Patch command %04x failed (%d)",
+					   opcode, err);
+				return err;
+			}
+			/* Pacing: at 115200 baud, ~150B takes ~13ms */
+			usleep_range(13500, 15000);
+			count++;
+			if (count % 500 == 0)
+				bt_dev_info(hdev, "BCM: Streamed %u patchram chunks...", count);
+		} else {
+			if (is_fast && opcode == 0xfc4e) {
+				/* Give UART TX FIFO time to completely drain */
+				msleep(500);
+				bt_dev_info(hdev, "BCM: Launching RAM (opcode 0xfc4e) after %u chunks", count);
+			}
+
+			skb = __hci_cmd_sync(hdev, opcode, cmd->plen, cmd_param,
+					     HCI_INIT_TIMEOUT);
+			if (IS_ERR(skb)) {
+				err = PTR_ERR(skb);
+				bt_dev_err(hdev, "BCM: Patch command %04x failed (%d)",
+					   opcode, err);
+				return err;
+			}
+			kfree_skb(skb);
 		}
-		kfree_skb(skb);
 	}
 
 	/* 250 msec delay after Launch Ram completes */

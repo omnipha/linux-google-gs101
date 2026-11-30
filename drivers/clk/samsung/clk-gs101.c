@@ -1663,9 +1663,9 @@ static const struct samsung_fixed_rate_clock apm_fixed_clks[] __initconst = {
 
 static const struct samsung_mux_clock apm_mux_clks[] __initconst = {
 	MUX(CLK_MOUT_APM_FUNC, "mout_apm_func", mout_apm_func_p,
-	    CLK_CON_MUX_MUX_CLKCMU_APM_FUNC, 4, 1),
+	    CLK_CON_MUX_MUX_CLKCMU_APM_FUNC, 0, 2),
 	MUX(CLK_MOUT_APM_FUNCSRC, "mout_apm_funcsrc", mout_apm_funcsrc_p,
-	    CLK_CON_MUX_MUX_CLKCMU_APM_FUNCSRC, 3, 1),
+	    CLK_CON_MUX_MUX_CLKCMU_APM_FUNCSRC, 0, 2),
 };
 
 static const struct samsung_div_clock apm_div_clks[] __initconst = {
