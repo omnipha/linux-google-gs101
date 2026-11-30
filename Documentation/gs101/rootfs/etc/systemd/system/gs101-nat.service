@@ -6,7 +6,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'sysctl -w net.ipv4.ip_forward=1 && { if [ -f /etc/nftables.d/gs101-nat.nft ] && which nft >/dev/null 2>&1; then nft -f /etc/nftables.d/gs101-nat.nft || true; elif [ -f /etc/iptables/rules.v4 ] && which iptables-restore >/dev/null 2>&1; then iptables-restore < /etc/iptables/rules.v4 || true; fi; }'
+ExecStart=/bin/sh -c 'sysctl -w net.ipv4.ip_forward=1 && { if [ -f /etc/nftables.d/gs101-nat.nft ] && command -v nft >/dev/null 2>&1; then nft -f /etc/nftables.d/gs101-nat.nft; elif [ -f /etc/iptables/rules.v4 ] && command -v iptables-restore >/dev/null 2>&1; then iptables-restore < /etc/iptables/rules.v4; else echo "ERROR: Neither nftables nor iptables rules could be applied" >&2; exit 1; fi; }'
+ExecStop=/bin/sh -c 'if command -v nft >/dev/null 2>&1; then nft delete table inet gs101_nat 2>/dev/null || true; fi'
 
 [Install]
 WantedBy=multi-user.target

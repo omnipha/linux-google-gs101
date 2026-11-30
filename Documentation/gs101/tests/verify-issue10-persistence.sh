@@ -197,7 +197,61 @@ ssh ${SSH_OPTS} "${TARGET_USER}@${TARGET_HOST}" '
     systemctl is-active gs101-nat.service && echo "gs101-nat.service: ACTIVE" || { echo "gs101-nat: INACTIVE"; exit 1; }
     
     echo "--- IPv4 Forwarding Sysctl ---"
-    sysctl net.ipv4.ip_forward
+    IP_FWD="$(sysctl -n net.ipv4.ip_forward)"
+    echo "net.ipv4.ip_forward = ${IP_FWD}"
+    if [ "${IP_FWD}" != "1" ]; then
+        echo "ERROR: net.ipv4.ip_forward is ${IP_FWD}, expected 1!"
+        exit 1
+    fi
+
+    echo "--- Netfilter Rule Effect Assertions ---"
+    RULE_APPLIED=false
+    FORWARD_APPLIED=false
+
+    # 1. Test nftables ruleset
+    if command -v nft >/dev/null 2>&1; then
+        echo "Checking nftables ruleset..."
+        NFT_OUT="$(sudo nft list ruleset 2>&1)" || true
+        echo "${NFT_OUT}"
+        if echo "${NFT_OUT}" | grep -qi "cache initialization failed"; then
+            echo "ERROR: nft netlink error detected (kernel module mismatch)!"
+        elif echo "${NFT_OUT}" | grep -q "172.16.42.0/24.*masquerade"; then
+            echo "PASS: nftables masquerade rule is active in kernel."
+            RULE_APPLIED=true
+        fi
+        if echo "${NFT_OUT}" | grep -q "172.16.42.0/24.*accept"; then
+            echo "PASS: nftables forward accept rule is active in kernel."
+            FORWARD_APPLIED=true
+        fi
+    fi
+
+    # 2. Test iptables fallback if nftables not active
+    if [ "${RULE_APPLIED}" = false ] && command -v iptables >/dev/null 2>&1; then
+        echo "Checking iptables nat table..."
+        IPT_NAT="$(sudo iptables -t nat -S 2>&1)" || true
+        echo "${IPT_NAT}"
+        if echo "${IPT_NAT}" | grep -E -q "(172\.16\.42\.0/24.*-j MASQUERADE|-j MASQUERADE.*172\.16\.42\.0/24)"; then
+            echo "PASS: iptables NAT masquerade rule is active in kernel."
+            RULE_APPLIED=true
+        fi
+        IPT_FWD="$(sudo iptables -S FORWARD 2>&1)" || true
+        echo "${IPT_FWD}"
+        if echo "${IPT_FWD}" | grep -E -q "(172\.16\.42\.0/24.*-j ACCEPT|-j ACCEPT.*172\.16\.42\.0/24)"; then
+            echo "PASS: iptables forward accept rule is active in kernel."
+            FORWARD_APPLIED=true
+        fi
+    fi
+
+    # 3. Assert rule effects
+    if [ "${RULE_APPLIED}" = false ]; then
+        echo "FATAL: No active NAT masquerade rule found in running kernel! Exit non-zero."
+        exit 50
+    fi
+    if [ "${FORWARD_APPLIED}" = false ]; then
+        echo "FATAL: No active forward accept rule found in running kernel! Exit non-zero."
+        exit 51
+    fi
+    echo "Rule-effect verification: ALL ASSERTIONS PASSED."
 '
 
 echo "================================================================="
