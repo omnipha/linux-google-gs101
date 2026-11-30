@@ -15,6 +15,7 @@ FLASH_CAND23_SCRIPT="${REPO_ROOT}/Documentation/gs101/evidence/issue8-wireless/f
 FLASH_CAND24_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/flash-cand24.sh"
 FLASH_CAND25_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/flash-cand25.sh"
 FLASH_CAND25_BISECT_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/flash-cand25-bisect.sh"
+FLASH_RECOVERY_CAND22_23_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/flash-recovery-cand22-cand23.sh"
 VERIFY_GPU_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/verify-gpu.sh"
 ROLLBACK_SCRIPT="${MB010_ROOT}/flash-scripts/cand14-rollback.sh"
 REARM_SCRIPT="${MB010_ROOT}/flash-scripts/rearm-cand14-after-cap.sh"
@@ -40,7 +41,7 @@ exec > >(tee -a "${HARNESS_LOG}") 2>&1
 echo "=== Google Tensor GS101 Flash-Day Offline Dry-Run Harness ==="
 echo "Timestamp:    $(date -Iseconds)"
 echo "Sandbox:      ${SANDBOX_DIR}"
-echo "Scripts:      flash-cand22.sh, flash-cand23.sh, flash-cand24.sh, flash-cand25.sh, flash-cand25-bisect.sh, verify-gpu.sh, cand14-rollback.sh, rearm-cand14-after-cap.sh, install-gpu.sh, install-wlan.sh, install-apps.sh, purge-s6sy761.sh, remove-s6sy-from-rootfs.sh, verify-recovery.sh, verify-phosh-usability.sh"
+echo "Scripts:      flash-cand22.sh, flash-cand23.sh, flash-cand24.sh, flash-cand25.sh, flash-cand25-bisect.sh, flash-recovery-cand22-cand23.sh, verify-gpu.sh, cand14-rollback.sh, rearm-cand14-after-cap.sh, install-gpu.sh, install-wlan.sh, install-apps.sh, purge-s6sy761.sh, remove-s6sy-from-rootfs.sh, verify-recovery.sh, verify-phosh-usability.sh"
 
 # ---------------------------------------------------------------------------
 # Setup PATH Shims
@@ -385,6 +386,20 @@ else
     record_result "Test A5 (cand25-bisect active guard)" "FAIL" "RC=${RC_A25B}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
 fi
 
+# Run flash-recovery-cand22-cand23.sh with active guard
+DIR_A22_23="${SANDBOX_DIR}/test_a22_23"
+mkdir -p "${DIR_A22_23}"
+> "${FASTBOOT_LOG}"
+
+RC_A22_23=0
+EVIDENCE_DIR="${DIR_A22_23}" RESULT_DIR="${DIR_A22_23}" "${FLASH_RECOVERY_CAND22_23_SCRIPT}" > "${DIR_A22_23}/stdout.log" 2>&1 || RC_A22_23=$?
+
+if [ "$RC_A22_23" -eq 3 ] && grep -q '"flash_rc": 3' "${DIR_A22_23}"/flash-recovery-cand22-cand23-*.json && [ ! -s "${FASTBOOT_LOG}" ]; then
+    record_result "Test A6 (cand22-23 recovery active guard)" "PASS" "Exited 3, error JSON recorded, 0 fastboot calls"
+else
+    record_result "Test A6 (cand22-23 recovery active guard)" "FAIL" "RC=${RC_A22_23}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
+fi
+
 # ---------------------------------------------------------------------------
 # Test Suite B: Inactive Rollback Happy-Path Hardware Flashing Sequence
 # ---------------------------------------------------------------------------
@@ -491,6 +506,20 @@ if [ "$RC_B25B_CHK" -eq 0 ] && [ ! -s "${FASTBOOT_LOG}" ] && grep -q '"mode": "c
     record_result "Test B5 (cand25-bisect check-only mode)" "PASS" "Exited 0, check_only JSON recorded, zero fastboot calls"
 else
     record_result "Test B5 (cand25-bisect check-only mode)" "FAIL" "RC=${RC_B25B_CHK}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
+fi
+
+# Run flash-recovery-cand22-cand23.sh check-only mode
+DIR_B22_23_CHK="${SANDBOX_DIR}/test_b22_23_check"
+mkdir -p "${DIR_B22_23_CHK}"
+> "${FASTBOOT_LOG}"
+
+RC_B22_23_CHK=0
+EVIDENCE_DIR="${DIR_B22_23_CHK}" RESULT_DIR="${DIR_B22_23_CHK}" "${FLASH_RECOVERY_CAND22_23_SCRIPT}" --check > "${DIR_B22_23_CHK}/stdout.log" 2>&1 || RC_B22_23_CHK=$?
+
+if [ "$RC_B22_23_CHK" -eq 0 ] && [ ! -s "${FASTBOOT_LOG}" ] && grep -q '"mode": "check_only"' "${DIR_B22_23_CHK}"/flash-recovery-cand22-cand23-*.json; then
+    record_result "Test B6 (cand22-23 recovery check-only mode)" "PASS" "Exited 0, check_only JSON recorded, zero fastboot calls"
+else
+    record_result "Test B6 (cand22-23 recovery check-only mode)" "FAIL" "RC=${RC_B22_23_CHK}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
 fi
 
 # ---------------------------------------------------------------------------
