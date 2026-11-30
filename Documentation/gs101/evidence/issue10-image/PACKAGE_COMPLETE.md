@@ -1,8 +1,8 @@
 # Issue #10 Usable Phosh Unified Image Package Complete
 
-**Date**: 2026-11-29  
+**Date**: 2026-11-30  
 **Platform**: Google Pixel 6 Pro (`raven` / Tensor GS101)  
-**Status**: PACKAGE_COMPLETE — 100% Live Hardware Verified (Kernel, Phosh Desktop, Touchscreen, Panfrost G78 GPU, BCM4389 Wi-Fi/BT, Usability 1.3 Text Scaling, Persistent NAT, Zero Blocked Tasks)
+**Status**: PACKAGE_COMPLETE — 100% Live Hardware Verified (Kernel, Phosh Desktop, Touchscreen, Panfrost G78 GPU, BCM4389 Wi-Fi/BT, Usability 1.3 Text Scaling, Persistent NAT, Post-Reboot Rootfs Persistence, Zero Blocked Tasks)
 
 ---
 
@@ -38,7 +38,8 @@ All automated acceptance and usability test suites pass with 0 failures on targe
 | **Phosh Usability** | [`Documentation/gs101/tests/verify-phosh-usability.sh`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/verify-phosh-usability.sh) | **5 PASS, 0 FAIL, 1 SKIP** | **PASS (0)** |
 | **Panfrost GPU** | [`Documentation/gs101/tests/verify-gpu.sh`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/verify-gpu.sh) | **5/5 PASS, 0 FAIL** (Visual proof: `70,988` B) | **PASS (0)** |
 | **Fastboot Protocol**| [`Documentation/gs101/tests/test_client_protocol.py`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/test_client_protocol.py) | **19/19 Unit Tests OK** | **PASS (0)** |
-| **Flash Dry-Run** | [`Documentation/gs101/tests/flash-dryrun-harness.sh`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/flash-dryrun-harness.sh) | **33/33 Offline Scenarios OK** | **PASS (0)** |
+| **Flash Dry-Run** | [`Documentation/gs101/tests/flash-dryrun-harness.sh`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/flash-dryrun-harness.sh) | **43/43 Offline Scenarios OK** | **PASS (0)** |
+| **Rootfs & Reboot Persistence** | [`Documentation/gs101/tests/verify-issue10-persistence.sh`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/verify-issue10-persistence.sh) | **6/6 PASS, 0 FAIL** (Visual proof: `61,135` B, 62s reboot return) | **PASS (0)** |
 
 ### 2.1 Consolidated System Acceptance Telemetry (`verify-recovery.sh`)
 ```text
@@ -117,6 +118,18 @@ Phosh Usability Verification Results: 5 PASS, 0 FAIL, 1 SKIP (Total 6)
   - Automated via [`Documentation/gs101/tests/setup-phosh-text-scaling.sh`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/tests/setup-phosh-text-scaling.sh).
 - **Installed Applications**: `foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`, `squeekboard`, `wlr-randr`.
 - **Reference**: Detailed in [`Documentation/gs101/evidence/issue10-image/text-scaling-persistence.md`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/text-scaling-persistence.md) and [`app-availability.md`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/app-availability.md).
+
+### 3.6 Live Rootfs & Post-Reboot Persistence (Steer 12 & Steer 81)
+- **Deployment via Live SSH**: All 9 configuration files staged in `/etc/` and `/usr/share/glib-2.0/schemas/` with verified `root:root` ownership and `0644`/`0755` permissions.
+- **Reboot Acceptance**: Executed clean warm reboot (`sudo systemctl reboot --reboot-argument=warm`) returning to SSH in 62 seconds without wedging or operator intervention.
+- **Persistent State Verified**:
+  - `net.ipv4.ip_forward = 1` active and persistent via `/etc/sysctl.d/99-gs101-nat.conf` and `gs101-nat.service`.
+  - Default route via `172.16.42.2 dev usb0` active immediately upon boot.
+  - Internet connectivity (`8.8.8.8`, `1.1.1.1`) and `apk update` 100% operational.
+  - Phosh text-scaling `1.3` preserved via compiled schema override.
+  - Full application suite (`foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`, `squeekboard`, `wlr-randr`, `grim`) present and functional.
+  - Multitouch controller (`s6sy761_core`, `s6sy761_spi`, `/dev/input/event1`) and `touchmon.service` operational.
+- **Reference**: Detailed in [`Documentation/gs101/evidence/issue10-image/rootfs-persistence-reboot-evidence.md`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/rootfs-persistence-reboot-evidence.md) and [`live-rootfs-persistence-20261130-120439.log`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/live-rootfs-persistence-20261130-120439.log).
 
 ---
 

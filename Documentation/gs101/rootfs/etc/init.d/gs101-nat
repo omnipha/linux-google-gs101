@@ -12,9 +12,9 @@ depend() {
 start() {
     ebegin "Starting GS101 NAT and IPv4 forwarding"
     sysctl -q -w net.ipv4.ip_forward=1
-    if [ -f /etc/nftables.d/gs101-nat.nft ] && command -v nft >/dev/null 2>&1; then
+    if [ -f /etc/nftables.d/gs101-nat.nft ] && { command -v nft >/dev/null 2>&1 || which nft >/dev/null 2>&1; }; then
         nft -f /etc/nftables.d/gs101-nat.nft
-    elif [ -f /etc/iptables/rules.v4 ] && command -v iptables-restore >/dev/null 2>&1; then
+    elif [ -f /etc/iptables/rules.v4 ] && { command -v iptables-restore >/dev/null 2>&1 || which iptables-restore >/dev/null 2>&1; }; then
         iptables-restore < /etc/iptables/rules.v4
     fi
     eend $?
