@@ -21,7 +21,7 @@ Every layer of the wireless hardware, kernel driver, and firmware stack was prov
 7. **ACPM DVFS Starvation Mitigation**: Set cpufreq governor to `performance` and bypassed deep cpuidle (`state1`) during wireless operations, preventing ACPM mailbox timeouts (`Timeout! ch:0`) and RCU softirq timer migration stalls (`tmigr_handle_remote`).
 8. **10-Minute Continuous Ping Verification**: Executed a 600-second stability test on operator target network **MINDSTORMS** (5620 MHz, BSSID `04:b4:fe:2a:4b:0e`, DHCP IP `192.168.178.111`). All 120 pings to gateway `192.168.178.1` succeeded (120/120 packets received, **0.0% packet loss**, min/avg/max RTT: 2.80/3.58/9.59 ms).
 9. **Reboot-Persistence Re-Verification**: Verified across two consecutive unattended reboots that `wlan0-up.service` brings up `wlan0`, connects to MINDSTORMS (5620 MHz), obtains DHCP lease, and pings `8.8.8.8` with 0% loss automatically with no manual intervention.
-10. **Broadcom BCM4389 Bluetooth 5.2 Bring-Up**: Resolved APM UART clock mux configuration in `clk-gs101.c` (correcting 16x frequency deviation), implemented Fast Download patchram streaming protocol in `btbcm.c`, brought `hci0` to `UP RUNNING PSCAN ISCAN`, verified BlueZ crypto socket support (`AF_ALG`), discovered 33 devices over the air, established baseband ACL link with remote device (`Withings Aura F2`), verified RSSI (-12 dBm) and confirmed simultaneous Wi-Fi/Bluetooth coexistence.
+10. **Broadcom BCM4389 Bluetooth 5.2 Bring-Up & Device Pairing**: Resolved APM UART clock mux configuration in `clk-gs101.c` (correcting 16x frequency deviation), implemented Fast Download patchram streaming protocol in `btbcm.c`, brought `hci0` to `UP RUNNING PSCAN ISCAN`, verified BlueZ crypto socket support (`AF_ALG`), discovered 33 devices over the air, established baseband ACL link with remote device (`Withings Aura F2`), verified RSSI (-12 dBm), confirmed simultaneous Wi-Fi/Bluetooth coexistence, and successfully paired `Withings Aura F2` (`00:24:E4:22:AE:F3`) with `Paired: yes`, `Bonded: yes`, and persistent `[LinkKey]` recorded in `/var/lib/bluetooth/43:89:00:00:76:93/00:24:E4:22:AE:F3/info`.
 
 ---
 
@@ -140,7 +140,8 @@ To satisfy supervisor acceptance requirements for boot persistence, the device w
 ## 6. Broadcom BCM4389 Bluetooth 5.2 Bring-Up & Verification
 
 - **Evidence Document**: [`bcm4389-bluetooth-bringup.md`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bcm4389-bluetooth-bringup.md)
-- **Evidence Log**: [`bluetooth-bringup-evidence.log`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bluetooth-bringup-evidence.log)
+- **Evidence Log (Bring-Up)**: [`bluetooth-bringup-evidence.log`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bluetooth-bringup-evidence.log)
+- **Evidence Log (Pairing)**: [`bluetooth-pairing-evidence.log`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/bluetooth-pairing-evidence.log)
 
 ### 6.1 Root Cause & Driver Fixes
 1. **Clock Tree Correction (`drivers/clk/samsung/clk-gs101.c`)**:
@@ -157,6 +158,9 @@ To satisfy supervisor acceptance requirements for boot persistence, the device w
 - **Radio Link**: Remote device information (`Withings Aura F2`) and 2-page LMP feature matrix retrieved over the air via `hcitool info`.
 - **Active Baseband ACL Connection**: Successfully connected via `hcitool cc 00:24:E4:22:AE:F3` and queried RSSI (-12 dBm).
 - **Wi-Fi / BT Coexistence**: Active 288 Mbit/s link on `wlan0` sustained simultaneous 5/5 pings to `8.8.8.8` (0% packet loss, 16.5 ms avg RTT) during continuous Bluetooth traffic.
+- **Device Pairing & Persistent Keys**: Successfully executed pairing with `Withings Aura F2` (`00:24:E4:22:AE:F3`):
+  - `bluetoothctl info 00:24:E4:22:AE:F3` confirms `Paired: yes`, `Bonded: yes`, `Trusted: yes`.
+  - BlueZ storage `/var/lib/bluetooth/43:89:00:00:76:93/00:24:E4:22:AE:F3/info` contains valid `[LinkKey]` (`Type=4`, `PINLength=0`).
 
 ---
 
@@ -171,6 +175,7 @@ To satisfy supervisor acceptance requirements for boot persistence, the device w
 | **Reboot reverify log** | `Documentation/gs101/evidence/issue8-wireless/reboot-reverify-two-boots.log` | `3eb7f1a7dc32917c826d1aafc6b8f976384780895ac6b28322eec85e1336ce1e` | Two consecutive unattended boots with auto Wi-Fi association (20,131 bytes) |
 | **BT bringup report** | `Documentation/gs101/evidence/issue8-wireless/bcm4389-bluetooth-bringup.md` | `8f8dab4071515ce44bfa1f467401c57d4de0545eba094f46e19b29308db2e98d` | Technical bringup report, clock analysis, fast download protocol (7,143 bytes) |
 | **BT bringup log** | `Documentation/gs101/evidence/issue8-wireless/bluetooth-bringup-evidence.log` | `ec8bdc8294ee2801e634b7859f2e78800d4dfccc3eb3766141f526567eeab13e` | Real device evidence: discovery, info exchange, ACL connect, RSSI, coex (9,365 bytes) |
+| **BT pairing log** | `Documentation/gs101/evidence/issue8-wireless/bluetooth-pairing-evidence.log` | `e763391d8c56e85a219c94d687b245c196b7e9e27564898785e8d71cb337d617` | Real device evidence: Withings Aura F2 pairing, LinkKey storage verification (5,248 bytes) |
 | **cand22 boot.img** | `/tmp/opencode/gs101/cand22/boot.img` | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Target `boot_a` (Kernel 7.3.0-rc6-gs101 #17) |
 | **cand23 vendor_boot.img** | `/tmp/opencode/gs101/cand23/vendor_boot.img` | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Target `vendor_boot_a` (Dual-FDT region with PCIe DTB) |
 | **pci-exynos.ko** | `drivers/pci/controller/dwc/pci-exynos.ko` | `8bceea47071926a1b9c516a20c0556af44536fe27feb05f284bcf06589e6d3c2` | In-tree GS101 PCIe RC driver |

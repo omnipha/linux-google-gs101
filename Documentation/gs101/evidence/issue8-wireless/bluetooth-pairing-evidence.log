@@ -1,0 +1,150 @@
+================================================================================
+GS101 (Google Pixel 6 Pro - raven) Broadcom BCM4389 Bluetooth Pairing Evidence
+Issue #8 Wireless Bring-Up: Acceptance Milestone - Device Pairing & LinkKey Storage
+Peer: Withings Aura F2 (BD Address: 00:24:E4:22:AE:F3)
+================================================================================
+
+1. Interactive bluetoothctl Pairing Session
+--------------------------------------------
+Targeting device: 00:24:E4:22:AE:F3
+Waiting to connect to bluetoothd...
+[NEW] Media /org/bluez/hci0
+SupportedUUIDs: 0000110a-0000-1000-8000-00805f9b34fb
+SupportedUUIDs: 0000110b-0000-1000-8000-00805f9b34fb
+Agent registered
+[CHG] Controller 43:89:00:00:76:93 Pairable: yes
+hci0 new_settings: powered bondable ssp br/edr le secure-conn cis-central ll-privacy past-sender past-receiver
+
+>>> CMD: power on
+Changing power on succeeded
+
+>>> CMD: agent NoInputNoOutput
+Agent registered
+
+>>> CMD: default-agent
+Default agent request successful
+
+>>> CMD: pairable on
+Changing pairable on succeeded
+
+>>> CMD: scan on
+SetDiscoveryFilter success
+hci0 type 7 discovering on
+Discovery started
+[CHG] Controller 43:89:00:00:76:93 Discovering: yes
+[NEW] Device 00:24:E4:22:AE:F3 Withings Aura F2
+[NEW] LE /org/bluez/hci0/dev_00_24_E4_22_AE_F3
+[NEW] BREDR /org/bluez/hci0/dev_00_24_E4_22_AE_F3
+[CHG] Device 00:24:E4:22:AE:F3 Class: 0x00000404 (1028)
+[CHG] Device 00:24:E4:22:AE:F3 Icon: audio-headset
+[CHG] Device 00:24:E4:22:AE:F3 Modalias: usb:v1D6Bp0246d052B
+
+>>> CMD: scan off
+hci0 type 7 discovering off
+Discovery stopped
+
+>>> CMD: trust 00:24:E4:22:AE:F3
+Changing 00:24:E4:22:AE:F3 trust succeeded
+[CHG] Device 00:24:E4:22:AE:F3 Trusted: yes
+
+>>> CMD: pair 00:24:E4:22:AE:F3
+Attempting to pair with 00:24:E4:22:AE:F3
+hci0 00:24:E4:22:AE:F3 type BR/EDR connected eir_len 23
+[CHG] Device 00:24:E4:22:AE:F3 Connected: yes
+[CHG] BREDR 00:24:E4:22:AE:F3 Connected: yes
+hci0 new_link_key 00:24:E4:22:AE:F3 type 0x04 pin_len 0 store_hint 1
+[CHG] Device 00:24:E4:22:AE:F3 Bonded: yes
+[CHG] BREDR 00:24:E4:22:AE:F3 Bonded: yes
+[CHG] BREDR 00:24:E4:22:AE:F3 Paired: yes
+[CHG] Device 00:24:E4:22:AE:F3 ServicesResolved: yes
+[CHG] Device 00:24:E4:22:AE:F3 Paired: yes
+Pairing successful
+
+*** PAIRING SUCCESSFUL! ***
+
+
+2. Bluetoothctl Device Verification
+------------------------------------
+$ bluetoothctl devices
+Device 00:24:E4:22:AE:F3 Withings Aura F2
+
+$ bluetoothctl info 00:24:E4:22:AE:F3
+Device 00:24:E4:22:AE:F3 (public)
+	Name: Withings Aura F2
+	Alias: Withings Aura F2
+	Class: 0x00000404 (1028)
+	Icon: audio-headset
+	Paired: yes
+	Bonded: yes
+	Trusted: yes
+	Blocked: no
+	Connected: yes
+	LegacyPairing: no
+	CablePairing: no
+	UUID: Vendor specific           (00000000-deca-fade-deca-deafdecacafe)
+	UUID: Vendor specific           (00000000-deca-fade-deca-deafdecacaff)
+	UUID: Vendor specific           (00000020-5749-5448-003c-000000000000)
+	UUID: Serial Port               (00001101-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control Target (0000110c-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control        (0000110e-0000-1000-8000-00805f9b34fb)
+	UUID: PnP Information           (00001200-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Access Profile    (00001800-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Attribute Profile (00001801-0000-1000-8000-00805f9b34fb)
+	Modalias: usb:v1D6Bp0246d052B
+	ManufacturerData.Key: 0x2400 (9216)
+	ManufacturerData.Value:
+  e4 22 ae f2                                      ."..
+	Connectable: yes
+	AdvertisingFlags:
+  02                                               .
+	DBG: cs_proxies is empty
+	BREDR.Paired: yes
+	BREDR.Bonded: yes
+	BREDR.Connected: yes
+	BREDR.Connectable: yes
+	LE.Paired: no
+	LE.Bonded: no
+	LE.Connected: no
+	LE.Connectable: no
+
+
+3. Persistent Storage Verification (/var/lib/bluetooth)
+-------------------------------------------------------
+$ ls -la /var/lib/bluetooth/43:89:00:00:76:93/
+total 20
+drwx------    4 root     root          4096 Nov 30 03:00 .
+drwx------    3 root     root          4096 Nov 30 02:36 ..
+drwx------    2 root     root          4096 Nov 30 03:03 00:24:E4:22:AE:F3
+drwx------    2 root     root          4096 Nov 30 03:04 cache
+-rw-------    1 root     root            29 Nov 30 02:43 settings
+
+$ ls -la /var/lib/bluetooth/43:89:00:00:76:93/00:24:E4:22:AE:F3/
+total 16
+drwx------    2 root     root          4096 Nov 30 03:03 .
+drwx------    4 root     root          4096 Nov 30 03:00 ..
+-rw-------    1 root     root           149 Nov 30 03:03 attributes
+-rw-------    1 root     root           660 Nov 30 03:03 info
+
+$ cat /var/lib/bluetooth/43:89:00:00:76:93/00:24:E4:22:AE:F3/info
+[General]
+Name=Withings Aura F2
+AddressType=public
+SupportedTechnologies=BR/EDR;LE;
+PreferredBearer=last-used
+LastUsedBearer=bredr
+Trusted=true
+Blocked=false
+CablePairing=false
+Services=00000000-deca-fade-deca-deafdecacafe;00000000-deca-fade-deca-deafdecacaff;00000020-5749-5448-003c-000000000000;00001101-0000-1000-8000-00805f9b34fb;0000110c-0000-1000-8000-00805f9b34fb;0000110e-0000-1000-8000-00805f9b34fb;00001200-0000-1000-8000-00805f9b34fb;00001800-0000-1000-8000-00805f9b34fb;00001801-0000-1000-8000-00805f9b34fb;
+Class=0x000404
+
+[DeviceID]
+Source=2
+Vendor=7531
+Product=582
+Version=1323
+
+[LinkKey]
+Key=[REDACTED-128BIT-LINKKEY]
+Type=4
+PINLength=0
