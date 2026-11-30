@@ -162,6 +162,17 @@ To satisfy supervisor acceptance requirements for boot persistence, the device w
   - `bluetoothctl info 00:24:E4:22:AE:F3` confirms `Paired: yes`, `Bonded: yes`, `Trusted: yes`.
   - BlueZ storage `/var/lib/bluetooth/43:89:00:00:76:93/00:24:E4:22:AE:F3/info` contains valid `[LinkKey]` (`Type=4`, `PINLength=0`).
 
+### 6.3 Post-Reboot Live Re-Verification
+- **Verification Script**: [`verify-post-reboot-wireless.sh`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/verify-post-reboot-wireless.sh)
+- **Evidence Log**: [`post-reboot-verification.log`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue8-wireless/post-reboot-verification.log)
+- **Re-Verification Results (All 6/6 PASS)**:
+  1. `hci0` brought to `UP RUNNING PSCAN` (BD Address `43:89:00:00:76:93`, LMP 5.2, firmware build 0203).
+  2. `bluetoothctl devices` lists `Device 00:24:E4:22:AE:F3 Withings Aura F2`.
+  3. `bluetoothctl info 00:24:E4:22:AE:F3` confirms `Paired: yes`, `Bonded: yes`, `BREDR.Paired: yes`, `BREDR.Bonded: yes`.
+  4. On-disk LinkKey `/var/lib/bluetooth/43:89:00:00:76:93/00:24:E4:22:AE:F3/info` verified present across reboot (`Type=4`, `PINLength=0`).
+  5. `wlan0` auto-associated at boot to `MINDSTORMS` (5620 MHz, -72 dBm, 432 Mbit/s) with DHCP IP `192.168.178.100`.
+  6. Outward Internet connectivity passing 5/5 packets (`ping -I wlan0 -c 5 1.1.1.1` 0% packet loss, 11.4 ms avg RTT).
+
 ---
 
 ## 7. Artifact & Checksum Matrix
@@ -176,6 +187,7 @@ To satisfy supervisor acceptance requirements for boot persistence, the device w
 | **BT bringup report** | `Documentation/gs101/evidence/issue8-wireless/bcm4389-bluetooth-bringup.md` | `8f8dab4071515ce44bfa1f467401c57d4de0545eba094f46e19b29308db2e98d` | Technical bringup report, clock analysis, fast download protocol (7,143 bytes) |
 | **BT bringup log** | `Documentation/gs101/evidence/issue8-wireless/bluetooth-bringup-evidence.log` | `ec8bdc8294ee2801e634b7859f2e78800d4dfccc3eb3766141f526567eeab13e` | Real device evidence: discovery, info exchange, ACL connect, RSSI, coex (9,365 bytes) |
 | **BT pairing log** | `Documentation/gs101/evidence/issue8-wireless/bluetooth-pairing-evidence.log` | `e763391d8c56e85a219c94d687b245c196b7e9e27564898785e8d71cb337d617` | Real device evidence: Withings Aura F2 pairing, LinkKey storage verification (5,248 bytes) |
+| **Post-reboot verify log** | `Documentation/gs101/evidence/issue8-wireless/post-reboot-verification.log` | `5df25b04f3d4a23d869267b6e266bc946ff4ee7a5fe24c5009ec3baf6e1ebd96` | Post-reboot live verification log: BT LinkKey persistence + wlan0 auto-assoc (9,923 bytes) |
 | **cand22 boot.img** | `/tmp/opencode/gs101/cand22/boot.img` | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Target `boot_a` (Kernel 7.3.0-rc6-gs101 #17) |
 | **cand23 vendor_boot.img** | `/tmp/opencode/gs101/cand23/vendor_boot.img` | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Target `vendor_boot_a` (Dual-FDT region with PCIe DTB) |
 | **pci-exynos.ko** | `drivers/pci/controller/dwc/pci-exynos.ko` | `8bceea47071926a1b9c516a20c0556af44536fe27feb05f284bcf06589e6d3c2` | In-tree GS101 PCIe RC driver |

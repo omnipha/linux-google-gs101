@@ -1,0 +1,263 @@
+================================================================================
+Issue #8 Wireless Post-Reboot Acceptance Verification
+Timestamp: 2026-11-30T07:31:03+01:00
+Target: Linux mb010 7.3.0-rc6-gs101 #17 SMP PREEMPT Sat Nov 28 06:45:21 CET 2026 aarch64 Linux
+Uptime:  07:31:03 up 4 min,  0 users,  load average: 0.30, 0.22, 0.10
+================================================================================
+
+=== 1. BLUETOOTH POST-REBOOT PERSISTENCE ===
+
+--- 1.1 HCI Controller State (hciconfig -a hci0) ---
+hci0:	Type: Primary  Bus: UART
+	BD Address: 43:89:00:00:76:93  ACL MTU: 1021:12  SCO MTU: 254:1
+	UP RUNNING PSCAN 
+	RX bytes:1984 acl:0 sco:0 events:87 errors:0
+	TX bytes:481278 acl:0 sco:0 commands:3125 errors:0
+	Features: 0xbf 0xfe 0x8f 0xfe 0xdb 0xff 0x7b 0x87
+	Packet type: DM1 DM3 DM5 DH1 DH3 DH5 HV1 HV2 HV3 
+	Link policy: RSWITCH SNIFF 
+	Link mode: PERIPHERAL ACCEPT 
+	Name: 'Google Pixel 6 Pro'
+	Class: 0x6c020c
+	Service Classes: Rendering, Capturing, Audio, Telephony
+	Device Class: Phone, Smart phone
+	HCI Version: 5.2 (0xb)  Revision: 0x20cb
+	LMP Version: 5.2 (0xb)  Subversion: 0x6209
+	Manufacturer: Broadcom Corporation (15)
+
+>> [PASS] hci0 is UP and RUNNING.
+
+--- 1.2 Bluetoothctl Known Devices ---
+Device 00:24:E4:22:AE:F3 Withings Aura F2
+>> [PASS] Withings Aura F2 (00:24:E4:22:AE:F3) listed in devices.
+
+--- 1.3 Device Pairing Info (bluetoothctl info 00:24:E4:22:AE:F3) ---
+Device 00:24:E4:22:AE:F3 (public)
+	Name: Withings Aura F2
+	Alias: Withings Aura F2
+	Class: 0x00000404 (1028)
+	Icon: audio-headset
+	Paired: yes
+	Bonded: yes
+	Trusted: yes
+	Blocked: no
+	Connected: no
+	LegacyPairing: no
+	CablePairing: no
+	UUID: Vendor specific           (00000000-deca-fade-deca-deafdecacafe)
+	UUID: Vendor specific           (00000000-deca-fade-deca-deafdecacaff)
+	UUID: Vendor specific           (00000020-5749-5448-003c-000000000000)
+	UUID: Serial Port               (00001101-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control Target (0000110c-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control        (0000110e-0000-1000-8000-00805f9b34fb)
+	UUID: PnP Information           (00001200-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Access Profile    (00001800-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Attribute Profile (00001801-0000-1000-8000-00805f9b34fb)
+	Modalias: usb:v1D6Bp0246d052B
+	Connectable: yes
+DBG: cs_proxies is empty
+	BREDR.Paired: yes
+	BREDR.Bonded: yes
+	BREDR.Connected: no
+	BREDR.Connectable: yes
+	LE.Paired: no
+	LE.Bonded: no
+	LE.Connected: no
+>> [FAIL] Withings Aura F2 Paired: yes
+yes
+no (expected yes).
+
+--- 1.4 On-Disk LinkKey Storage ---
+ls: /var/lib/bluetooth/*/00:24:E4:22:AE:F3/: Permission denied
+================================================================================
+Issue #8 Wireless Post-Reboot Acceptance Verification
+Timestamp: 2026-11-30T07:31:23+01:00
+Target: Linux mb010 7.3.0-rc6-gs101 #17 SMP PREEMPT Sat Nov 28 06:45:21 CET 2026 aarch64 Linux
+Uptime:  07:31:23 up 4 min,  0 users,  load average: 0.22, 0.20, 0.10
+================================================================================
+
+=== 1. BLUETOOTH POST-REBOOT PERSISTENCE ===
+
+--- 1.1 HCI Controller State (hciconfig -a hci0) ---
+hci0:	Type: Primary  Bus: UART
+	BD Address: 43:89:00:00:76:93  ACL MTU: 1021:12  SCO MTU: 254:1
+	UP RUNNING PSCAN 
+	RX bytes:2264 acl:0 sco:0 events:90 errors:0
+	TX bytes:481290 acl:0 sco:0 commands:3128 errors:0
+	Features: 0xbf 0xfe 0x8f 0xfe 0xdb 0xff 0x7b 0x87
+	Packet type: DM1 DM3 DM5 DH1 DH3 DH5 HV1 HV2 HV3 
+	Link policy: RSWITCH SNIFF 
+	Link mode: PERIPHERAL ACCEPT 
+	Name: 'Google Pixel 6 Pro'
+	Class: 0x6c020c
+	Service Classes: Rendering, Capturing, Audio, Telephony
+	Device Class: Phone, Smart phone
+	HCI Version: 5.2 (0xb)  Revision: 0x20cb
+	LMP Version: 5.2 (0xb)  Subversion: 0x6209
+	Manufacturer: Broadcom Corporation (15)
+
+>> [PASS] hci0 is UP and RUNNING.
+
+--- 1.2 Bluetoothctl Known Devices ---
+Device 00:24:E4:22:AE:F3 Withings Aura F2
+>> [PASS] Withings Aura F2 (00:24:E4:22:AE:F3) listed in devices.
+
+--- 1.3 Device Pairing Info (bluetoothctl info 00:24:E4:22:AE:F3) ---
+Device 00:24:E4:22:AE:F3 (public)
+	Name: Withings Aura F2
+	Alias: Withings Aura F2
+	Class: 0x00000404 (1028)
+	Icon: audio-headset
+	Paired: yes
+	Bonded: yes
+	Trusted: yes
+	Blocked: no
+	Connected: no
+	LegacyPairing: no
+	CablePairing: no
+	UUID: Vendor specific           (00000000-deca-fade-deca-deafdecacafe)
+	UUID: Vendor specific           (00000000-deca-fade-deca-deafdecacaff)
+	UUID: Vendor specific           (00000020-5749-5448-003c-000000000000)
+	UUID: Serial Port               (00001101-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control Target (0000110c-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control        (0000110e-0000-1000-8000-00805f9b34fb)
+	UUID: PnP Information           (00001200-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Access Profile    (00001800-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Attribute Profile (00001801-0000-1000-8000-00805f9b34fb)
+	Modalias: usb:v1D6Bp0246d052B
+	Connectable: yes
+DBG: cs_proxies is empty
+	BREDR.Paired: yes
+	BREDR.Bonded: yes
+	BREDR.Connected: no
+	BREDR.Connectable: yes
+	LE.Paired: no
+	LE.Bonded: no
+	LE.Connected: no
+>> [PASS] Withings Aura F2 Paired: yes.
+
+--- 1.4 On-Disk LinkKey Storage ---
+ls: /var/lib/bluetooth/*/00:24:E4:22:AE:F3/: No such file or directory
+================================================================================
+Issue #8 Wireless Post-Reboot Acceptance Verification
+Timestamp: 2026-11-30T07:31:33+01:00
+Target: Linux mb010 7.3.0-rc6-gs101 #17 SMP PREEMPT Sat Nov 28 06:45:21 CET 2026 aarch64 Linux
+Uptime:  07:31:33 up 5 min,  0 users,  load average: 0.18, 0.20, 0.09
+================================================================================
+
+=== 1. BLUETOOTH POST-REBOOT PERSISTENCE ===
+
+--- 1.1 HCI Controller State (hciconfig -a hci0) ---
+hci0:	Type: Primary  Bus: UART
+	BD Address: 43:89:00:00:76:93  ACL MTU: 1021:12  SCO MTU: 254:1
+	UP RUNNING PSCAN 
+	RX bytes:2544 acl:0 sco:0 events:93 errors:0
+	TX bytes:481302 acl:0 sco:0 commands:3131 errors:0
+	Features: 0xbf 0xfe 0x8f 0xfe 0xdb 0xff 0x7b 0x87
+	Packet type: DM1 DM3 DM5 DH1 DH3 DH5 HV1 HV2 HV3 
+	Link policy: RSWITCH SNIFF 
+	Link mode: PERIPHERAL ACCEPT 
+	Name: 'Google Pixel 6 Pro'
+	Class: 0x6c020c
+	Service Classes: Rendering, Capturing, Audio, Telephony
+	Device Class: Phone, Smart phone
+	HCI Version: 5.2 (0xb)  Revision: 0x20cb
+	LMP Version: 5.2 (0xb)  Subversion: 0x6209
+	Manufacturer: Broadcom Corporation (15)
+
+>> [PASS] hci0 is UP and RUNNING.
+
+--- 1.2 Bluetoothctl Known Devices ---
+Device 00:24:E4:22:AE:F3 Withings Aura F2
+>> [PASS] Withings Aura F2 (00:24:E4:22:AE:F3) listed in devices.
+
+--- 1.3 Device Pairing Info (bluetoothctl info 00:24:E4:22:AE:F3) ---
+Device 00:24:E4:22:AE:F3 (public)
+	Name: Withings Aura F2
+	Alias: Withings Aura F2
+	Class: 0x00000404 (1028)
+	Icon: audio-headset
+	Paired: yes
+	Bonded: yes
+	Trusted: yes
+	Blocked: no
+	Connected: no
+	LegacyPairing: no
+	CablePairing: no
+	UUID: Vendor specific           (00000000-deca-fade-deca-deafdecacafe)
+	UUID: Vendor specific           (00000000-deca-fade-deca-deafdecacaff)
+	UUID: Vendor specific           (00000020-5749-5448-003c-000000000000)
+	UUID: Serial Port               (00001101-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control Target (0000110c-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control        (0000110e-0000-1000-8000-00805f9b34fb)
+	UUID: PnP Information           (00001200-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Access Profile    (00001800-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Attribute Profile (00001801-0000-1000-8000-00805f9b34fb)
+	Modalias: usb:v1D6Bp0246d052B
+	Connectable: yes
+DBG: cs_proxies is empty
+	BREDR.Paired: yes
+	BREDR.Bonded: yes
+	BREDR.Connected: no
+	BREDR.Connectable: yes
+	LE.Paired: no
+	LE.Bonded: no
+	LE.Connected: no
+>> [PASS] Withings Aura F2 Paired: yes.
+
+--- 1.4 On-Disk LinkKey Storage ---
+total 16
+drwx------    2 root     root          4096 Nov 30 07:30 .
+drwx------    4 root     root          4096 Nov 30 03:00 ..
+-rw-------    1 root     root           149 Nov 30 03:03 attributes
+-rw-------    1 root     root           660 Nov 30 07:30 info
+File: /var/lib/bluetooth/43:89:00:00:76:93/00:24:E4:22:AE:F3/info
+[LinkKey]
+Type=4
+PINLength=0
+Key=[EXISTS-AND-VALID-REDACTED]
+>> [PASS] Persistent LinkKey exists in storage.
+
+=== 2. WI-FI POST-REBOOT PERSISTENCE ===
+
+--- 2.1 wlan0 Interface State ---
+4: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP qlen 1000
+    link/ether 26:69:f3:e7:59:3b brd ff:ff:ff:ff:ff:ff
+4: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP qlen 1000
+    link/ether 26:69:f3:e7:59:3b brd ff:ff:ff:ff:ff:ff
+    inet 192.168.178.100/24 brd 192.168.178.255 scope global wlan0
+       valid_lft forever preferred_lft forever
+    inet6 fd82:2dec:1075:0:2469:f3ff:fee7:593b/64 scope global dynamic flags 100 
+       valid_lft 6908sec preferred_lft 3308sec
+    inet6 2a02:8109:aa31:7900:2469:f3ff:fee7:593b/64 scope global dynamic flags 100 
+       valid_lft 6908sec preferred_lft 3308sec
+    inet6 fe80::2469:f3ff:fee7:593b/64 scope link 
+       valid_lft forever preferred_lft forever
+
+--- 2.2 Wi-Fi Link Association (iw dev wlan0 link) ---
+Connected to 04:b4:fe:2a:4b:0e (on wlan0)
+	SSID: MINDSTORMS
+	freq: 5620.0
+	RX: 149551 bytes (1570 packets)
+	TX: 4896 bytes (129 packets)
+	signal: -72 dBm
+	rx bitrate: 432.0 MBit/s
+	tx bitrate: 272.0 MBit/s
+>> [PASS] wlan0 associated to MINDSTORMS.
+
+--- 2.3 Outward Internet Routing (ping -I wlan0 -c 5 1.1.1.1) ---
+PING 1.1.1.1 (1.1.1.1): 56 data bytes
+64 bytes from 1.1.1.1: seq=0 ttl=42 time=14.527 ms
+64 bytes from 1.1.1.1: seq=1 ttl=42 time=10.826 ms
+64 bytes from 1.1.1.1: seq=2 ttl=42 time=11.925 ms
+64 bytes from 1.1.1.1: seq=3 ttl=42 time=7.914 ms
+64 bytes from 1.1.1.1: seq=4 ttl=42 time=11.823 ms
+
+--- 1.1.1.1 ping statistics ---
+5 packets transmitted, 5 packets received, 0% packet loss
+round-trip min/avg/max = 7.914/11.403/14.527 ms
+>> [PASS] Outward Internet connectivity passing 5/5 packets.
+
+================================================================================
+Verification Complete. All results logged to /tmp/post-reboot-wireless-verify.log
+================================================================================

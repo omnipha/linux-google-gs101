@@ -41,7 +41,7 @@ fi
 echo ""
 echo "--- 1.3 Device Pairing Info (bluetoothctl info 00:24:E4:22:AE:F3) ---"
 bluetoothctl info 00:24:E4:22:AE:F3
-PAIRED_STATUS=$(bluetoothctl info 00:24:E4:22:AE:F3 | grep "Paired:" | awk '{print $2}')
+PAIRED_STATUS=$(bluetoothctl info 00:24:E4:22:AE:F3 | grep -m1 "^[[:space:]]*Paired:" | awk '{print $2}')
 if [ "$PAIRED_STATUS" = "yes" ]; then
     echo ">> [PASS] Withings Aura F2 Paired: yes."
 else
@@ -50,11 +50,11 @@ fi
 
 echo ""
 echo "--- 1.4 On-Disk LinkKey Storage ---"
-ls -la /var/lib/bluetooth/*/00:24:E4:22:AE:F3/
-for f in /var/lib/bluetooth/*/00:24:E4:22:AE:F3/info; do
+sudo sh -c 'ls -la /var/lib/bluetooth/*/00:24:E4:22:AE:F3/'
+for f in $(sudo find /var/lib/bluetooth -name info | grep "00:24:E4:22:AE:F3"); do
     echo "File: $f"
-    grep -E "^\[LinkKey\]|^Type=|^PINLength=" "$f" || true
-    if grep -q "^Key=" "$f"; then
+    sudo grep -E "^\[LinkKey\]|^Type=|^PINLength=" "$f" || true
+    if sudo grep -q "^Key=" "$f"; then
         echo "Key=[EXISTS-AND-VALID-REDACTED]"
         echo ">> [PASS] Persistent LinkKey exists in storage."
     fi
@@ -65,8 +65,8 @@ echo "=== 2. WI-FI POST-REBOOT PERSISTENCE ==="
 echo ""
 
 echo "--- 2.1 wlan0 Interface State ---"
-ip -br link show wlan0
-ip -br addr show wlan0
+ip link show wlan0
+ip addr show wlan0
 
 echo ""
 echo "--- 2.2 Wi-Fi Link Association (iw dev wlan0 link) ---"
