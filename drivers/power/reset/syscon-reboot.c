@@ -122,8 +122,26 @@ static int syscon_reboot_probe(struct platform_device *pdev)
 	return err;
 }
 
+/*
+ * Google Tensor GS101 reboot configuration:
+ * Writing SWRESET_SYSTEM (bit 1) to SYSTEM_CONFIGURATION (0x3a00) triggers
+ * a full SoC hardware reset. Default Linux reboot invokes REBOOT_COLD (0).
+ * Previously, missing REBOOT_COLD fell through to a catchall that cleared
+ * PAD_CTRL_PWR_HOLD (0x3e9c), dropping the PMIC power-hold line. While
+ * connected to USB VBUS, dropping power-hold powers down core rails while
+ * keeping auxiliary rails alive, wedging the SoC into an unrecoverable state
+ * instead of restarting. Map REBOOT_COLD, REBOOT_WARM, REBOOT_SOFT, and
+ * any catchall mode to SWRESET_SYSTEM so every reboot path performs a real
+ * hardware reset.
+ */
 static const struct reboot_data gs101_reboot_data = {
 	.mode_bits = {
+		[REBOOT_COLD] = {
+			.offset = 0x3a00, /* SYSTEM_CONFIGURATION */
+			.mask = 0x00000002, /* SWRESET_SYSTEM */
+			.value = 0x00000002,
+			.valid = true,
+		},
 		[REBOOT_WARM] = {
 			.offset = 0x3a00, /* SYSTEM_CONFIGURATION */
 			.mask = 0x00000002, /* SWRESET_SYSTEM */
@@ -138,9 +156,10 @@ static const struct reboot_data gs101_reboot_data = {
 		},
 	},
 	.catchall = {
-		.offset = 0x3e9c, /* PAD_CTRL_PWR_HOLD */
-		.mask = 0x00000100,
-		.value = 0x00000000,
+		.offset = 0x3a00, /* SYSTEM_CONFIGURATION */
+		.mask = 0x00000002, /* SWRESET_SYSTEM */
+		.value = 0x00000002,
+		.valid = true,
 	},
 };
 
