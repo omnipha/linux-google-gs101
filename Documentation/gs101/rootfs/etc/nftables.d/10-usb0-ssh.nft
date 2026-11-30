@@ -1,0 +1,9 @@
+#!/usr/sbin/nft -f
+# /etc/nftables.d/10-usb0-ssh.nft
+# Permanent inbound SSH accept over USB CDC-NCM gadget interface (usb0)
+
+table inet filter {
+	chain input {
+		iifname "usb0" tcp dport 22 accept comment "Accept SSH over USB gadget (usb0)"
+	}
+}
