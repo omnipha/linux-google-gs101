@@ -1,0 +1,1 @@
+{"timestamp": "2026-11-30T07:49:55+01:00", "flash_rc": 4, "target": "boot_a+vendor_boot_a", "status": "flashed_rebooted_ssh_timeout", "rollback_boot": "/home/gregor/phone-second-life-data/mb010/cand-images/cand14-boot-rollback.img", "rollback_vendor": "/home/gregor/phone-second-life-data/mb010/cand-images/cand18-vendor_boot-rollback.img"}

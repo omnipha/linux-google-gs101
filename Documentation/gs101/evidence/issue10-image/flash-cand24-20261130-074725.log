@@ -1,0 +1,33 @@
+=== FLASH cand24 start at 2026-11-30T07:47:25+01:00 (check_mode=0) ===
+--- hashes verified ---
+cand24 boot:      5f6f355b867b87e73497ec81e8f464b4d0636409ebe2be7392fa7e6bce0d1fbb  /home/gregor/phone-second-life-data/mb010/cand-images/cand24-boot.img
+cand24 vendor:    88174c8d4bd0c95ce13755fec4713ef28c67a2bc0b7a375c3faa4db906491fb1  /home/gregor/phone-second-life-data/mb010/cand-images/cand24-vendor_boot.img
+rollback boot:    84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36  /home/gregor/phone-second-life-data/mb010/cand-images/cand14-boot-rollback.img
+rollback vendor:  8a6840fbbc2035862a46123f5b25539d1085903a16d38a8904bb2966142ac818  /home/gregor/phone-second-life-data/mb010/cand-images/cand18-vendor_boot-rollback.img
+--- checking SSH connectivity to reboot to bootloader ---
+SSH reachable: requesting reboot to bootloader...
+Connection to 172.16.42.1 closed by remote host.
+Waiting for fastboot device (single shot, max 30s)...
+Found fastboot device: 1B021FDEE004XV	 fastboot
+--- set_active a ---
+Setting current slot to 'a'                        OKAY [  0.080s]
+Finished. Total time: 0.081s
+--- flash boot_a = cand24 ---
+Sending 'boot_a' (14176 KB)                        OKAY [  0.354s]
+Writing 'boot_a'                                   OKAY [  0.020s]
+Finished. Total time: 0.399s
+--- flash vendor_boot_a = cand24 ---
+Sending 'vendor_boot_a' (23876 KB)                 OKAY [  0.619s]
+Writing 'vendor_boot_a'                            OKAY [  0.040s]
+Finished. Total time: 0.672s
+--- reboot ---
+Rebooting                                          OKAY [  0.000s]
+Finished. Total time: 0.051s
+--- post-flash 90s SSH availability verification ---
+WARNING: Target did not return online via SSH within 90s!
+------------------------------------------------------------------
+MANUAL ROLLBACK REFERENCE (DO NOT execute automatically):
+  fastboot flash boot_a "/home/gregor/phone-second-life-data/mb010/cand-images/cand14-boot-rollback.img"
+  fastboot flash vendor_boot_a "/home/gregor/phone-second-life-data/mb010/cand-images/cand18-vendor_boot-rollback.img"
+  fastboot reboot
+------------------------------------------------------------------
