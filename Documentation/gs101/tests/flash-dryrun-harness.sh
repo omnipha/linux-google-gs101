@@ -12,6 +12,7 @@ MB010_ROOT="/home/gregor/phone-second-life-data/mb010"
 # Target scripts under test
 FLASH_CAND22_SCRIPT="${REPO_ROOT}/Documentation/gs101/evidence/issue8-wireless/flash-cand22.sh"
 FLASH_CAND23_SCRIPT="${REPO_ROOT}/Documentation/gs101/evidence/issue8-wireless/flash-cand23.sh"
+FLASH_CAND24_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/flash-cand24.sh"
 VERIFY_GPU_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/verify-gpu.sh"
 ROLLBACK_SCRIPT="${MB010_ROOT}/flash-scripts/cand14-rollback.sh"
 REARM_SCRIPT="${MB010_ROOT}/flash-scripts/rearm-cand14-after-cap.sh"
@@ -340,6 +341,20 @@ else
     record_result "Test A2 (cand23 active guard)" "FAIL" "RC=${RC_A23}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
 fi
 
+# Run flash-cand24.sh with active guard
+DIR_A24="${SANDBOX_DIR}/test_a24"
+mkdir -p "${DIR_A24}"
+> "${FASTBOOT_LOG}"
+
+RC_A24=0
+EVIDENCE_DIR="${DIR_A24}" RESULT_DIR="${DIR_A24}" "${FLASH_CAND24_SCRIPT}" > "${DIR_A24}/stdout.log" 2>&1 || RC_A24=$?
+
+if [ "$RC_A24" -eq 3 ] && grep -q '"flash_rc": 3' "${DIR_A24}"/flash-cand24-*.json && [ ! -s "${FASTBOOT_LOG}" ]; then
+    record_result "Test A3 (cand24 active guard)" "PASS" "Exited 3, error JSON recorded, 0 fastboot calls"
+else
+    record_result "Test A3 (cand24 active guard)" "FAIL" "RC=${RC_A24}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
+fi
+
 # ---------------------------------------------------------------------------
 # Test Suite B: Inactive Rollback Happy-Path Hardware Flashing Sequence
 # ---------------------------------------------------------------------------
@@ -395,6 +410,45 @@ else
     record_result "Test B2 (cand23 happy-path)" "FAIL" "RC=${RC_B23}, sequence mismatch"
 fi
 
+# Run flash-cand24.sh happy-path
+DIR_B24="${SANDBOX_DIR}/test_b24"
+mkdir -p "${DIR_B24}"
+> "${FASTBOOT_LOG}"
+export SHIM_SSH_STATE="up"
+
+RC_B24=0
+EVIDENCE_DIR="${DIR_B24}" RESULT_DIR="${DIR_B24}" "${FLASH_CAND24_SCRIPT}" > "${DIR_B24}/stdout.log" 2>&1 || RC_B24=$?
+
+EXPECT_B24=$(cat << 'EOF'
+fastboot devices
+fastboot set_active a
+fastboot flash boot_a /home/gregor/phone-second-life-data/mb010/cand-images/cand24-boot.img
+fastboot flash vendor_boot_a /home/gregor/phone-second-life-data/mb010/cand-images/cand24-vendor_boot.img
+fastboot reboot
+EOF
+)
+ACTUAL_B24=$(cat "${FASTBOOT_LOG}")
+
+if [ "$RC_B24" -eq 0 ] && [ "$ACTUAL_B24" = "$EXPECT_B24" ] && grep -q '"status": "flashed_rebooted_ssh_verified"' "${DIR_B24}"/flash-cand24-*.json; then
+    record_result "Test B3 (cand24 happy-path)" "PASS" "Exited 0, exact sequence: set_active a -> flash boot_a -> flash vendor_boot_a -> reboot -> ssh verified"
+else
+    record_result "Test B3 (cand24 happy-path)" "FAIL" "RC=${RC_B24}, sequence mismatch"
+fi
+
+# Run flash-cand24.sh check-only mode
+DIR_B24_CHK="${SANDBOX_DIR}/test_b24_check"
+mkdir -p "${DIR_B24_CHK}"
+> "${FASTBOOT_LOG}"
+
+RC_B24_CHK=0
+EVIDENCE_DIR="${DIR_B24_CHK}" RESULT_DIR="${DIR_B24_CHK}" "${FLASH_CAND24_SCRIPT}" --check > "${DIR_B24_CHK}/stdout.log" 2>&1 || RC_B24_CHK=$?
+
+if [ "$RC_B24_CHK" -eq 0 ] && [ ! -s "${FASTBOOT_LOG}" ] && grep -q '"mode": "check_only"' "${DIR_B24_CHK}"/flash-cand24-*.json; then
+    record_result "Test B4 (cand24 check-only mode)" "PASS" "Exited 0, check_only JSON recorded, zero fastboot calls"
+else
+    record_result "Test B4 (cand24 check-only mode)" "FAIL" "RC=${RC_B24_CHK}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
+fi
+
 # ---------------------------------------------------------------------------
 # Test Suite C: Cryptographic SHA Mismatch Abort Guard
 # ---------------------------------------------------------------------------
@@ -424,6 +478,32 @@ if [ "$RC_C23" -eq 1 ] && grep -q '"flash_rc": 1' "${DIR_C}"/flash-cand23-*.json
     record_result "Test C2 (cand23 corrupt boot SHA mismatch)" "PASS" "Exited 1, error recorded, zero flash executions"
 else
     record_result "Test C2 (cand23 corrupt boot SHA mismatch)" "FAIL" "RC=${RC_C23}"
+fi
+
+> "${FASTBOOT_LOG}"
+RC_C24=0
+BOOT_IMG="${CORRUPT_BOOT}" EVIDENCE_DIR="${DIR_C}" RESULT_DIR="${DIR_C}" "${FLASH_CAND24_SCRIPT}" > "${DIR_C}/cand24_stdout.log" 2>&1 || RC_C24=$?
+
+if [ "$RC_C24" -eq 1 ] && grep -q '"flash_rc": 1' "${DIR_C}"/flash-cand24-*.json && ! grep -q "flash" "${FASTBOOT_LOG}"; then
+    record_result "Test C3 (cand24 corrupt boot SHA mismatch)" "PASS" "Exited 1, error recorded, zero flash executions"
+else
+    record_result "Test C3 (cand24 corrupt boot SHA mismatch)" "FAIL" "RC=${RC_C24}"
+fi
+
+# Test C4: cand24 SSH timeout test (SHIM_SSH_STATE=down)
+DIR_C4="${SANDBOX_DIR}/test_c4"
+mkdir -p "${DIR_C4}"
+> "${FASTBOOT_LOG}"
+export SHIM_SSH_STATE="down"
+
+RC_C4=0
+EVIDENCE_DIR="${DIR_C4}" RESULT_DIR="${DIR_C4}" "${FLASH_CAND24_SCRIPT}" > "${DIR_C4}/cand24_timeout_stdout.log" 2>&1 || RC_C4=$?
+export SHIM_SSH_STATE="up"
+
+if [ "$RC_C4" -eq 4 ] && grep -q '"flash_rc": 4' "${DIR_C4}"/flash-cand24-*.json && grep -q "MANUAL ROLLBACK REFERENCE" "${DIR_C4}/cand24_timeout_stdout.log"; then
+    record_result "Test C4 (cand24 SSH timeout warning)" "PASS" "Exited 4, recorded timeout json, printed rollback reference"
+else
+    record_result "Test C4 (cand24 SSH timeout warning)" "FAIL" "RC=${RC_C4}"
 fi
 
 # ---------------------------------------------------------------------------
@@ -1048,9 +1128,9 @@ echo ""
 echo "=== Global Negative Prohibitions Audit (Across All Test Executions) ==="
 
 COMBINED_FASTBOOT="${SANDBOX_DIR}/all-fastboot.log"
-cat "${DIR_A22}"/stdout.log "${DIR_A23}"/stdout.log \
-    "${DIR_B22}"/stdout.log "${DIR_B23}"/stdout.log \
-    "${DIR_C}"/*.log "${DIR_D}"/stdout.log "${DIR_E}"/stdout.log \
+cat "${DIR_A22}"/stdout.log "${DIR_A23}"/stdout.log "${DIR_A24}"/stdout.log \
+    "${DIR_B22}"/stdout.log "${DIR_B23}"/stdout.log "${DIR_B24}"/stdout.log "${DIR_B24_CHK}"/stdout.log \
+    "${DIR_C}"/*.log "${DIR_C4}"/*.log "${DIR_D}"/stdout.log "${DIR_E}"/stdout.log \
     "${DIR_F1}"/*.log "${DIR_F2}"/*.log "${DIR_F3}"/*.log \
     "${DIR_F4A}"/*.log "${DIR_F4B}"/*.log "${DIR_F5}"/*.log \
     "${DIR_F6}"/*.log \
