@@ -1,0 +1,25 @@
+--- a/rootfs/manifest.txt
++++ b/rootfs/manifest.txt
+@@ -10,8 +10,6 @@
+ /etc/modprobe.d/blacklist-panfrost.conf
+-/etc/modprobe.d/blacklist-sec-touch.conf
+-/etc/systemd/system/touch-bind.service
+-/etc/systemd/system/multi-user.target.wants/touch-bind.service
++/etc/modules-load.d/gs101-touch.conf
+ /etc/modules-load.d/gs101-wireless.conf
+ /etc/phosh/phoc.ini
+@@ -25,6 +23,8 @@
+ /lib/firmware/brcm/BCM.hcd
+ /lib/firmware/brcm/BTFW_B.hcd
+ /lib/firmware/fw_bcmdhd.bin
++/lib/firmware/s6sy79x.bin
++/lib/firmware/s6sy791.bin
+ /lib/firmware/bcmdhd.cal
+ /lib/firmware/bcmdhd_clm.blob
+@@ -40,4 +40,6 @@
+ /lib/modules/7.3.0-rc6-gs101/extra/pci-exynos.ko
+ /lib/modules/7.3.0-rc6-gs101/extra/bcmdhd.ko
++/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_core.ko
++/lib/modules/7.3.0-rc6-gs101/kernel/drivers/input/touchscreen/s6sy761_spi.ko
+ /lib/modules/7.3.0-rc6-gs101/extra/panfrost.ko
+ /lib/modules/7.3.0-rc6-gs101/extra/gpu-sched.ko

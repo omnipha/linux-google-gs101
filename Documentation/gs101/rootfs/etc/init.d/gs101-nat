@@ -1,0 +1,29 @@
+#!/sbin/openrc-run
+# /etc/init.d/gs101-nat
+# OpenRC service for GS101 NAT masquerade & IPv4 forwarding
+
+description="Google Tensor GS101 NAT and IP Forwarding"
+
+depend() {
+    need net
+    after firewall
+}
+
+start() {
+    ebegin "Starting GS101 NAT and IPv4 forwarding"
+    sysctl -q -w net.ipv4.ip_forward=1
+    if [ -f /etc/nftables.d/gs101-nat.nft ] && command -v nft >/dev/null 2>&1; then
+        nft -f /etc/nftables.d/gs101-nat.nft
+    elif [ -f /etc/iptables/rules.v4 ] && command -v iptables-restore >/dev/null 2>&1; then
+        iptables-restore < /etc/iptables/rules.v4
+    fi
+    eend $?
+}
+
+stop() {
+    ebegin "Stopping GS101 NAT and IPv4 forwarding"
+    if command -v nft >/dev/null 2>&1; then
+        nft delete table inet gs101_nat 2>/dev/null || true
+    fi
+    eend 0
+}

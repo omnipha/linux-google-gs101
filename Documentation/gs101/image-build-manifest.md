@@ -95,14 +95,12 @@ To prevent regressions and bus contention during early boot, the rootfs must be 
 - [x] **Remove `/etc/modprobe.d/gs101-no-s6sy761.conf`**
   - *Reason*: `s6sy761` was mistakenly blacklisted during early vendor driver trials. It is the active driver for Raven.
 
-### 5.3 Purge / Blacklist Conflicting Vendor Drivers
-- [x] **Remove or Blacklist `sec_touch.ko` / `sec_ts.ko`**:
-  - Add to `/etc/modprobe.d/blacklist-sec-touch.conf`:
-    ```ini
-    # Prevent proprietary vendor touch driver from colliding with mainline s6sy761
-    blacklist sec_touch
-    blacklist sec_ts
-    ```
+### 5.3 Complete Purge of Legacy Vendor Drivers & Blacklists (STEER 74)
+- [x] **Purge Vendor Drivers and Blacklists**:
+  - Drop all legacy blacklist files (`blacklist-sec-touch.conf`, `blacklist-s6sy761.conf`, `gs101-no-s6sy761.conf`).
+  - Drop obsolete `touch-bind.service`.
+  - Ensure proprietary `sec_touch.ko` / `sec_ts.ko` are completely omitted from the rootfs.
+  - Rely exclusively on mainline `s6sy761_spi.ko` and `s6sy761_core.ko` with `/etc/modules-load.d/gs101-touch.conf`.
 
 ### 5.4 Deprecation Notice for Legacy Test Scripts
 - **Notice on `purge-s6sy761.sh` and `remove-s6sy-from-rootfs.sh`**:

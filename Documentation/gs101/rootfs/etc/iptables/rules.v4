@@ -1,0 +1,17 @@
+# /etc/iptables/rules.v4
+# Persistent iptables rules for Google Tensor GS101 (raven) CDC-NCM NAT routing
+*nat
+:PREROUTING ACCEPT [0:0]
+:INPUT ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+-A POSTROUTING -s 172.16.42.0/24 -j MASQUERADE
+COMMIT
+
+*filter
+:INPUT ACCEPT [0:0]
+:FORWARD ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+-A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD -s 172.16.42.0/24 -j ACCEPT
+COMMIT

@@ -1,0 +1,19 @@
+#!/usr/sbin/nft -f
+# /etc/nftables.d/gs101-nat.nft
+# Persistent NAT Masquerade and IP Forwarding rules for Google Tensor GS101 (raven)
+
+table inet gs101_nat {
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        # Outbound masquerade for device subnet over host or upstream WAN
+        ip saddr 172.16.42.0/24 masquerade
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy accept;
+        # Allow established and related traffic
+        ct state established,related accept
+        # Allow outbound routed traffic from GS101 USB subnet
+        ip saddr 172.16.42.0/24 accept
+    }
+}
