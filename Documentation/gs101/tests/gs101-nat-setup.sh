@@ -47,6 +47,8 @@ if [ "${1:-}" = "--status" ]; then
         echo "Not installed (use --install-service)"
     fi
     echo ""
+    echo "Active NAT PREROUTING rules for ${DEV_SUBNET}:"
+    sudo "${IPTABLES}" -t nat -L PREROUTING -v -n --line-numbers 2>/dev/null | grep -E "172\.16\.42\.0" || echo "  (none found)"
     echo "Active NAT POSTROUTING rules for ${DEV_SUBNET}:"
     sudo "${IPTABLES}" -t nat -L POSTROUTING -v -n --line-numbers 2>/dev/null | grep -E "MASQUERADE.*172\.16\.42\.0" || echo "  (none found)"
     echo "Active FORWARD rules for ${DEV_SUBNET}:"
@@ -88,7 +90,7 @@ echo "Host Gateway IP: ${DEV_HOST_IP}"
 echo "Outbound WAN:    ${WAN_IFACE}"
 
 # 1. IP Forwarding Check & Configuration
-echo "[1/3] Checking IPv4 forwarding (net.ipv4.ip_forward) ..."
+echo "[1/4] Checking IPv4 forwarding (net.ipv4.ip_forward) ..."
 CURRENT_FWD=$($SYSCTL -n net.ipv4.ip_forward 2>/dev/null || cat /proc/sys/net/ipv4/ip_forward 2>/dev/null || echo 0)
 
 if [ "${CURRENT_FWD}" != "1" ]; then
@@ -108,7 +110,7 @@ else
 fi
 
 # 2. Iptables NAT Masquerade Check & Configuration
-echo "[2/3] Checking iptables NAT POSTROUTING rules ..."
+echo "[2/4] Checking iptables NAT POSTROUTING rules ..."
 if ! sudo "${IPTABLES}" -t nat -C POSTROUTING -s "${DEV_SUBNET}" -o "${WAN_IFACE}" -j MASQUERADE 2>/dev/null; then
     echo "--> Adding iptables MASQUERADE rule for ${DEV_SUBNET} out ${WAN_IFACE} ..."
     sudo "${IPTABLES}" -t nat -A POSTROUTING -s "${DEV_SUBNET}" -o "${WAN_IFACE}" -j MASQUERADE
@@ -117,7 +119,7 @@ else
 fi
 
 # 3. Iptables FORWARD Rules Check & Configuration
-echo "[3/3] Checking iptables FORWARD rules ..."
+echo "[3/4] Checking iptables FORWARD rules ..."
 if ! sudo "${IPTABLES}" -C FORWARD -s "${DEV_SUBNET}" -o "${WAN_IFACE}" -j ACCEPT 2>/dev/null; then
     echo "--> Adding FORWARD rule (outbound traffic from ${DEV_SUBNET}) ..."
     sudo "${IPTABLES}" -A FORWARD -s "${DEV_SUBNET}" -o "${WAN_IFACE}" -j ACCEPT
@@ -127,6 +129,15 @@ if ! sudo "${IPTABLES}" -C FORWARD -i "${WAN_IFACE}" -d "${DEV_SUBNET}" -m state
     echo "--> Adding FORWARD rule (inbound established traffic to ${DEV_SUBNET}) ..."
     sudo "${IPTABLES}" -A FORWARD -i "${WAN_IFACE}" -d "${DEV_SUBNET}" -m state --state RELATED,ESTABLISHED 2>/dev/null || \
     sudo "${IPTABLES}" -A FORWARD -i "${WAN_IFACE}" -d "${DEV_SUBNET}" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+fi
+
+# 4. Iptables DNS 53/udp Redirection to 1.1.1.1
+echo "[4/4] Checking iptables DNS 53/udp PREROUTING redirection to 1.1.1.1 ..."
+if ! sudo "${IPTABLES}" -t nat -C PREROUTING -s "${DEV_SUBNET}" -p udp --dport 53 -j DNAT --to-destination 1.1.1.1:53 2>/dev/null; then
+    echo "--> Adding iptables PREROUTING DNAT rule for ${DEV_SUBNET} DNS (53/udp -> 1.1.1.1:53) ..."
+    sudo "${IPTABLES}" -t nat -A PREROUTING -s "${DEV_SUBNET}" -p udp --dport 53 -j DNAT --to-destination 1.1.1.1:53
+else
+    echo "--> iptables PREROUTING DNS rule already present."
 fi
 
 # 4. Optional iptables-persistent saving if available

@@ -1,6 +1,6 @@
 # Persistent Host NAT & IP Forwarding Audit (Issue #10)
 
-**Date**: 2026-11-29  
+**Date**: 2026-11-30  
 **Status**: Completed & Verified  
 **Host OS**: Ubuntu 26.04.1 LTS (Resolute Raccoon)  
 **Components**:
@@ -21,7 +21,7 @@ In early iterations, the host-side script `Documentation/gs101/tests/gs101-nat-s
    - `iptables -A FORWARD -i wlo1 -d 172.16.42.0/24 -m state --state RELATED,ESTABLISHED -j ACCEPT`
 
 ### The Gap:
-The host running Ubuntu 26.04 LTS did not have `netfilter-persistent` installed. As a result, upon any host reboot, all runtime iptables rules were cleared from the kernel netfilter tables. The target device (`raven` at `172.16.42.1`) lost internet routing through `172.16.42.2` until the operator manually re-executed `gs101-nat-setup.sh`.
+The host running Ubuntu 26.04 LTS did not have `netfilter-persistent` installed. As a result, upon any host reboot, all runtime iptables rules were cleared from the kernel netfilter tables. The target device (`raven` at `172.16.42.1`) lost internet routing through `172.16.42.2` until the operator manually re-executed `gs101-nat-setup.sh`. Furthermore, target DNS queries directed to the gateway required transparent redirection to upstream resolvers (`1.1.1.1`).
 
 ---
 
@@ -47,7 +47,8 @@ WantedBy=multi-user.target
 ### 2.2 Script Upgrades (`gs101-nat-setup.sh`)
 Extended `Documentation/gs101/tests/gs101-nat-setup.sh` with:
 - `--install-service`: Stages `/etc/systemd/system/gs101-nat.service`, reloads systemd, and enables the service in `multi-user.target`.
-- `--status`: Queries `/sbin/sysctl`, sysctl file presence, systemd service state, and lists active `iptables` rules.
+- `--status`: Queries `/sbin/sysctl`, sysctl file presence, systemd service state, and lists active `iptables` PREROUTING, POSTROUTING, and FORWARD rules.
+- Transparent DNS redirection: `iptables -t nat -A PREROUTING -s 172.16.42.0/24 -p udp --dport 53 -j DNAT --to-destination 1.1.1.1:53`.
 - Automatic fallback saving to `netfilter-persistent` or `/etc/iptables/rules.v4` if either package is present.
 
 ---
@@ -80,12 +81,14 @@ Sysctl config (/etc/sysctl.d/99-gs101-nat.conf): Present (# GS101 CDC-NCM host r
 net.ipv4.ip_forward=1)
 Systemd unit (/etc/systemd/system/gs101-nat.service): Installed and Enabled
 
+Active NAT PREROUTING rules for 172.16.42.0/24:
+1        0     0 DNAT       udp  --  *      *       172.16.42.0/24       0.0.0.0/0            udp dpt:53 to:1.1.1.1:53
 Active NAT POSTROUTING rules for 172.16.42.0/24:
 2      118  9512 MASQUERADE  all  --  *      wlo1    172.16.42.0/24       0.0.0.0/0           
 Active FORWARD rules for 172.16.42.0/24:
-4    19612 1036K ACCEPT     all  --  *      wlo1    172.16.42.0/24       0.0.0.0/0           
-5    10229  146M ACCEPT     all  --  wlo1   *       0.0.0.0/0            172.16.42.0/24       state RELATED,ESTABLISHED
+4    19843 1055K ACCEPT     all  --  *      wlo1    172.16.42.0/24       0.0.0.0/0           
+5    10458  146M ACCEPT     all  --  wlo1   *       0.0.0.0/0            172.16.42.0/24       state RELATED,ESTABLISHED
 ```
 
 ### 3.3 Dry-Run Regression Safety
-All 33 tests across Suites A–J in `Documentation/gs101/tests/flash-dryrun-harness.sh` executed cleanly (33/33 PASS, 0 failures).
+All 38 tests across Suites A–J in `Documentation/gs101/tests/flash-dryrun-harness.sh` executed cleanly (38/38 PASS, 0 failures).
