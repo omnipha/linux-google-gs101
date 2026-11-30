@@ -69,38 +69,51 @@ Capture stdout and stderr into `Documentation/gs101/evidence/issue8-wireless/pos
 
 ---
 
-## 4. Phase 3: Warm-Reboot Validation Test Sequence
+## 4. Phase 3: Reboot Validation Sequence (Cold Reboot Fix & Warm Fallback)
 
 ### 4.1 Rationale & Problem Context
 - Standard cold reboot (`reboot` or `systemctl reboot`) defaults to `reboot_mode = REBOOT_COLD` (`0`).
-- In [`drivers/power/reset/syscon-reboot.c:125`](file:///home/gregor/github_repos/linux-google-gs101/drivers/power/reset/syscon-reboot.c#L125), `mode_bits[REBOOT_COLD]` is invalid (`.valid = false`), causing `syscon-reboot` (priority 192, preempting PSCI at 129) to fall through to `.catchall`.
-- `.catchall` targets offset `0x3e9c` (`PAD_CTRL_PWR_HOLD`), mask `0x100`, value `0x0`—cutting PMIC Power Hold rather than asserting reset.
+- In unpatched kernels (`7.3.0-rc6-gs101 #17`), `mode_bits[REBOOT_COLD]` is invalid (`.valid = false`), causing `syscon-reboot` (priority 192, preempting PSCI at 129) to fall through to `.catchall`.
+- The unpatched `.catchall` targeted offset `0x3e9c` (`PAD_CTRL_PWR_HOLD`), mask `0x100`, value `0x0`—cutting PMIC Power Hold rather than asserting reset.
 - Dropping Power Hold while USB VBUS remains powered puts the PMIC into an unrecoverable hung state (`usb 1-1: error -71`).
+- In patched kernels (Commit `7bb4776fb`), `[REBOOT_COLD]` and `.catchall` both write `SWRESET_SYSTEM` (bit 1) to `SYSTEM_CONFIGURATION` (`0x3a00`), triggering a real SoC hardware reset.
 
-### 4.2 Warm-Reboot Test Execution
-To reboot cleanly without wedging the PMIC:
+### 4.2 Reboot Execution Policy
 
+#### Scenario A: Current Unpatched Booted Kernel (`#17` currently running)
+While running the unfixed kernel before new boot image deployment, bare `reboot` will wedge the device. Always use the warm-reboot fallback:
 ```bash
-# 4.2.1 Sync filesystem buffers
+# Sync filesystem buffers
 sync
 
-# 4.2.2 Execute warm reboot directly bypassing cold-reboot catchall
+# Execute warm reboot directly bypassing cold-reboot catchall
 # REBOOT_WARM triggers offset 0x3a00 (SYSTEM_CONFIGURATION) bit 1 (SWRESET_SYSTEM)
 sudo reboot -f warm
 ```
-
 *Alternative via systemd*:
 ```bash
 sudo systemctl reboot --reboot-argument=warm
+```
+
+#### Scenario B: After Flashing Patched Kernel Image (`7bb4776fb`)
+Once the updated kernel (`Image.lz4`) containing the `syscon-reboot.c` fix is deployed:
+The primary validation test is plain cold reboot:
+```bash
+# Sync filesystem buffers
+sync
+
+# Execute standard cold reboot (validates REBOOT_COLD -> SWRESET_SYSTEM fix)
+sudo reboot
 ```
 
 ### 4.3 Observation & Success Criteria
 1. Host `dmesg -w` shows:
    - USB NCM cleanly unregisters.
    - No `error -71` or `error -110`.
-   - High-speed USB device re-enumerates within 15–25 seconds.
-2. Device completes reboot into bootloader and launches Linux `7.3.0-rc6-gs101 #17` automatically.
+   - High-speed USB device re-enumerates cleanly within 15–25 seconds.
+2. Device completes reboot into bootloader and launches Linux automatically.
 3. SSH returns online at `172.16.42.1` without operator button intervention.
+4. If plain `reboot` ever stalls on an unpatched kernel, `reboot -f warm` remains the proven operational fallback.
 
 ---
 
