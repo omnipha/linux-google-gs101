@@ -141,3 +141,12 @@ fastboot flash boot_a /home/gregor/phone-second-life-data/mb010/cand-images/cand
 fastboot flash vendor_boot_a /home/gregor/phone-second-life-data/mb010/cand-images/cand18-vendor_boot-rollback.img
 fastboot reboot
 ```
+
+---
+
+## 7. Post-Hoc Offline Triage Addendum (STEER 85 — Factual Corrections, Prior Evidence Preserved)
+
+Subsequent offline root-cause triage ([`cand26-initramfs-hang-triage.md`](file:///home/gregor/github_repos/linux-google-gs101/Documentation/gs101/evidence/issue10-image/cand26-initramfs-hang-triage.md)) identified two factual corrections to the initial STEER 84 interpretation above (all original log excerpts above remain preserved verbatim):
+
+1. **Silent TCP SYN drop (`no SYN-ACK and no RST`) in Sections 1 & 5 is NOT proof of "no listening TCP daemon / stuck in `pmOS-rd` initramfs".** On Linux without a `policy drop` netfilter input chain — including `pmOS-rd` initramfs (which contains no `nft`/`iptables`) — closed TCP ports reply immediately with **TCP RST (`Connection refused`)**, and initramfs mount/`switch_root` failures invoke `fail_halt_boot()` -> `debug_shell()` -> `telnetd` on TCP/23. Silently dropping TCP SYN while answering ICMP Echo (`ttl=64`) and raw-socket DHCP (`172.16.42.2`) is instead the signature of an active `nftables` `input` `policy drop` firewall, newly loadable on the first reboot (`16:26`) after STEER 83 replaced the 41 mismatched netfilter `.ko.zst` modules (`15:52`).
+2. **Additional host USB `dmesg` events occurred after `16:26:22` (omitted from Section 4):** At `16:36:43` (`[694780.095221]`, `+619.07 s` after device 105 enumeration), device 105 (`enx82b9d9d74bfc`) disconnected with zero host trigger, and at `16:37:09` (`[694806.250974]`, `+26.16 s` later) re-enumerated as device 106 (`18d1:d001`, new random MAC `d6:2c:b0:52:e2:46`, `enxd62cb052e246`), proving a one-shot full device reboot (matching `kernel.panic=8` + ~18 s boot) followed by >2h18m unbroken uptime with the exact same TCP/22 timeout.
