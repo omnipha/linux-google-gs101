@@ -14,6 +14,7 @@ FLASH_CAND22_SCRIPT="${REPO_ROOT}/Documentation/gs101/evidence/issue8-wireless/f
 FLASH_CAND23_SCRIPT="${REPO_ROOT}/Documentation/gs101/evidence/issue8-wireless/flash-cand23.sh"
 FLASH_CAND24_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/flash-cand24.sh"
 FLASH_CAND25_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/flash-cand25.sh"
+FLASH_CAND25_BISECT_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/flash-cand25-bisect.sh"
 VERIFY_GPU_SCRIPT="${REPO_ROOT}/Documentation/gs101/tests/verify-gpu.sh"
 ROLLBACK_SCRIPT="${MB010_ROOT}/flash-scripts/cand14-rollback.sh"
 REARM_SCRIPT="${MB010_ROOT}/flash-scripts/rearm-cand14-after-cap.sh"
@@ -39,7 +40,7 @@ exec > >(tee -a "${HARNESS_LOG}") 2>&1
 echo "=== Google Tensor GS101 Flash-Day Offline Dry-Run Harness ==="
 echo "Timestamp:    $(date -Iseconds)"
 echo "Sandbox:      ${SANDBOX_DIR}"
-echo "Scripts:      flash-cand22.sh, flash-cand23.sh, flash-cand24.sh, flash-cand25.sh, verify-gpu.sh, cand14-rollback.sh, rearm-cand14-after-cap.sh, install-gpu.sh, install-wlan.sh, install-apps.sh, purge-s6sy761.sh, remove-s6sy-from-rootfs.sh, verify-recovery.sh, verify-phosh-usability.sh"
+echo "Scripts:      flash-cand22.sh, flash-cand23.sh, flash-cand24.sh, flash-cand25.sh, flash-cand25-bisect.sh, verify-gpu.sh, cand14-rollback.sh, rearm-cand14-after-cap.sh, install-gpu.sh, install-wlan.sh, install-apps.sh, purge-s6sy761.sh, remove-s6sy-from-rootfs.sh, verify-recovery.sh, verify-phosh-usability.sh"
 
 # ---------------------------------------------------------------------------
 # Setup PATH Shims
@@ -370,6 +371,20 @@ else
     record_result "Test A4 (cand25 active guard)" "FAIL" "RC=${RC_A25}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
 fi
 
+# Run flash-cand25-bisect.sh with active guard
+DIR_A25B="${SANDBOX_DIR}/test_a25b"
+mkdir -p "${DIR_A25B}"
+> "${FASTBOOT_LOG}"
+
+RC_A25B=0
+EVIDENCE_DIR="${DIR_A25B}" RESULT_DIR="${DIR_A25B}" "${FLASH_CAND25_BISECT_SCRIPT}" > "${DIR_A25B}/stdout.log" 2>&1 || RC_A25B=$?
+
+if [ "$RC_A25B" -eq 3 ] && grep -q '"flash_rc": 3' "${DIR_A25B}"/flash-cand25-bisect-*.json && [ ! -s "${FASTBOOT_LOG}" ]; then
+    record_result "Test A5 (cand25-bisect active guard)" "PASS" "Exited 3, error JSON recorded, 0 fastboot calls"
+else
+    record_result "Test A5 (cand25-bisect active guard)" "FAIL" "RC=${RC_A25B}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
+fi
+
 # ---------------------------------------------------------------------------
 # Test Suite B: Inactive Rollback Happy-Path Hardware Flashing Sequence
 # ---------------------------------------------------------------------------
@@ -462,6 +477,20 @@ if [ "$RC_B24_CHK" -eq 0 ] && [ ! -s "${FASTBOOT_LOG}" ] && grep -q '"mode": "ch
     record_result "Test B4 (cand24 check-only mode)" "PASS" "Exited 0, check_only JSON recorded, zero fastboot calls"
 else
     record_result "Test B4 (cand24 check-only mode)" "FAIL" "RC=${RC_B24_CHK}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
+fi
+
+# Run flash-cand25-bisect.sh check-only mode
+DIR_B25B_CHK="${SANDBOX_DIR}/test_b25b_check"
+mkdir -p "${DIR_B25B_CHK}"
+> "${FASTBOOT_LOG}"
+
+RC_B25B_CHK=0
+EVIDENCE_DIR="${DIR_B25B_CHK}" RESULT_DIR="${DIR_B25B_CHK}" "${FLASH_CAND25_BISECT_SCRIPT}" --check > "${DIR_B25B_CHK}/stdout.log" 2>&1 || RC_B25B_CHK=$?
+
+if [ "$RC_B25B_CHK" -eq 0 ] && [ ! -s "${FASTBOOT_LOG}" ] && grep -q '"mode": "check_only"' "${DIR_B25B_CHK}"/flash-cand25-bisect-*.json; then
+    record_result "Test B5 (cand25-bisect check-only mode)" "PASS" "Exited 0, check_only JSON recorded, zero fastboot calls"
+else
+    record_result "Test B5 (cand25-bisect check-only mode)" "FAIL" "RC=${RC_B25B_CHK}, fastboot calls=$(wc -l < "${FASTBOOT_LOG}")"
 fi
 
 # ---------------------------------------------------------------------------
