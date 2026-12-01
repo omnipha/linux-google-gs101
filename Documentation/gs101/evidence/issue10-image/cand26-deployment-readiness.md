@@ -37,7 +37,10 @@ All artifacts are persisted in durable storage at `/home/gregor/phone-second-lif
 | `cand26-vendor_boot.img` | `cand-images/cand26-vendor_boot.img` | 24,449,024 | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Vendor boot (dual-FDT region + PCIe/BT DTB) |
 | `cand26-bcmdhd.ko` | `cand-images/cand26-bcmdhd.ko` | 8,398,128 | `6d3dc0a87fc83e1d34b81ec94782a16d80eb3c15e5be2e9733103e2d1b3a01c9` | Patched Broadcom Wi-Fi FullMAC driver |
 | `cand26-rootfs.tar.gz` | `cand-images/cand26-rootfs.tar.gz` | 1,835,031 | `c381e626b01a8949fd04299f0e716f1fa935f67d702c55f52be71a5234fc493a` | Staged rootfs overlay archive v6 (65 entries: v5 + `etc/dconf/{profile/user,db/local,db/local.d/00-no-lockscreen,db/local.d/locks/00-no-lockscreen}` + 7 systemd `.wants` symlinks; supersedes v5 `313ebaa5...`, v4 `27d76eda...`, v3 `17e86ce7...`, v2 `dad22650...`, v1 `71916934...`) |
-| Unpacked Depot | `cand-images/cand26/` | Directory | Verified in depot | Ready-to-deploy unpacked filesystem tree |
+| `cand27-boot.img` | `cand-images/cand27-boot.img` | 14,516,224 | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Candidate 27 boot payload (identical to verified `cand26-boot.img`, kernel `#17`) |
+| `cand27-vendor_boot.img` | `cand-images/cand27-vendor_boot.img` | 24,449,024 | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Candidate 27 vendor_boot payload (identical to verified `cand26-vendor_boot.img`) |
+| `cand27-rootfs.tar.gz` | `cand-images/cand27-rootfs.tar.gz` | 1,835,051 | `3b5e69a1c4fec3484be4d40ff0ebe21dcf078de6d9b7238aeaa68846a15e1dc3` | Candidate 27 staged rootfs overlay (65 entries: v6 + `unudhcpd@usb0.service.d/route.conf` `metric 900` for full host->device->Internet NAT) |
+| Unpacked Depots | `cand-images/cand26/`, `cand-images/cand27/` | Directories | Verified (`29/29 OK`) | Ready-to-deploy unpacked filesystem trees (NO flash without owner authorization) |
 
 ### 2.1 Rollback Reference Anchors
 In accordance with system recovery procedures, verified rollback anchors remain registered in `SHA256SUMS`:
