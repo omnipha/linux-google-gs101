@@ -1,0 +1,11 @@
+#!/usr/sbin/nft -f
+# /etc/nftables.d/20-gs101-forward.nft
+# Allow USB gadget (usb0 / 172.16.42.0/24) <-> wlan0 NAT forwarding in inet filter
+
+table inet filter {
+	chain forward {
+		ct state { established, related } accept comment "Accept established/related forwarded traffic"
+		ct state invalid drop comment "Drop invalid forwarded traffic"
+		iifname "usb0" oifname "wlan0" ip saddr 172.16.42.0/24 accept comment "Forward USB gadget subnet to wlan0"
+	}
+}
