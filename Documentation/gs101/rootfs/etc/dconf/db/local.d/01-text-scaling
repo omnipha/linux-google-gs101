@@ -1,4 +1,4 @@
 # /etc/dconf/db/local.d/01-text-scaling
 # System-wide dconf override for Phosh/GNOME text-scaling
 [org/gnome/desktop/interface]
-text-scaling-factor=1.3
+text-scaling-factor=1.5

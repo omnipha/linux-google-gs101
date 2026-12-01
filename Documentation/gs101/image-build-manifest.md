@@ -117,7 +117,7 @@ To prevent regressions and bus contention during early boot, the rootfs must be 
   [output:Unknown-1]
   scale = 2.5
   ```
-- **Interface Text Scaling**: measured 1.3 on the device 2026-12-01 and shipped as `text-scaling-factor=1.3` in the rootfs overlay (`Documentation/gs101/rootfs/etc/dconf/db/local.d/01-text-scaling`). The manifest earlier required 1.0 here; the visual acceptance of 1.3 vs. 1.0 at `scale=2.5` is still open in #10.
+- **Interface Text Scaling**: raised from 1.3 to 1.5 on the device on 2026-12-01 at the owner’s request; the rootfs overlay uses `text-scaling-factor=1.5` (`Documentation/gs101/rootfs/etc/dconf/db/local.d/01-text-scaling`). Output scale remains 2.5. Verify the effective value and visual readability after a reboot.
 
 ### 6.2 Pre-installed Applications & Depot
 - **Packages**: `squeekboard` (on-screen keyboard), `wlr-randr` (display rotation tool), `foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`.
