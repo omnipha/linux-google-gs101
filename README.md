@@ -24,30 +24,21 @@ establish working hardware support.
 
 ## Current status and safety
 
-An arm64 kernel, Raven DTB and modules were compiled from the upstream source.
-On 2026-11-24 a candidate built from this tree booted on a real Pixel 6 Pro
-(`raven`, slot `_a`): full Linux userspace, key-only SSH over USB-C networking
-(`18d1:d001`, CDC-NCM) and passwordless `sudo` were verified, and the boot is
-repeatable across a reboot. Evidence and artifact hashes are recorded in
-[`Documentation/gs101/raven-boot-failure-analysis.md`](Documentation/gs101/raven-boot-failure-analysis.md).
-The display is still not driven by a mainline panel driver (`fb0` is the
-bootloader framebuffer via `simpledrm`, and there is no `exynos_drm` support
-for this SoC in this tree); that remains open. Image composition and device
-packaging are separate from this kernel tree. Before any further device boot
-or flash test, obtain explicit operator authorization and verify device
-identity, artifact checksums, partition/slot targets, backups and the
-device-specific recovery path.
+Status measured on the device 2026-12-01 (kernel `7.3.0-rc6-gs101 #17`, boot_a `cand26-boot.img` `4c172f54…`, vendor_boot_a `cand26-vendor_boot.img` `1d3f3a7e…`):
 
-The framebuffer console path is now proven on the device: boot-time `printk()`
-output reaches the framebuffer console (a `CONFIG_CMDLINE_EXTEND`-appended
-`console=tty0`, because the bootloader strips every `console=` token from the
-device tree and `vendor_boot`), the console renders with a 16x32 font, and a
-getty login prompt appears on the panel. See
-[`Documentation/gs101/raven-display-console.md`](Documentation/gs101/raven-display-console.md).
-Phosh is not reachable with the current kernel and userland: the GS101 GPU is
-unrecognised by `panfrost` (no render node) and no touch input device probes,
-so the missing pieces are a GPU driver and a touch driver rather than
-packages.
+| Function | State | Evidence |
+| :--- | :--- | :--- |
+| Boot into Phosh | Works, unattended, 13 h uptime without reset | `systemctl is-system-running` = `running`, phoc/phosh up since 09:47 |
+| Touch | Works (`s6sy761`, `event1`) | `touch-bind.service` active; DT node on the device is `sec,sec_ts` on `spi0.0`, bound via `driver_override` |
+| Wi-Fi (BCM4389, `bcmdhd`) | Works, reboot-persistent | `wlan0` connected, gateway ping 3–6 ms, Internet via NAT |
+| GPU (Panfrost) | Works, closed in #11 | phoc `gles2` on `renderD128`, Mesa 26.3.1 panfrost |
+| Bluetooth | **Broken** (`hci0` DOWN, `command 0xfc18 tx timeout`, `BCM: Reset failed`) | present on every boot since 2026-11-30 20:13; tracked as a separate regression issue |
+| NAT / Internet | Works | host -> usb0 -> wlan0, ICMP/TCP/80/DNS measured |
+| Final image | Not built; `cand27` is a rootfs overlay only, not flashed | #10 open |
+
+Boot evidence and artifact hashes: [`Documentation/gs101/raven-boot-failure-analysis.md`](Documentation/gs101/raven-boot-failure-analysis.md). The display scanout is still `simpledrm` (bootloader framebuffer); there is no `exynos_drm` DPU driver in this tree. Image composition is tracked in [`Documentation/gs101/image-build-manifest.md`](Documentation/gs101/image-build-manifest.md). Before any device boot or flash test, obtain explicit operator authorization and verify device identity, artifact checksums, partition/slot targets, backups and the device-specific recovery path.
+
+The framebuffer console path is proven on the device (a `CONFIG_CMDLINE_EXTEND`-appended `console=tty0`, because the bootloader strips every `console=` token; 16x32 font, getty login prompt on the panel), see [`Documentation/gs101/raven-display-console.md`](Documentation/gs101/raven-display-console.md).
 
 Do not commit private keys, passwords, serial numbers, device dumps, proprietary
 firmware blobs or other private data. Follow the kernel licensing notices in

@@ -8,19 +8,19 @@
 
 ## 1. Overview & Architectural Principles
 
-Earlier development phases attempted to use the proprietary Android vendor touchscreen driver (`sec_touch` / `sec_ts`), requiring workarounds such as `touch-bind.service` and driver blacklisting. As proven in production bringup (Steer 56–59):
-1. **Touchscreen**: Mainline Linux driver `s6sy761_spi` natively binds to `touchscreen@0` (compatible `"samsung,s6sy791"`) on `spi10.0` using firmware `s6sy79x.bin`. Stale blacklists and override services must be purged.
-2. **Wi-Fi**: Broadcom BCM4389 communicates over GS101 PCIe RC (`pci-exynos.ko`) using the mainline-compatible `bcmdhd.ko` (MSI enabled, wiphy register fixes).
-3. **GPU**: Arm Mali-G78 runs via `panfrost.ko` and `gpu-sched.ko`, driving hardware DRM render node `/dev/dri/renderD128`.
+Measured on the device 2026-12-01 (kernel `7.3.0-rc6-gs101 #17`, `cand26` boot pair). This manifest describes the **target** image; where the device differs, the difference is stated.
 
----
+1. **Touchscreen**: the DT node on the running device is `sec,sec_ts` on `spi0.0`, so the mainline `s6sy761_spi` does not bind by itself. `touch-bind.service` + `/usr/local/bin/touch-bind.sh` load `s6sy761_core`/`s6sy761_spi` and bind via `driver_override`. Both are part of the rootfs overlay in `Documentation/gs101/rootfs/`. A `samsung,s6sy791` DT node that binds without the service is a goal, not the current state.
+2. **Wi-Fi**: Broadcom BCM4389 over the GS101 PCIe RC (`pci-exynos.ko`) with `bcmdhd.ko`.
+3. **GPU**: Arm Mali-G78 via `panfrost.ko` + `gpu-sched.ko` on `/dev/dri/renderD128` (closed in #11).
+4. **Bluetooth**: not working on the current boot pair; regression tracked in #14.
 
 ## 2. Boot & Device Tree Artifacts
 
 | Component | Repository Source | Target Location / Partition | Notes |
 | :--- | :--- | :--- | :--- |
 | **Kernel Image** | `arch/arm64/boot/Image.lz4` | `boot_a` (Android boot v4) | Built with `LLVM=1`, vermagic `7.3.0-rc6-gs101` |
-| **Raven DTB** | `arch/arm64/boot/dts/exynos/google/gs101-raven.dtb` | `vendor_boot_a` (or concatenated) | Contains `compatible = "samsung,s6sy791"`, `touchscreen-size-x/y = <1440 3120>` |
+| **Raven DTB** | `arch/arm64/boot/dts/exynos/google/gs101-raven.dtb` | `vendor_boot_a` (or concatenated) | Source declares `compatible = "samsung,s6sy791"`, `touchscreen-size-x/y = <1440 3120>`; the flashed `cand26`/`cand23` vendor_boot still carries `sec,sec_ts` on the device |
 | **Initramfs** | PostmarketOS / Alpine initramfs | `vendor_boot_a` / `boot_a` | Minimal initramfs with USB CDC-NCM gadget (`g_ether` or `configfs`) |
 
 ---
@@ -85,10 +85,9 @@ All firmware must reside in `/lib/firmware/` with appropriate subdirectories:
 To prevent regressions and bus contention during early boot, the rootfs must be cleansed of legacy workaround artifacts:
 
 ### 5.1 Remove Obsolete Workaround Services
-- [x] **Remove `touch-bind.service`**:
-  - Delete `/etc/systemd/system/touch-bind.service`
-  - Delete `/etc/systemd/system/multi-user.target.wants/touch-bind.service`
-  - *Reason*: Mainline `samsung,s6sy791` DT node binds automatically; manual `driver_override` scripts are obsolete and cause race conditions.
+- [ ] **Do not remove `touch-bind.service`**:
+  - Deleting it on 2026-11-30 removed the touch input device; it was restored on 2026-12-01.
+  - Keep `/etc/systemd/system/touch-bind.service` and the `multi-user.target.wants` symlink as long as the flashed DTB carries `sec,sec_ts` on `spi0.0`. Only remove once a DTB with a self-binding `samsung,s6sy791` node is flashed and verified.
 
 ### 5.2 Remove Obsolete Modprobe Blacklists
 - [x] **Remove `/etc/modprobe.d/blacklist-s6sy761.conf`**
@@ -98,7 +97,7 @@ To prevent regressions and bus contention during early boot, the rootfs must be 
 ### 5.3 Complete Purge of Legacy Vendor Drivers & Blacklists (STEER 74)
 - [x] **Purge Vendor Drivers and Blacklists**:
   - Drop all legacy blacklist files (`blacklist-sec-touch.conf`, `blacklist-s6sy761.conf`, `gs101-no-s6sy761.conf`).
-  - Drop obsolete `touch-bind.service`.
+  - Keep `touch-bind.service` (see 5.1).
   - Ensure proprietary `sec_touch.ko` / `sec_ts.ko` are completely omitted from the rootfs.
   - Rely exclusively on mainline `s6sy761_spi.ko` and `s6sy761_core.ko` with `/etc/modules-load.d/gs101-touch.conf`.
 
@@ -118,7 +117,7 @@ To prevent regressions and bus contention during early boot, the rootfs must be 
   [output:Unknown-1]
   scale = 2.5
   ```
-- **Interface Text Scaling**: Preserved at default 1.0 (`org.gnome.desktop.interface text-scaling-factor 1.0`). Do not set 1.3 when `scale=2.5` is active.
+- **Interface Text Scaling**: measured 1.3 on the device 2026-12-01 and shipped as `text-scaling-factor=1.3` in the rootfs overlay (`Documentation/gs101/rootfs/etc/dconf/db/local.d/01-text-scaling`). The manifest earlier required 1.0 here; the visual acceptance of 1.3 vs. 1.0 at `scale=2.5` is still open in #10.
 
 ### 6.2 Pre-installed Applications & Depot
 - **Packages**: `squeekboard` (on-screen keyboard), `wlr-randr` (display rotation tool), `foot`, `lxterminal`, `pcmanfm`, `galculator`, `gnome-calculator`.
@@ -144,4 +143,5 @@ Before declaring the image ready for flashing or distribution, verify against th
 3. **Depmod Tables**:
    `/lib/modules/7.3.0-rc6-gs101/modules.dep` must resolve `s6sy761_spi -> s6sy761_core` and `bcmdhd -> cfg80211, rfkill`.
 4. **Offline Rootfs Audit**:
-   Verify `/etc/modprobe.d/` contains zero rules blacklisting `s6sy761` and `/etc/systemd/system/` contains zero references to `touch-bind.service`.
+   `/etc/modprobe.d/` contains no rule blacklisting `s6sy761`; `/etc/systemd/system/touch-bind.service` and its `multi-user.target.wants` symlink exist until a self-binding touch DTB is flashed; `/etc/nftables.d/` contains a rule accepting SSH over `usb0` (required, because the nftables input policy is drop).
+5. **On-device acceptance** (each after a reboot, no manual step): `systemctl is-system-running` = `running`; `/dev/input/event1` with `s6sy761`; `nmcli` shows `wlan0` connected and the gateway ping succeeds; phoc/phosh running; `hciconfig hci0` shows `UP RUNNING` (currently failing, see the Bluetooth regression issue).
