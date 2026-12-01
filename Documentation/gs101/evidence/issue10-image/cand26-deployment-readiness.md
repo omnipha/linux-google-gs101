@@ -36,7 +36,7 @@ All artifacts are persisted in durable storage at `/home/gregor/phone-second-lif
 | `cand26-boot.img` | `cand-images/cand26-boot.img` | 14,516,224 | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Kernel `7.3.0-rc6-gs101 #17` (cand22 baseline) |
 | `cand26-vendor_boot.img` | `cand-images/cand26-vendor_boot.img` | 24,449,024 | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Vendor boot (dual-FDT region + PCIe/BT DTB) |
 | `cand26-bcmdhd.ko` | `cand-images/cand26-bcmdhd.ko` | 8,398,128 | `6d3dc0a87fc83e1d34b81ec94782a16d80eb3c15e5be2e9733103e2d1b3a01c9` | Patched Broadcom Wi-Fi FullMAC driver |
-| `cand26-rootfs.tar.gz` | `cand-images/cand26-rootfs.tar.gz` | 1,833,000 | `313ebaa5c1d2d7cd465bfb12ca1a882682e24c7fbc2dd8bb169a99ed9615f71a` | Staged rootfs overlay archive v5 (50 entries: v4 + `touch-bind.{service,sh}`, `90-touchscreen-power.rules`, `seatd.service`, `unudhcpd@usb0.service.d/route.conf`, `{bluetooth,gs101-gpu,gs101-wifi}.conf`; supersedes v4 `27d76eda...`, v3 `17e86ce7...`, v2 `dad22650...`, v1 `71916934...`) |
+| `cand26-rootfs.tar.gz` | `cand-images/cand26-rootfs.tar.gz` | 1,835,031 | `c381e626b01a8949fd04299f0e716f1fa935f67d702c55f52be71a5234fc493a` | Staged rootfs overlay archive v6 (65 entries: v5 + `etc/dconf/{profile/user,db/local,db/local.d/00-no-lockscreen,db/local.d/locks/00-no-lockscreen}` + 7 systemd `.wants` symlinks; supersedes v5 `313ebaa5...`, v4 `27d76eda...`, v3 `17e86ce7...`, v2 `dad22650...`, v1 `71916934...`) |
 | Unpacked Depot | `cand-images/cand26/` | Directory | Verified in depot | Ready-to-deploy unpacked filesystem tree |
 
 ### 2.1 Rollback Reference Anchors
@@ -97,6 +97,21 @@ Permissions: `0644 root:root`
 [output:Unknown-1]
 scale = 2.5
 ```
+
+### 3.5 Reproducible `dconf` Database Compilation & Systemd Enablement (v6)
+- **Profile**: `etc/dconf/profile/user` (`user-db:user`, `system-db:local`, `system-db:ibus`; SHA256 `66d019d8...`).
+- **Source keyfiles & locks**:
+  - `etc/dconf/db/local.d/00-no-lockscreen` (`#9` lockscreen-off persistence; SHA256 `5172d9af...`)
+  - `etc/dconf/db/local.d/locks/00-no-lockscreen` (`#9` locks; SHA256 `498593af...`)
+  - `etc/dconf/db/local.d/01-text-scaling` (`#10` `text-scaling-factor=1.3`; SHA256 `40a29722...`)
+- **Reproducible compile command**:
+  ```bash
+  dconf compile Documentation/gs101/rootfs/etc/dconf/db/local Documentation/gs101/rootfs/etc/dconf/db/local.d
+  ```
+  Verified deterministic across repeated offline runs and bit-for-bit identical to live `/etc/dconf/db/local`: `2451` B, SHA256 `999bf484c70bf574b083df2e72ffdbd0f95f3f950253bb62fdef12f139314dbf`.
+- **Systemd `.wants` enablement symlinks included in v6**:
+  - `etc/systemd/system/multi-user.target.wants/{touch-bind.service,gs101-nat.service,seatd.service,sshd.service,unudhcpd@usb0.service,NetworkManager.service}`
+  - `etc/systemd/system/sysinit.target.wants/nftables.service`
 
 ---
 
