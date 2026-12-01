@@ -445,6 +445,13 @@ int s6sy761_probe(struct device *dev, const struct s6sy761_bus_ops *bus_ops, int
 
 	touchscreen_parse_properties(sdata->input, true, &sdata->prop);
 
+	/*
+	 * Note (gs101-raven / Issue #10, STEER 92-93): ABS_X/ABS_Y are not
+	 * populated until input_mt_init_slots() below copies ABS_MT_POSITION_X
+	 * and ABS_MT_POSITION_Y. Live EVIOCGABS on /dev/input/event1 confirms
+	 * both single- and multi-touch axes are properly set (0..1440 x 0..3120,
+	 * res=20), so this pre-init check emits a false-positive warning.
+	 */
 	if (!input_abs_get_max(sdata->input, ABS_X) ||
 	    !input_abs_get_max(sdata->input, ABS_Y)) {
 		dev_warn(dev, "the axis have not been set\n");

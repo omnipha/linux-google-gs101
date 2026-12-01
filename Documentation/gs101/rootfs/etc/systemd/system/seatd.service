@@ -1,0 +1,13 @@
+[Unit]
+Description=seatd seat management daemon
+Documentation=man:seatd(1)
+Before=display-manager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/seatd -g seat
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

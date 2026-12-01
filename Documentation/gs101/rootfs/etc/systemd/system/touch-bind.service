@@ -1,0 +1,9 @@
+[Unit]
+Description=Bind s6sy761 touch driver to raven SPI panel
+After=local-fs.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/touch-bind.sh
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target

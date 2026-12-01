@@ -36,7 +36,7 @@ All artifacts are persisted in durable storage at `/home/gregor/phone-second-lif
 | `cand26-boot.img` | `cand-images/cand26-boot.img` | 14,516,224 | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Kernel `7.3.0-rc6-gs101 #17` (cand22 baseline) |
 | `cand26-vendor_boot.img` | `cand-images/cand26-vendor_boot.img` | 24,449,024 | `1d3f3a7e2fa2759d656651673b2ea0c84d0f92c53ff9d3a2e4766d19f0424c9d` | Vendor boot (dual-FDT region + PCIe/BT DTB) |
 | `cand26-bcmdhd.ko` | `cand-images/cand26-bcmdhd.ko` | 8,398,128 | `6d3dc0a87fc83e1d34b81ec94782a16d80eb3c15e5be2e9733103e2d1b3a01c9` | Patched Broadcom Wi-Fi FullMAC driver |
-| `cand26-rootfs.tar.gz` | `cand-images/cand26-rootfs.tar.gz` | 1,832,270 | `27d76eda17f7bce90f76af37fde4b03043ebfb5c3a46ed3a264320aa8a20b7bd` | Staged rootfs overlay archive v4 (37 entries: configs + modules + `etc/nftables.d/{10-usb0-ssh,20-gs101-forward,gs101-nat}.nft`; supersedes v3 `17e86ce7...`, v2 `dad22650...`, v1 `71916934...`) |
+| `cand26-rootfs.tar.gz` | `cand-images/cand26-rootfs.tar.gz` | 1,833,000 | `313ebaa5c1d2d7cd465bfb12ca1a882682e24c7fbc2dd8bb169a99ed9615f71a` | Staged rootfs overlay archive v5 (50 entries: v4 + `touch-bind.{service,sh}`, `90-touchscreen-power.rules`, `seatd.service`, `unudhcpd@usb0.service.d/route.conf`, `{bluetooth,gs101-gpu,gs101-wifi}.conf`; supersedes v4 `27d76eda...`, v3 `17e86ce7...`, v2 `dad22650...`, v1 `71916934...`) |
 | Unpacked Depot | `cand-images/cand26/` | Directory | Verified in depot | Ready-to-deploy unpacked filesystem tree |
 
 ### 2.1 Rollback Reference Anchors

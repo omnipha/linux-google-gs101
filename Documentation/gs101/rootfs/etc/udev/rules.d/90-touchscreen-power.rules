@@ -1,0 +1,1 @@
+ACTION=="add|change", SUBSYSTEM=="spi", DRIVERS=="s6sy761", ATTR{power/control}="on"
