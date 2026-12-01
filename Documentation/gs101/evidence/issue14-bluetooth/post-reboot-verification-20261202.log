@@ -1,0 +1,121 @@
+================================================================================
+Issue #14: Bluetooth Unattended Post-Reboot Verification Log
+Date: 2026-12-02 00:30 CET
+Target: mb010 (Google Pixel 6 Pro / raven / Tensor GS101)
+Kernel: Linux mb010 7.3.0-rc6-gs101 #17 SMP PREEMPT Sat Nov 28 06:45:21 CET 2026 aarch64
+Boot ID: 001019f8-772f-4c28-b768-2f179035e1b4 (post warm reboot; pre-reboot boot_id was 21edcc95-f9e4-458a-b1af-417db21836d2)
+================================================================================
+
+=== 1. GS101-BT-INIT.SERVICE STATUS & JOURNAL ===
+● gs101-bt-init.service - Reload GS101-patched Bluetooth UART modules (btbcm, hci_uart)
+     Loaded: loaded (/etc/systemd/system/gs101-bt-init.service; enabled; preset: disabled)
+     Active: active (exited) since Wed 2026-12-02 00:25:55 CET; 4min 9s ago
+    Process: 3835 ExecStart=/usr/local/bin/gs101-bt-init.sh (code=exited, status=0/SUCCESS)
+   Main PID: 3835 (code=exited, status=0/SUCCESS)
+        CPU: 94ms
+
+Dec 02 00:25:54 mb010 systemd[1]: Starting Reload GS101-patched Bluetooth UART modules (btbcm, hci_uart)...
+Dec 02 00:25:54 mb010 gs101-bt-init.sh[3835]: gs101-bt-init: reloading BT modules (loaded hci_uart=C55C12CE4270B1760C51541 btbcm=9E18E1C9330754575A977EB; disk hci_uart=0A7A137871D151204D9ACAF btbcm=6BF58F86DEFE3C03A706A07)
+Dec 02 00:25:55 mb010 gs101-bt-init.sh[3835]: gs101-bt-init: loaded hci_uart=0A7A137871D151204D9ACAF btbcm=6BF58F86DEFE3C03A706A07
+Dec 02 00:25:55 mb010 systemd[1]: Finished Reload GS101-patched Bluetooth UART modules (btbcm, hci_uart).
+
+=== 2. LOADED VS DISK MODULE SRCVERSIONS ===
+hci_uart:  loaded=0A7A137871D151204D9ACAF disk=0A7A137871D151204D9ACAF file=/lib/modules/7.3.0-rc6-gs101/extra/hci_uart.ko
+btbcm:     loaded=6BF58F86DEFE3C03A706A07 disk=6BF58F86DEFE3C03A706A07 file=/lib/modules/7.3.0-rc6-gs101/extra/btbcm.ko
+bluetooth: loaded=560081F5B23EBE409876657 disk=560081F5B23EBE409876657 file=/lib/modules/7.3.0-rc6-gs101/extra/bluetooth.ko
+btqca:     file=/lib/modules/7.3.0-rc6-gs101/extra/btqca.ko
+
+=== 3. KERNEL BLUETOOTH BOOT SEQUENCE (journalctl -b -k) ===
+Dec 02 00:25:52 mb010 kernel: Bluetooth: Core ver 2.22
+Dec 02 00:25:52 mb010 kernel: Bluetooth: HCI UART driver ver 2.3
+Dec 02 00:25:52 mb010 kernel: hci_uart_bcm serial0-0: supply vbat not found, using dummy regulator
+Dec 02 00:25:52 mb010 kernel: hci_uart_bcm serial0-0: supply vddio not found, using dummy regulator
+Dec 02 00:25:52 mb010 kernel: Bluetooth: hci0: command 0xfc18 tx timeout
+Dec 02 00:25:52 mb010 kernel: Bluetooth: hci0: BCM: failed to write update baudrate (-110)
+Dec 02 00:25:52 mb010 kernel: Bluetooth: hci0: Failed to set baudrate
+Dec 02 00:25:53 mb010 kernel: Bluetooth: hci0: command 0xfc18 tx timeout
+Dec 02 00:25:53 mb010 kernel: Bluetooth: hci0: BCM: Reset failed (-110)
+Dec 02 00:25:54 mb010 kernel: Bluetooth: HCI UART driver ver 2.3
+Dec 02 00:25:54 mb010 kernel: Bluetooth: HCI UART protocol Broadcom registered
+Dec 02 00:25:54 mb010 kernel: hci_uart_bcm serial0-0: supply vbat not found, using dummy regulator
+Dec 02 00:25:54 mb010 kernel: hci_uart_bcm serial0-0: supply vddio not found, using dummy regulator
+Dec 02 00:25:55 mb010 kernel: Bluetooth: hci0: bcm_setup: initializing BCM Bluetooth (oper_speed=115200)
+Dec 02 00:25:55 mb010 kernel: Bluetooth: hci0: BCM: chip id 170
+Dec 02 00:25:55 mb010 kernel: Bluetooth: hci0: BCM: features 0x0f
+Dec 02 00:25:55 mb010 kernel: Bluetooth: hci0: BCM4389C1
+Dec 02 00:25:55 mb010 kernel: Bluetooth: hci0: BCM (003.002.009) build 0000
+Dec 02 00:25:55 mb010 kernel: Bluetooth: hci0: BCM 'brcm/BCM.hcd' Patch
+Dec 02 00:26:02 mb010 kernel: Bluetooth: hci0: BCM: Streamed 500 patchram chunks...
+Dec 02 00:26:10 mb010 kernel: Bluetooth: hci0: BCM: Streamed 1000 patchram chunks...
+Dec 02 00:26:17 mb010 kernel: Bluetooth: hci0: BCM: Streamed 1500 patchram chunks...
+Dec 02 00:26:25 mb010 kernel: Bluetooth: hci0: BCM: Streamed 2000 patchram chunks...
+Dec 02 00:26:32 mb010 kernel: Bluetooth: hci0: BCM: Streamed 2500 patchram chunks...
+Dec 02 00:26:40 mb010 kernel: Bluetooth: hci0: BCM: Streamed 3000 patchram chunks...
+Dec 02 00:26:41 mb010 kernel: Bluetooth: hci0: BCM: Launching RAM (opcode 0xfc4e) after 3038 chunks
+Dec 02 00:26:41 mb010 kernel: Bluetooth: hci0: BCM: features 0x0f
+Dec 02 00:26:41 mb010 kernel: Bluetooth: hci0: BCM4389C1 ES1PX_GG_R4  FW:a13e154d3f CFG:6874aff84e [Baseline: 0395]
+Dec 02 00:26:41 mb010 kernel: Bluetooth: hci0: BCM (003.002.009) build 0203
+Dec 02 00:26:41 mb010 kernel: Bluetooth: MGMT ver 1.23
+Dec 02 00:26:41 mb010 kernel: Bluetooth: RFCOMM ver 1.11
+
+=== 4. HCICONFIG -A HCI0 (UNATTENDED) ===
+hci0:	Type: Primary  Bus: UART
+	BD Address: 43:89:00:00:76:93  ACL MTU: 1021:12  SCO MTU: 254:1
+	UP RUNNING PSCAN
+	RX bytes:1704 acl:0 sco:0 events:84 errors:0
+	TX bytes:481266 acl:0 sco:0 commands:3122 errors:0
+	Features: 0xbf 0xfe 0x8f 0xfe 0xdb 0xff 0x7b 0x87
+	Packet type: DM1 DM3 DM5 DH1 DH3 DH5 HV1 HV2 HV3
+	Link policy: RSWITCH SNIFF
+	Link mode: PERIPHERAL ACCEPT
+	Name: 'Google Pixel 6 Pro'
+	Class: 0x6c020c
+	Service Classes: Rendering, Capturing, Audio, Telephony
+	Device Class: Phone, Smart phone
+	HCI Version: 5.2 (0xb)  Revision: 0x20cb
+	LMP Version: 5.2 (0xb)  Subversion: 0x6209
+	Manufacturer: Broadcom Corporation (15)
+
+=== 5. BLUETOOTHCTL SHOW / DEVICES / PAIRING PERSISTENCE ===
+Controller 43:89:00:00:76:93 (public)
+	Manufacturer: 0x000f (15)
+	Version: 0x0b (11)
+	Name: Google Pixel 6 Pro
+	Powered: yes
+	PowerState: on
+	Roles: central, peripheral
+
+Device 00:24:E4:22:AE:F3 Withings Aura F2
+	Paired: yes
+	Bonded: yes
+	Trusted: yes
+	Blocked: no
+	BREDR.Paired: yes
+	BREDR.Bonded: yes
+
+On-disk LinkKey file: /var/lib/bluetooth/43:89:00:00:76:93/00:24:E4:22:AE:F3/info (660 B)
+[LinkKey]
+Key=[REDACTED]
+Type=4
+PINLength=0
+
+=== 6. OVER-THE-AIR SCAN & REMOTE LMP QUERY ===
+Scan (8s): 13 devices discovered including 00:24:E4:22:AE:F3 Withings Aura F2 (RSSI -76 dBm) and A6:D7:3C:19:81:F6 ET-2820 Series.
+
+$ sudo hcitool info 00:24:E4:22:AE:F3
+	BD Address:  00:24:E4:22:AE:F3
+	OUI Company: Withings (00-24-E4)
+	Device Name: Withings Aura F2
+	LMP Version: 4.0 (0x6) LMP Subversion: 0x4103
+	Manufacturer: Broadcom Corporation (15)
+	Features page 0: 0xbf 0xfe 0xcf 0xfe 0xdb 0xff 0x7b 0x87
+	Features page 1: 0x07 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+
+=== 7. BASELINE COEXISTENCE CHECK (WLAN, TOUCH, PHOSH, FB0, USB0) ===
+wlan0: inet 192.168.178.45/24, associated to MINDSTORMS (5620.0 MHz, signal -72 dBm)
+ping -c 5 -I wlan0 1.1.1.1: 5 packets transmitted, 5 packets received, 0% packet loss, rtt min/avg/max = 14.076/20.608/24.407 ms
+usb0: inet 172.16.42.1/16, sshd.service active, unudhcpd@usb0.service active
+touch: touch-bind.service active, /sys/bus/spi/devices/spi0.0/driver -> s6sy761
+display: /sys/class/graphics/fb0/blank = 0
+phosh: phoc (PID 4055) + gnome-session + phosh (PID 4090) running
+services: touch-bind, NetworkManager, sshd, bluetooth, gs101-bt-init, unudhcpd@usb0 all active

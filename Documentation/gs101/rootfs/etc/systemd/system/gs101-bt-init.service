@@ -1,0 +1,12 @@
+[Unit]
+Description=Reload GS101-patched Bluetooth UART modules (btbcm, hci_uart)
+After=local-fs.target systemd-modules-load.service
+Before=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/gs101-bt-init.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target bluetooth.target
