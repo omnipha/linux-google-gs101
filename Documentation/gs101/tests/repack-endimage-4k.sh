@@ -1,0 +1,295 @@
+#!/usr/bin/env bash
+# Documentation/gs101/tests/repack-endimage-4k.sh
+# Non-destructive offline repackager: copies a 512B-sector or damaged snapshot-derived
+# raven userdata image into a NEW 4096-byte-sector GPT image, preserving the original
+# backup untouched, and applies verified Issue #14 / cand27 overlay & permission fixes.
+#
+# Zero device I/O; never overwrites the source snapshot.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+SRC_IMG="/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-live-20261202.img"
+DST_IMG="/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-live-20261202-4k-fixed.img"
+REPO_ROOTFS="${REPO_ROOT}/Documentation/gs101/rootfs"
+FORCE=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --src) SRC_IMG="$2"; shift 2 ;;
+        --dst) DST_IMG="$2"; shift 2 ;;
+        --repo-rootfs) REPO_ROOTFS="$2"; shift 2 ;;
+        --force) FORCE=1; shift ;;
+        -h|--help)
+            echo "Usage: $0 [--src PATH] [--dst PATH] [--repo-rootfs PATH] [--force]"
+            exit 0
+            ;;
+        *) shift ;;
+    esac
+done
+
+SRC_REAL="$(realpath "$SRC_IMG")"
+DST_REAL="$(realpath -m "$DST_IMG")"
+if [ "$SRC_REAL" = "$DST_REAL" ]; then
+    echo "FATAL: --dst must NOT equal --src (never overwrite source snapshot)" >&2
+    exit 1
+fi
+if [ ! -f "$SRC_REAL" ]; then
+    echo "FATAL: Source image not found: $SRC_REAL" >&2
+    exit 1
+fi
+if [ -e "$DST_REAL" ] && [ "$FORCE" -ne 1 ]; then
+    echo "FATAL: Destination already exists: $DST_REAL (pass --force on a non-source path to replace)" >&2
+    exit 1
+fi
+
+echo "=== Repacking GS101 (raven) 4K-Sector Image ==="
+echo "Source (untouched): $SRC_REAL"
+echo "Target (new copy):  $DST_REAL"
+
+# Inspect source partition byte offsets and filesystem sizes
+SRC_INFO=$(python3 - "$SRC_REAL" <<'PY'
+import struct, sys
+
+p = sys.argv[1]
+with open(p, "rb") as f:
+    f.seek(0, 2)
+    fsize = f.tell()
+    # Support either 512B or 4096B source GPT
+    for sec in (4096, 512):
+        f.seek(sec)
+        hdr = f.read(92)
+        if hdr[:8] == b"EFI PART":
+            part_lba, num_parts, part_sz = struct.unpack("<QII", hdr[72:88])
+            f.seek(part_lba * sec)
+            ptab = f.read(num_parts * part_sz)
+            parts = []
+            for i in range(num_parts):
+                e = ptab[i*part_sz:(i+1)*part_sz]
+                ptype, pguid, slba, elba = struct.unpack("<16s16sQQ", e[:48])
+                if ptype != b"\x00"*16:
+                    parts.append((slba * sec, (elba - slba + 1) * sec))
+            if len(parts) == 2:
+                # Check ext block sizes/counts to avoid copying trailing unaligned padding
+                sizes = []
+                for off, plen in parts:
+                    f.seek(off + 1024)
+                    sb = f.read(1024)
+                    magic = struct.unpack("<H", sb[0x38:0x3a])[0]
+                    assert magic == 0xef53, f"Not ext fs at {off}"
+                    blocks = struct.unpack("<I", sb[4:8])[0]
+                    bsize = 1024 << struct.unpack("<I", sb[0x18:0x1c])[0]
+                    fs_bytes = blocks * bsize
+                    assert fs_bytes <= plen, f"FS {fs_bytes} exceeds part {plen}"
+                    sizes.append((off, fs_bytes))
+                print(f"F_SIZE={fsize}")
+                print(f"P1_OFF={sizes[0][0]} P1_LEN={sizes[0][1]}")
+                print(f"P2_OFF={sizes[1][0]} P2_LEN={sizes[1][1]}")
+                sys.exit(0)
+raise SystemExit("Could not locate 2 ext partitions in source GPT")
+PY
+)
+echo "$SRC_INFO"
+eval "$SRC_INFO"
+
+# Validate 4K alignment & 5-sector backup GPT reservation at end of target file
+if [ $((F_SIZE % 4096)) -ne 0 ] || [ $((P1_LEN % 4096)) -ne 0 ] || [ $((P2_LEN % 4096)) -ne 0 ]; then
+    echo "FATAL: Image or filesystem sizes are not 4096-byte aligned" >&2
+    exit 1
+fi
+
+TOTAL_4K=$((F_SIZE / 4096))
+P1_SLBA=2048
+P1_SECTORS=$((P1_LEN / 4096))
+P1_ELBA=$((P1_SLBA + P1_SECTORS - 1))
+P2_SLBA=$((P1_ELBA + 1))
+P2_SECTORS=$((P2_LEN / 4096))
+P2_ELBA=$((P2_SLBA + P2_SECTORS - 1))
+LAST_USABLE_4K=$((TOTAL_4K - 6)) # reserve 4 sectors backup table + 1 sector backup header
+
+if [ "$P2_ELBA" -gt "$LAST_USABLE_4K" ]; then
+    echo "FATAL: P2 end LBA ($P2_ELBA) exceeds last usable 4K LBA ($LAST_USABLE_4K)" >&2
+    exit 1
+fi
+
+echo "Target 4K geometry: total=${TOTAL_4K} sectors, p1=${P1_SLBA}..${P1_ELBA}, p2=${P2_SLBA}..${P2_ELBA} (last_usable=${LAST_USABLE_4K})"
+
+TMP_DST="${DST_REAL}.tmp.$$"
+rm -f "$TMP_DST"
+truncate -s "$F_SIZE" "$TMP_DST"
+
+sudo bash -s "$SRC_REAL" "$TMP_DST" "$REPO_ROOTFS" \
+    "$P1_OFF" "$P1_LEN" "$P2_OFF" "$P2_LEN" \
+    "$P1_SLBA" "$P1_ELBA" "$P2_SLBA" "$P2_ELBA" <<'ROOT_REPACK'
+set -euo pipefail
+SRC="$1"
+DST="$2"
+REPO_ROOTFS="$3"
+P1_OFF="$4"
+P1_LEN="$5"
+P2_OFF="$6"
+P2_LEN="$7"
+P1_SLBA="$8"
+P1_ELBA="$9"
+P2_SLBA="${10}"
+P2_ELBA="${11}"
+
+# 1. Attach DST with 4096-byte logical sectors and write clean 4K GPT matching pmbootstrap raven layout
+L_DST=$(losetup -f --show --sector-size 4096 "$DST")
+M1=""
+M2=""
+cleanup() {
+    [ -n "$M1" ] && umount "$M1" 2>/dev/null || true
+    [ -n "$M2" ] && umount "$M2" 2>/dev/null || true
+    [ -n "$M1" ] && rmdir "$M1" 2>/dev/null || true
+    [ -n "$M2" ] && rmdir "$M2" 2>/dev/null || true
+    losetup -d "$L_DST" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+PATH="$PATH:/usr/sbin:/sbin" sgdisk --zap-all "$L_DST" >/dev/null
+PATH="$PATH:/usr/sbin:/sbin" sgdisk \
+    -n "1:${P1_SLBA}:${P1_ELBA}" -t 1:EF00 -c 1:primary -u 1:2941dafd-c5c3-4762-ac05-ae71b518481f \
+    -n "2:${P2_SLBA}:${P2_ELBA}" -t 2:8305 -c 2:primary -u 2:f39013be-b368-4815-ab3a-0c8a896bc09c \
+    -U 9fe7dc65-73df-4740-9077-ff7325a92730 \
+    "$L_DST" >/dev/null
+
+partprobe "$L_DST" 2>/dev/null || blockdev --rereadpt "$L_DST"
+udevadm settle 2>/dev/null || sleep 1
+
+# 2. Sparsely copy ext2/ext4 partition payloads from SRC into DST 4K subpartitions
+python3 - "$SRC" "${L_DST}p1" "$P1_OFF" "$P1_LEN" <<'PY'
+import sys
+src, dst, off, length = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+bs = 1024 * 1024
+zeros = b"\x00" * bs
+rem = length
+with open(src, "rb") as sf, open(dst, "r+b") as df:
+    sf.seek(off)
+    pos = 0
+    while rem > 0:
+        n = min(bs, rem)
+        buf = sf.read(n)
+        if not buf:
+            raise RuntimeError("Unexpected EOF")
+        if buf != (zeros if n == bs else b"\x00" * n):
+            df.seek(pos)
+            df.write(buf)
+        pos += n
+        rem -= n
+    df.flush()
+PY
+
+python3 - "$SRC" "${L_DST}p2" "$P2_OFF" "$P2_LEN" <<'PY'
+import sys
+src, dst, off, length = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+bs = 1024 * 1024
+zeros = b"\x00" * bs
+rem = length
+with open(src, "rb") as sf, open(dst, "r+b") as df:
+    sf.seek(off)
+    pos = 0
+    while rem > 0:
+        n = min(bs, rem)
+        buf = sf.read(n)
+        if not buf:
+            raise RuntimeError("Unexpected EOF")
+        if buf != (zeros if n == bs else b"\x00" * n):
+            df.seek(pos)
+            df.write(buf)
+        pos += n
+        rem -= n
+    df.flush()
+PY
+
+# 3. Pre-mount filesystem integrity check
+PATH="$PATH:/usr/sbin:/sbin" e2fsck -f -p "${L_DST}p1"
+PATH="$PATH:/usr/sbin:/sbin" e2fsck -f -p "${L_DST}p2"
+
+# 4. Mount temporarily to apply safe offline metadata & Issue #14 / cand27 overlay fixes
+M1=$(mktemp -d /tmp/gs101-repack-p1-XXXXXX)
+M2=$(mktemp -d /tmp/gs101-repack-p2-XXXXXX)
+mount "${L_DST}p1" "$M1"
+mount "${L_DST}p2" "$M2"
+
+# Fix p1 (pmOS_boot) ownership (was gregor:gregor)
+chown -R 0:0 "$M1"
+
+# Fix p2 /etc/fstab ownership and restrictive 0700 uid-10000 directory modes
+chown 0:0 "$M2/etc/fstab"
+chmod 0644 "$M2/etc/fstab"
+
+for d in \
+    etc/systemd etc/systemd/system \
+    etc/dconf etc/dconf/db etc/dconf/db/local.d \
+    etc/modules-load.d etc/iptables etc/init.d etc/phosh etc/sysctl.d etc/nftables.d
+do
+    if [ -d "$M2/$d" ]; then
+        chown 0:0 "$M2/$d"
+        chmod 0755 "$M2/$d"
+    fi
+done
+
+# Fix extra modules & firmware ownership/permissions
+if [ -d "$M2/lib/modules/7.3.0-rc6-gs101/extra" ]; then
+    chown -R 0:0 "$M2/lib/modules/7.3.0-rc6-gs101/extra"
+    chmod 0755 "$M2/lib/modules/7.3.0-rc6-gs101/extra"
+    chmod 0644 "$M2/lib/modules/7.3.0-rc6-gs101/extra/"*.ko
+fi
+if [ -d "$M2/lib/firmware" ]; then
+    find "$M2/lib/firmware" -maxdepth 2 -type f -exec chown 0:0 {} + -exec chmod 0644 {} +
+    if [ -e "$M2/lib/firmware/s6sy79x.bin" ] && [ ! -e "$M2/lib/firmware/s6sy791.bin" ]; then
+        ln -s s6sy79x.bin "$M2/lib/firmware/s6sy791.bin"
+    fi
+fi
+
+# Install Issue #14 Bluetooth boot fix (de25d3faf) and sync non-secret cand27/main overlay files
+# Note: MINDSTORMS.nmconnection is intentionally NOT overwritten so live PSK on the snapshot is preserved.
+install -D -o 0 -g 0 -m 0755 \
+    "$REPO_ROOTFS/usr/local/bin/gs101-bt-init.sh" \
+    "$M2/usr/local/bin/gs101-bt-init.sh"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/system/gs101-bt-init.service" \
+    "$M2/etc/systemd/system/gs101-bt-init.service"
+mkdir -p "$M2/etc/systemd/system/multi-user.target.wants" "$M2/etc/systemd/system/bluetooth.target.wants"
+ln -sfn /etc/systemd/system/gs101-bt-init.service \
+    "$M2/etc/systemd/system/multi-user.target.wants/gs101-bt-init.service"
+ln -sfn /etc/systemd/system/gs101-bt-init.service \
+    "$M2/etc/systemd/system/bluetooth.target.wants/gs101-bt-init.service"
+
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/sysctl.d/90-mb010-selfreset.conf" \
+    "$M2/etc/sysctl.d/90-mb010-selfreset.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/system/gs101-nat.service" \
+    "$M2/etc/systemd/system/gs101-nat.service"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/NetworkManager/conf.d/90-mb010.conf" \
+    "$M2/etc/NetworkManager/conf.d/90-mb010.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override" \
+    "$M2/usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override"
+
+sync
+umount "$M1"
+umount "$M2"
+rmdir "$M1" "$M2"
+M1=""
+M2=""
+
+# 5. Final read-only fsck verification before detaching
+PATH="$PATH:/usr/sbin:/sbin" e2fsck -n "${L_DST}p1"
+PATH="$PATH:/usr/sbin:/sbin" e2fsck -n "${L_DST}p2"
+
+losetup -d "$L_DST"
+trap - EXIT
+chown 1000:1000 "$DST" 2>/dev/null || true
+chmod 0600 "$DST"
+ROOT_REPACK
+
+mv -f "$TMP_DST" "$DST_REAL"
+echo "Repack complete: $DST_REAL"
+
+# Run full offline audit on the newly repacked 4K image
+bash "${SCRIPT_DIR}/audit-endimage.sh" --img "$DST_REAL" --repo-rootfs "$REPO_ROOTFS"
