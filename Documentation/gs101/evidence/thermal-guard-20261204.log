@@ -1,0 +1,13 @@
+=== Thermal Guard 2026-12-04T16:43:56+01:00 host=172.16.42.1 max_mc=65000 ===
+UPTIME=300.79
+LOADAVG=0.26 0.20 0.10 1/217 6097
+CPUFREQ policy0 gov=schedutil cur_khz=1197000
+CPUFREQ policy4 gov=schedutil cur_khz=400000
+CPUFREQ policy6 gov=schedutil cur_khz=984000
+THERMAL_ZONE name=thermal_zone0 type=big-thermal temp_mc=50000
+THERMAL_ZONE name=thermal_zone1 type=max170xx_battery temp_mc=22000
+THERMAL_ZONE name=thermal_zone2 type=mid-thermal temp_mc=51000
+THERMAL_ZONE name=thermal_zone3 type=little-thermal temp_mc=51000
+THERMAL_ZONE name=thermal_zone4 type=g3d-thermal temp_mc=50000
+THERMAL_ZONE name=thermal_zone5 type=isp-thermal temp_mc=49000
+THERMAL_ZONE name=thermal_zone6 type=tpu-thermal temp_mc=50000

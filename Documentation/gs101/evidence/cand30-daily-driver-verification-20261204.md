@@ -28,3 +28,20 @@ Key commits on `main` included in this verified build:
 | **Charger & VBUS** | `#17` | `VBUS errors: 0` (`Failed to get vbus regulator handle` eliminated). `tcpm-source-psy-1-0025` `ONLINE=1` (`5000000` uV, `1500000` uA). `1-0066-charger` regmap confirms `0xb9=0x05` (`CHG_BUCK_ON`), `0xc2=0x3b` (`1500000` uA ILIM), `0xc5=0x2a` (`CHGINSEL=1`), `0xb5=0x60` (`VBUS_VALID`), transitioning from `STATUS=Charging` / `CHARGE_TYPE=Fast` / `ONLINE=1` (at `95%`) to `CHG_DTLS=DONE` (`STATUS=Full`, `CAPACITY=96`, `4.268` V). |
 | **Audio & Display** | `#19` | PulseAudio `17.0` running with `module-bluez5-discover` & `module-switch-on-connect`; `snd-usb-audio.ko.zst` present in `/lib/modules/7.3.0-rc6-gs101/kernel/sound/usb/`; `/etc/pulse/default.pa.d` mode `0755`. `gs101-display status` reports `fb0_blank=0 drm_status=connected drm_enabled=enabled backlight_nodes=none`. (Internal speakers use AoC DSP and OLED continuous brightness requires DSI panel driver; USB-C audio, BlueZ audio, and `fb0/blank` wake/blank are active.) |
 | **Phosh Desktop & Touch** | `#10` | `spi0.0` bound natively to `s6sy761`, `panfrost` loaded (`in use 3`), `phoc`, `phosh`, `squeekboard`, `pulseaudio` running; `text-scaling-factor=1.5`, `input-sources=[('xkb', 'us')]`, `screen-keyboard-enabled=true`; visual screenshot captured at `Documentation/gs101/evidence/issue10-image/phosh-cand30-scaling15.png` (`52` KiB, visually verified). |
+
+## 3. Post-5-Minute Idle Thermal Guard & `schedutil` Verification (`2b4affe10`)
+
+Following commit `2b4affe10` (`7.3.0-rc6-gs101 #23`), the permanent `performance`-governor lock was removed from kernel `.config` (`CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y`) and rootfs (`gs101-cpufreq-performance.service` deleted), journald size was capped (`SystemMaxUse=128M`, trimming live journals to `112M`), and `gs101_acpm_tmu` (`drivers/thermal/samsung/gs101_acpm_tmu.c`) exposed all 6 SoC die thermal zones over ACPM channel `9`:
+
+- `boot_a` (`cand30-debug-shell/boot.img`): `58e7f8097117b86cc5990f5af39b027b7e389a87dece71b0458fa4fb1f9a84f4`
+- `vendor_boot_a` (`cand30-debug-shell/vendor_boot.img`): `40aa55cc3747edac5641da94efd9a35e16f0bcde20d5ef9993b7814f22cf14f5`
+- `userdata` (`endimage-cand30-4k.img`): `9572cfb7ce95e7d5ebda5eddab2c8fa3010c2eccdebfea4b095c5eb39d340e0e`
+- Image audit with thermal guard (`audit-endimage.sh --thermal-log Documentation/gs101/evidence/thermal-guard-20261204.log`): `PASS=10 WARN=1 FAIL=0` (confirms `PERF_LOCK_PRESENT=false` and `7 reading(s) <= 65C`).
+- At `UPTIME=300.79` (5 min idle), `LOADAVG=0.26 0.20 0.10`, `95%` idle, `ACPM errors: 0`, `hci0` `UP RUNNING PSCAN`, governors `schedutil` (`policy0=1197000`, `policy4=400000`, `policy6=984000` kHz):
+  - `big-thermal`: `50000` m°C (`50.0` °C)
+  - `max170xx_battery`: `22000` m°C (`22.0` °C)
+  - `mid-thermal`: `51000` m°C (`51.0` °C)
+  - `little-thermal`: `51000` m°C (`51.0` °C)
+  - `g3d-thermal`: `50000` m°C (`50.0` °C)
+  - `isp-thermal`: `49000` m°C (`49.0` °C)
+  - `tpu-thermal`: `50000` m°C (`50.0` °C)
