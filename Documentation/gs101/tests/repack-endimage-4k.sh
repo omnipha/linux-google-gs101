@@ -231,11 +231,25 @@ do
     fi
 done
 
-# Fix extra modules & firmware ownership/permissions
-if [ -d "$M2/lib/modules/7.3.0-rc6-gs101/extra" ]; then
+# Fix extra modules & firmware ownership/permissions and sync updated cand29 modules/firmware if staged
+CAND29_MODS="${CAND29_MODS:-/home/gregor/phone-second-life-data/mb010/cand-images/cand29-modules}"
+CAND29_FW="${CAND29_FW:-/home/gregor/phone-second-life-data/mb010/cand-images/cand29-firmware}"
+if [ -d "$CAND29_MODS" ]; then
+    mkdir -p "$M2/lib/modules/7.3.0-rc6-gs101/extra"
+    rm -rf "$M2/lib/modules/7.3.0-rc6-gs101/kernel"
+    rm -f "$M2/lib/modules/7.3.0-rc6-gs101/extra/"*.bak "$M2/lib/modules/7.3.0-rc6-gs101/extra/"*.orig \
+          "$M2/lib/modules/7.3.0-rc6-gs101/extra/"{af_alg,algif_hash,algif_skcipher,cmac,ecc,ecdh_generic}.ko
+    cp -a "$CAND29_MODS/"* "$M2/lib/modules/7.3.0-rc6-gs101/"
+    PATH="$PATH:/usr/sbin:/sbin" depmod -b "$M2" 7.3.0-rc6-gs101
+    find "$M2/lib/modules/7.3.0-rc6-gs101" -type d -exec chown 0:0 {} + -exec chmod 0755 {} +
+    find "$M2/lib/modules/7.3.0-rc6-gs101" -type f -exec chown 0:0 {} + -exec chmod 0644 {} +
+elif [ -d "$M2/lib/modules/7.3.0-rc6-gs101/extra" ]; then
     chown -R 0:0 "$M2/lib/modules/7.3.0-rc6-gs101/extra"
     chmod 0755 "$M2/lib/modules/7.3.0-rc6-gs101/extra"
     chmod 0644 "$M2/lib/modules/7.3.0-rc6-gs101/extra/"*.ko
+fi
+if [ -d "$CAND29_FW" ] && [ -d "$M2/lib/firmware" ]; then
+    cp -a "$CAND29_FW/"* "$M2/lib/firmware/"
 fi
 if [ -d "$M2/lib/firmware" ]; then
     find "$M2/lib/firmware" -maxdepth 2 -type f -exec chown 0:0 {} + -exec chmod 0644 {} +
@@ -278,6 +292,7 @@ install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/modules-load.d/gs101-wifi.conf" \
     "$M2/etc/modules-load.d/gs101-wifi.conf"
 rm -f "$M2/etc/modprobe.d/99-issue15-no-bcmdhd.conf"
+rm -f "$M2/etc/systemd/system/sys-subsystem-net-devices-wlan0.device.wants/wlan0-up.service"
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/modprobe.d/99-gs101-bcmdhd-defer.conf" \
     "$M2/etc/modprobe.d/99-gs101-bcmdhd-defer.conf"
@@ -287,6 +302,40 @@ install -D -o 0 -g 0 -m 0644 \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/system/gs101-wifi-load.service" \
     "$M2/etc/systemd/system/gs101-wifi-load.service"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/nftables.d/11-wlan0-ssh.nft" \
+    "$M2/etc/nftables.d/11-wlan0-ssh.nft"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/resolved.conf.d/90-mdns.conf" \
+    "$M2/etc/systemd/resolved.conf.d/90-mdns.conf"
+
+# Preserve live PSK in MINDSTORMS.nmconnection while ensuring stable MAC, DHCP hostname, and mDNS
+if [ -f "$M2/etc/NetworkManager/system-connections/MINDSTORMS.nmconnection" ]; then
+    python3 - "$M2/etc/NetworkManager/system-connections/MINDSTORMS.nmconnection" <<'PYEOF'
+import configparser, sys
+p = sys.argv[1]
+cp = configparser.ConfigParser(interpolation=None)
+cp.optionxform = str
+cp.read(p)
+cp.setdefault('connection', {})
+cp['connection']['autoconnect-retries'] = '0'
+cp['connection']['mdns'] = '2'
+cp['connection']['llmnr'] = '2'
+cp.setdefault('wifi', {})
+cp['wifi']['cloned-mac-address'] = '00:90:4C:8F:C6:85'
+cp.setdefault('ipv4', {})
+cp['ipv4']['dhcp-client-id'] = 'mac'
+cp['ipv4']['dhcp-hostname'] = 'mb010'
+cp['ipv4']['dhcp-send-hostname'] = '1'
+cp['ipv4']['method'] = 'auto'
+cp.setdefault('ipv6', {})
+cp['ipv6']['dhcp-hostname'] = 'mb010'
+with open(p, 'w') as f:
+    cp.write(f, space_around_delimiters=False)
+PYEOF
+    chown 0:0 "$M2/etc/NetworkManager/system-connections/MINDSTORMS.nmconnection"
+    chmod 0600 "$M2/etc/NetworkManager/system-connections/MINDSTORMS.nmconnection"
+fi
 
 sync
 umount "$M1"

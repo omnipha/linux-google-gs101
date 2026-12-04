@@ -2,20 +2,29 @@
 id=MINDSTORMS
 uuid=6b0c2656-11f8-4e89-b541-0b5c102b0c26
 type=wifi
+autoconnect-retries=0
 interface-name=wlan0
+mdns=2
+llmnr=2
 
 [wifi]
 mode=infrastructure
 ssid=MINDSTORMS
 bssid=04:B4:FE:2A:4B:0E
 band=a
+cloned-mac-address=00:90:4C:8F:C6:85
 powersave=2
 
 [wifi-security]
 key-mgmt=wpa-psk
 
 [ipv4]
+dhcp-client-id=mac
+dhcp-hostname=mb010
+dhcp-send-hostname=1
 method=auto
 
 [ipv6]
+addr-gen-mode=default
+dhcp-hostname=mb010
 method=auto

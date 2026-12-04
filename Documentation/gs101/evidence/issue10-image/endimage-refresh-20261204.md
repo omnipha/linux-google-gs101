@@ -2,42 +2,33 @@
 
 **Date**: 2026-12-04
 **Target Hardware**: Google Pixel 6 Pro (`raven`, Tensor GS101 SoC, hostname `mb010`)
-**Issues**: [#10](https://github.com/omnipha/linux-google-gs101/issues/10), [#15](https://github.com/omnipha/linux-google-gs101/issues/15), [#16](https://github.com/omnipha/linux-google-gs101/issues/16)
+**Issues**: [#10](https://github.com/omnipha/linux-google-gs101/issues/10), [#17](https://github.com/omnipha/linux-google-gs101/issues/17), [#18](https://github.com/omnipha/linux-google-gs101/issues/18), [#19](https://github.com/omnipha/linux-google-gs101/issues/19)
 
 ---
 
-## 1. Offline `endimage-live-20261202-4k-fixed.img` Refresh & Audit
+## 1. Offline `endimage-live-20261202-4k-fixed.img` & `cand29-debug-shell` Build
 
-Updated [`Documentation/gs101/tests/repack-endimage-4k.sh`](../../tests/repack-endimage-4k.sh) to mirror the Issue #15 + Issue #16 verified overlay files (`etc/modules-load.d/gs101-wifi.conf`, `etc/modprobe.d/99-gs101-bcmdhd-defer.conf`, `etc/systemd/system/gs101-cpufreq-performance.service`, `etc/systemd/system/gs101-wifi-load.service`, and `sysinit.target.wants/gs101-cpufreq-performance.service` + `multi-user.target.wants/gs101-wifi-load.service` symlinks; removing `etc/modprobe.d/99-issue15-no-bcmdhd.conf`) alongside the Issue #14 `gs101-bt-init` fix and `0755`/`0644` (`0:0`) permissions, without touching the original `endimage-live-20261202.img` snapshot or overwriting `MINDSTORMS.nmconnection`.
+Updated [`Documentation/gs101/tests/repack-endimage-4k.sh`](../../tests/repack-endimage-4k.sh) to:
+- Sync fresh `7.3.0-rc6-gs101` kernel modules + uncompressed `extra/` overrides (`bcmdhd`, `hci_uart`, `btbcm`, `btqca`, `bluetooth`, `rfcomm`, `hidp`, `panfrost`, `gpu-sched`, `pci-exynos`, `cfg80211`, `rfkill`, `s6sy761_core`, `s6sy761_spi`) + `depmod`, removing stale `.bak`/`.orig`/duplicate crypto modules.
+- Install `regulatory.db` + `regulatory.db.p7s` into `/lib/firmware/`.
+- Sync `11-wlan0-ssh.nft` (SSH + mDNS + LLMNR over `wlan0`), `90-mdns.conf` (`MulticastDNS=yes`, `LLMNR=yes`), and remove residual `sys-subsystem-net-devices-wlan0.device.wants/wlan0-up.service`.
+- Update `MINDSTORMS.nmconnection` networking settings (`cloned-mac-address=00:90:4C:8F:C6:85`, `dhcp-client-id=mac`, `dhcp-hostname=mb010`, `dhcp-send-hostname=1`, `mdns=2`, `llmnr=2`) while preserving the existing live PSK (no PSK in git).
 
-- **Artifact**: `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-live-20261202-4k-fixed.img`
-- **Size**: `5,368,709,120` bytes
-- **SHA256**: `f043849a8ddd79dc26bb8d09c17bdfd980dd3cde7610c856de3ec1c1170d93de`
-- **Offline Audit (`audit-endimage.sh`)**: `PASS=8 WARN=2 FAIL=0`
-  - `SIG4K=True`, `HDR4K_CRC=True`, `PTAB4K_CRC=True`, `BAK4K_HDR=True`, `BAK4K_PTAB=True`
-  - `SUBPARTS_OK=true`, `FDISK_PART_COUNT=2`, `E2FSCK_P1=clean`, `E2FSCK_P2=clean`
-  - `P1_NONROOT=0`, `FSTAB_OWNER=0:0`, `ETC_BAD_PERM=0`, `MOD_BAD=0`, `FW_NONROOT=0`
-  - `BT_INIT_COMPLETE=true`, `OVERLAY_MISSING=0`, `OVERLAY_DIFF=0`, `NM_PSK_PRESENT=true`
-  - Remaining non-fatal warnings: residual `sys-subsystem-net-devices-wlan0.device.wants/wlan0-up.service` in historical snapshot and `1049 MiB` journal size.
+### Artifact Inventory & Audit Results
+
+- **4K GPT End-Image**: `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-live-20261202-4k-fixed.img` (`5,368,709,120` B)
+  - SHA256: `cda67bf46ebfb853cc23c2039e9d5a3c88461763f965070aec755369b05686b5`
+  - Offline Audit (`audit-endimage.sh`): **`PASS=8 WARN=1 FAIL=0`** (`SIG4K=True`, `SUBPARTS_OK=true`, `E2FSCK_P1=clean`, `E2FSCK_P2=clean`, `OVERLAY_MISSING=0`, `OVERLAY_DIFF=0`, `NM_PSK_PRESENT=true`, `BT_INIT_COMPLETE=true`, `WLAN0_UP_DEVICE_WANT=false`, `MOD_BAD=0`). Remaining warning: historical `1049 MiB` journal size.
+- **`cand29-debug-shell` Boot Pair** (preserves `cand28` 60 s auto-continue debug-shell escape hatch; updates kernel `#...` + 2-FDT `gs101-raven.dtb` with `samsung,s6sy791` touch + `max77759` DT wiring + `syscon-reboot` cold reboot fix + `ACPM` 500 ms + `CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE=y` + matched initramfs modules):
+  - `boot.img`: `4b30883c50cbb86b06fb86ef33af00fd9368bc9b1ea8e096e3167c09a1096907`
+  - `vendor_boot.img`: `0cfd8c04888411b85e912e63409d4b8cbfc0174263b543c118719c987e0b5828`
 - **`cand27` Overlay Bundle**:
-  - `cand27/SHA256SUMS`: `34` entries verified **OK**
-  - `cand27-rootfs.tar.gz` (`--owner=0 --group=0 --numeric-owner --sort=name`, `76` entries, `1,836,521` B): `94eb04267d2c3445f51a8d0b01292c892d6c52df3242cb0055edc0a781a6f3a2`
+  - `cand27/SHA256SUMS`: `49` entries verified **OK**
+  - `cand27-rootfs.tar.gz` (`--owner=0 --group=0 --numeric-owner --sort=name`, `93` entries, `2,907,824` B): `02aa760c5a134fb927ba107473311c10e82289aa04b3625d1e835dbaf341e028`
+- **Combined Flash Script (`--check` verified `rc=0`)**: [`Documentation/gs101/tests/flash-cand29-all.sh`](../../tests/flash-cand29-all.sh) (`boot_a` + `vendor_boot_a` + `userdata`).
 
 ---
 
-## 2. Live Device State (`mb010`, Boot Pair `cand28-debug-shell` v2)
+## 2. Blocker Recorded During Flash Transition
 
-- Currently running `cand28-debug-shell` v2 (`boot_a`: `4c172f54...`, `vendor_boot_a`: `ea14e7dd...`, kernel `7.3.0-rc6-gs101 #17`, 60 s unattended auto-continue self-recovery verified).
-- Verified across an unattended warm reboot + continuous `64.6 min` (`3889.73 s`) monitor ([Issue #16 Evidence](../issue16-acpm-wifi/acpm-dvfs-bcmdhd-fix-20261204.md)):
-  - `systemctl is-system-running = running`
-  - `gs101-cpufreq-performance.service` (`policy0/4/6 = performance`, `total_trans = 623/357/441` static)
-  - `gs101-wifi-load.service`: `bcmdhd` active, `wlan0:connected:MINDSTORMS`, `ping -I wlan0 -c 5 -W 2 1.1.1.1` `5/5 received` (`0%` loss, `10.993/17.900/30.536 ms`)
-  - `gs101-bt-init.service`: `hci0 UP RUNNING PSCAN`
-  - `0` `exynos-acpm-protocol` timeouts, `batt_temp=220` (`22.0 C`), `s6sy761` touch (`spi0.0`), `panfrost`, `phoc` + `phosh`, `sshd`, `RuntimeWatchdogSec=30s`.
-
----
-
-## 3. Remaining Gates for Issue #10
-
-1. **Owner Visual Acceptance**: Visual confirmation of `text-scaling-factor=1.5` on the Phosh display.
-2. **Final Non-Debug Boot Pair Flash**: Flashing final non-debug `boot_a` + `vendor_boot_a` (and `userdata` only after explicit `/home/user` backup if ever deployed from snapshot) after owner sign-off.
+Attempting `sudo reboot bootloader` from `cand28` (kernel `#17`, which predates commit `7bb4776fb`) invoked `REBOOT_COLD` instead of `REBOOT_WARM` and triggered the documented `PAD_CTRL_PWR_HOLD=0` USB wedge (`usb 1-1: device descriptor read/64, error -71`, `unable to enumerate USB device`), blocking automated entry into fastboot until hardware key reset (`Power + Vol-Down`). Once fastboot is entered, run `./Documentation/gs101/tests/flash-cand29-all.sh` and capture the Phosh `text-scaling-factor=1.5` screenshot (`grim`).

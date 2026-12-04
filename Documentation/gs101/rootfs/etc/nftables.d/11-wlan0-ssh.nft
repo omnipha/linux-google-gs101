@@ -1,0 +1,10 @@
+#!/usr/sbin/nft -f
+# /etc/nftables.d/11-wlan0-ssh.nft
+# Allow inbound SSH, mDNS (5353), and LLMNR (5355) over wlan0
+
+table inet filter {
+	chain input {
+		iifname "wlan0" tcp dport 22 accept comment "Accept SSH over wlan0"
+		iifname "wlan0" udp dport { 5353, 5355 } accept comment "Accept mDNS and LLMNR over wlan0"
+	}
+}
