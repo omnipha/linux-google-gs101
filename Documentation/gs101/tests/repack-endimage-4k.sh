@@ -221,7 +221,7 @@ chown 0:0 "$M2/etc/fstab"
 chmod 0644 "$M2/etc/fstab"
 
 for d in \
-    etc/systemd etc/systemd/system etc/systemd/user etc/systemd/resolved.conf.d etc/systemd/journald.conf.d \
+    etc/systemd etc/systemd/system etc/systemd/user etc/systemd/user/mobi.phosh.Shell.service.d etc/systemd/resolved.conf.d etc/systemd/journald.conf.d \
     etc/dconf etc/dconf/db etc/dconf/db/local.d \
     etc/pulse etc/pulse/default.pa.d \
     etc/udev etc/udev/rules.d \
@@ -346,6 +346,9 @@ ln -sfn /etc/systemd/system/gs101-mark-boot-successful.service \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/user/phosh-session.service" \
     "$M2/etc/systemd/user/phosh-session.service"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/user/mobi.phosh.Shell.service.d/90-unlocked.conf" \
+    "$M2/etc/systemd/user/mobi.phosh.Shell.service.d/90-unlocked.conf"
 if [ -d "$M2/home/user/.config/systemd/user" ]; then
     install -D -o 10000 -g 10000 -m 0644 \
         "$REPO_ROOTFS/etc/systemd/user/phosh-session.service" \
