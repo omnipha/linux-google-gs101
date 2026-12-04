@@ -285,6 +285,13 @@ else
 fi
 if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
    grep -q '^HandlePowerKey=ignore$' "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf" 2>/dev/null && \
+   grep -q '^IdleAction=ignore$' "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf" 2>/dev/null && \
+   grep -q '^AllowSuspend=no$' "$M2/etc/systemd/sleep.conf.d/90-gs101-nosuspend.conf" 2>/dev/null && \
+   [ "$(readlink "$M2/etc/systemd/system/sleep.target" 2>/dev/null)" = "/dev/null" ] && \
+   [ "$(readlink "$M2/etc/systemd/system/suspend.target" 2>/dev/null)" = "/dev/null" ] && \
+   [ "$(readlink "$M2/etc/systemd/system/hibernate.target" 2>/dev/null)" = "/dev/null" ] && \
+   [ "$(readlink "$M2/etc/systemd/system/hybrid-sleep.target" 2>/dev/null)" = "/dev/null" ] && \
+   [ "$(readlink "$M2/etc/systemd/system/suspend-then-hibernate.target" 2>/dev/null)" = "/dev/null" ] && \
    [ -f "$M2/usr/share/backgrounds/gs101-wallpaper.svg" ] && \
    grep -q "sleep-inactive-ac-type='nothing'" "$M2/etc/dconf/db/local.d/00-no-lockscreen" 2>/dev/null && \
    grep -q 'pam_systemd\.so' "$M2/etc/pam.d/phosh" 2>/dev/null && \

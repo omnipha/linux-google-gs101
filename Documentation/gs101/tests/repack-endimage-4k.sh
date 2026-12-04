@@ -352,6 +352,12 @@ install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/logind.conf.d/90-gs101-power.conf" \
     "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf"
 install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/sleep.conf.d/90-gs101-nosuspend.conf" \
+    "$M2/etc/systemd/sleep.conf.d/90-gs101-nosuspend.conf"
+for unit in sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target; do
+    ln -sfn /dev/null "$M2/etc/systemd/system/$unit"
+done
+install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/usr/share/backgrounds/gs101-wallpaper.svg" \
     "$M2/usr/share/backgrounds/gs101-wallpaper.svg"
 install -D -o 0 -g 0 -m 0644 \
