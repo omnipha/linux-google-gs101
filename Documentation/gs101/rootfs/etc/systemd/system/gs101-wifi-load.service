@@ -1,0 +1,13 @@
+[Unit]
+Description=Load GS101 BCM4389 Wi-Fi driver after udev settle
+After=local-fs.target systemd-modules-load.service systemd-udev-settle.service gs101-bt-init.service
+Wants=systemd-udev-settle.service
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/sbin/modprobe bcmdhd
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
