@@ -10,3 +10,11 @@ config EXYNOS_THERMAL
 	  the TMU, reports temperature and handles cooling action if defined.
 	  This driver uses the Exynos core thermal APIs and TMU configuration
 	  data from the supported SoCs.
+
+config GS101_ACPM_TMU
+	tristate "Google GS101 ACPM TMU thermal driver"
+	depends on THERMAL_OF && EXYNOS_ACPM_PROTOCOL
+	default ARCH_EXYNOS
+	help
+	  Thermal sensor driver for Google GS101 SoCs that reads die
+	  temperatures over the Exynos ACPM TMU IPC protocol.

@@ -221,7 +221,7 @@ chown 0:0 "$M2/etc/fstab"
 chmod 0644 "$M2/etc/fstab"
 
 for d in \
-    etc/systemd etc/systemd/system etc/systemd/resolved.conf.d \
+    etc/systemd etc/systemd/system etc/systemd/resolved.conf.d etc/systemd/journald.conf.d \
     etc/dconf etc/dconf/db etc/dconf/db/local.d \
     etc/pulse etc/pulse/default.pa.d \
     etc/udev etc/udev/rules.d \
@@ -274,8 +274,8 @@ ln -sfn /etc/systemd/system/gs101-bt-init.service \
     "$M2/etc/systemd/system/multi-user.target.wants/gs101-bt-init.service"
 ln -sfn /etc/systemd/system/gs101-bt-init.service \
     "$M2/etc/systemd/system/bluetooth.target.wants/gs101-bt-init.service"
-ln -sfn /etc/systemd/system/gs101-cpufreq-performance.service \
-    "$M2/etc/systemd/system/sysinit.target.wants/gs101-cpufreq-performance.service"
+rm -f "$M2/etc/systemd/system/sysinit.target.wants/gs101-cpufreq-performance.service" \
+      "$M2/etc/systemd/system/gs101-cpufreq-performance.service"
 ln -sfn /etc/systemd/system/gs101-wifi-load.service \
     "$M2/etc/systemd/system/multi-user.target.wants/gs101-wifi-load.service"
 
@@ -300,8 +300,8 @@ install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/modprobe.d/99-gs101-bcmdhd-defer.conf" \
     "$M2/etc/modprobe.d/99-gs101-bcmdhd-defer.conf"
 install -D -o 0 -g 0 -m 0644 \
-    "$REPO_ROOTFS/etc/systemd/system/gs101-cpufreq-performance.service" \
-    "$M2/etc/systemd/system/gs101-cpufreq-performance.service"
+    "$REPO_ROOTFS/etc/systemd/journald.conf.d/90-mb010-size.conf" \
+    "$M2/etc/systemd/journald.conf.d/90-mb010-size.conf"
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/system/gs101-wifi-load.service" \
     "$M2/etc/systemd/system/gs101-wifi-load.service"

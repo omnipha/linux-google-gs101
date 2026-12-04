@@ -12,14 +12,19 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 IMG="${1:-/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-live-20261202.img}"
 VENDOR_BOOT="${VENDOR_BOOT:-/home/gregor/phone-second-life-data/mb010/cand-images/cand27-vendor_boot.img}"
 REPO_ROOTFS="${REPO_ROOTFS:-${REPO_ROOT}/Documentation/gs101/rootfs}"
+THERMAL_LOG="${THERMAL_LOG:-}"
+THERMAL_HOST="${THERMAL_HOST:-}"
+THERMAL_MAX_C="${THERMAL_MAX_C:-65}"
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --img) IMG="$2"; shift 2 ;;
         --vendor-boot) VENDOR_BOOT="$2"; shift 2 ;;
         --repo-rootfs) REPO_ROOTFS="$2"; shift 2 ;;
+        --thermal-log) THERMAL_LOG="$2"; shift 2 ;;
+        --live-thermal) THERMAL_HOST="${2:-172.16.42.1}"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 [--img PATH] [--vendor-boot PATH] [--repo-rootfs PATH]"
+            echo "Usage: $0 [--img PATH] [--vendor-boot PATH] [--repo-rootfs PATH] [--thermal-log PATH] [--live-thermal IP]"
             exit 0
             ;;
         *) shift ;;
@@ -174,7 +179,7 @@ echo "P1_NONROOT=$P1_NONROOT"
 FSTAB_OWNER=$(stat -c "%u:%g" "$M2/etc/fstab" 2>/dev/null || echo "missing")
 echo "FSTAB_OWNER=$FSTAB_OWNER"
 
-ETC_BAD_PERM=$(find "$M2/etc/systemd" "$M2/etc/systemd/system" "$M2/etc/dconf" "$M2/etc/modules-load.d" "$M2/etc/iptables" "$M2/etc/init.d" "$M2/etc/phosh" "$M2/etc/sysctl.d" "$M2/etc/nftables.d" -maxdepth 0 \( ! -uid 0 -o ! -gid 0 -o -perm 0700 \) 2>/dev/null | wc -l)
+ETC_BAD_PERM=$(find "$M2/etc/systemd" "$M2/etc/systemd/system" "$M2/etc/systemd/resolved.conf.d" "$M2/etc/systemd/journald.conf.d" "$M2/etc/pulse" "$M2/etc/pulse/default.pa.d" "$M2/etc/udev/rules.d" "$M2/etc/dconf" "$M2/etc/modules-load.d" "$M2/etc/iptables" "$M2/etc/init.d" "$M2/etc/phosh" "$M2/etc/sysctl.d" "$M2/etc/nftables.d" -maxdepth 0 \( ! -uid 0 -o ! -gid 0 -o -perm 0700 \) 2>/dev/null | wc -l)
 echo "ETC_BAD_PERM=$ETC_BAD_PERM"
 
 MOD_BAD=$(find "$M2/lib/modules/7.3.0-rc6-gs101/extra" -type f \( ! -uid 0 -o ! -gid 0 -o ! -perm 0644 \) 2>/dev/null | wc -l)
@@ -241,6 +246,14 @@ else
     echo "WLAN0_UP_DEVICE_WANT=false"
 fi
 
+# Check performance-governor lock removed
+if [ -e "$M2/etc/systemd/system/gs101-cpufreq-performance.service" ] || \
+   [ -L "$M2/etc/systemd/system/sysinit.target.wants/gs101-cpufreq-performance.service" ]; then
+    echo "PERF_LOCK_PRESENT=true"
+else
+    echo "PERF_LOCK_PRESENT=false"
+fi
+
 # Journal size
 J_MB=$(du -sm "$M2/var/log/journal" 2>/dev/null | awk '{print $1}' || echo 0)
 echo "JOURNAL_MB=$J_MB"
@@ -300,9 +313,36 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         warn "Residual sys-subsystem-net-devices-wlan0.device.wants/wlan0-up.service present (known NM race)"
     fi
 
+    if [ "$(get_val PERF_LOCK_PRESENT)" = "true" ]; then
+        fail "gs101-cpufreq-performance.service lock still present in rootfs"
+    else
+        pass "Permanent cpufreq performance lock removed from rootfs"
+    fi
+
     JMB=$(get_val JOURNAL_MB)
     if [ "${JMB:-0}" -gt 200 ]; then
         warn "/var/log/journal occupies ${JMB} MiB in snapshot image"
+    fi
+fi
+
+if [ -n "$THERMAL_HOST" ]; then
+    if "${SCRIPT_DIR}/verify-thermal-guard.sh" --host "$THERMAL_HOST" --max-temp-c "$THERMAL_MAX_C"; then
+        pass "Live thermal guard <= ${THERMAL_MAX_C}C after 5 min idle (${THERMAL_HOST})"
+    else
+        fail "Live thermal guard failed (> ${THERMAL_MAX_C}C or performance lock) on ${THERMAL_HOST}"
+    fi
+elif [ -n "$THERMAL_LOG" ]; then
+    if [ ! -f "$THERMAL_LOG" ]; then
+        fail "Thermal guard log not found: $THERMAL_LOG"
+    else
+        MAX_MC=$((THERMAL_MAX_C * 1000))
+        OVER=$(awk -v max="$MAX_MC" '/THERMAL_ZONE/ { for (i=1;i<=NF;i++) if ($i ~ /^temp_mc=/) { split($i,a,"="); if (a[2]+0 > max) print $0 } }' "$THERMAL_LOG")
+        ZCNT=$(grep -c '^THERMAL_ZONE ' "$THERMAL_LOG" || true)
+        if [ "$ZCNT" -gt 0 ] && [ -z "$OVER" ]; then
+            pass "Logged thermal guard ($THERMAL_LOG): $ZCNT reading(s) <= ${THERMAL_MAX_C}C"
+        else
+            fail "Logged thermal guard failed ($THERMAL_LOG): zones=$ZCNT over=${OVER:-none}"
+        fi
     fi
 fi
 

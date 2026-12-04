@@ -11,6 +11,7 @@
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 #include <dt-bindings/soc/samsung,exynos-usi.h>
+#include <dt-bindings/thermal/thermal.h>
 
 / {
 	compatible = "google,gs101";
@@ -84,6 +85,7 @@
 			capacity-dmips-mhz = <250>;
 			dynamic-power-coefficient = <70>;
 			operating-points-v2 = <&cpucl0_opp_table>;
+			#cooling-cells = <2>;
 		};
 
 		cpu1: cpu@100 {
@@ -96,6 +98,7 @@
 			capacity-dmips-mhz = <250>;
 			dynamic-power-coefficient = <70>;
 			operating-points-v2 = <&cpucl0_opp_table>;
+			#cooling-cells = <2>;
 		};
 
 		cpu2: cpu@200 {
@@ -108,6 +111,7 @@
 			capacity-dmips-mhz = <250>;
 			dynamic-power-coefficient = <70>;
 			operating-points-v2 = <&cpucl0_opp_table>;
+			#cooling-cells = <2>;
 		};
 
 		cpu3: cpu@300 {
@@ -120,6 +124,7 @@
 			capacity-dmips-mhz = <250>;
 			dynamic-power-coefficient = <70>;
 			operating-points-v2 = <&cpucl0_opp_table>;
+			#cooling-cells = <2>;
 		};
 
 		cpu4: cpu@400 {
@@ -132,6 +137,7 @@
 			capacity-dmips-mhz = <620>;
 			dynamic-power-coefficient = <284>;
 			operating-points-v2 = <&cpucl1_opp_table>;
+			#cooling-cells = <2>;
 		};
 
 		cpu5: cpu@500 {
@@ -144,6 +150,7 @@
 			capacity-dmips-mhz = <620>;
 			dynamic-power-coefficient = <284>;
 			operating-points-v2 = <&cpucl1_opp_table>;
+			#cooling-cells = <2>;
 		};
 
 		cpu6: cpu@600 {
@@ -156,6 +163,7 @@
 			capacity-dmips-mhz = <1024>;
 			dynamic-power-coefficient = <650>;
 			operating-points-v2 = <&cpucl2_opp_table>;
+			#cooling-cells = <2>;
 		};
 
 		cpu7: cpu@700 {
@@ -168,6 +176,7 @@
 			capacity-dmips-mhz = <1024>;
 			dynamic-power-coefficient = <650>;
 			operating-points-v2 = <&cpucl2_opp_table>;
+			#cooling-cells = <2>;
 		};
 
 		idle-states {
@@ -494,6 +503,135 @@
 			#clock-cells = <1>;
 			mboxes = <&ap2apm_mailbox>;
 			shmem = <&apm_sram>;
+		};
+
+		acpm_tmu: thermal-sensor {
+			compatible = "google,gs101-acpm-tmu";
+			samsung,acpm-ipc = <&acpm_ipc>;
+			acpm-ipc-channel = <9>;
+			#thermal-sensor-cells = <1>;
+		};
+	};
+
+	thermal-zones {
+		big-thermal {
+			polling-delay-passive = <1000>;
+			polling-delay = <5000>;
+			thermal-sensors = <&acpm_tmu 0>;
+
+			trips {
+				big_alert: big-alert {
+					temperature = <75000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+				big_crit: big-crit {
+					temperature = <105000>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
+			};
+
+			cooling-maps {
+				map0 {
+					trip = <&big_alert>;
+					cooling-device = <&cpu6 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
+		};
+
+		mid-thermal {
+			polling-delay-passive = <1000>;
+			polling-delay = <5000>;
+			thermal-sensors = <&acpm_tmu 1>;
+
+			trips {
+				mid_alert: mid-alert {
+					temperature = <75000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+				mid_crit: mid-crit {
+					temperature = <105000>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
+			};
+
+			cooling-maps {
+				map0 {
+					trip = <&mid_alert>;
+					cooling-device = <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
+		};
+
+		little-thermal {
+			polling-delay-passive = <1000>;
+			polling-delay = <5000>;
+			thermal-sensors = <&acpm_tmu 2>;
+
+			trips {
+				little_alert: little-alert {
+					temperature = <75000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+				little_crit: little-crit {
+					temperature = <105000>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
+			};
+
+			cooling-maps {
+				map0 {
+					trip = <&little_alert>;
+					cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+				};
+			};
+		};
+
+		g3d-thermal {
+			polling-delay-passive = <1000>;
+			polling-delay = <5000>;
+			thermal-sensors = <&acpm_tmu 3>;
+
+			trips {
+				g3d_crit: g3d-crit {
+					temperature = <105000>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
+			};
+		};
+
+		isp-thermal {
+			polling-delay-passive = <1000>;
+			polling-delay = <5000>;
+			thermal-sensors = <&acpm_tmu 4>;
+
+			trips {
+				isp_crit: isp-crit {
+					temperature = <105000>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
+			};
+		};
+
+		tpu-thermal {
+			polling-delay-passive = <1000>;
+			polling-delay = <5000>;
+			thermal-sensors = <&acpm_tmu 5>;
+
+			trips {
+				tpu_crit: tpu-crit {
+					temperature = <105000>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
+			};
 		};
 	};
 
