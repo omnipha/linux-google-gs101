@@ -1,0 +1,65 @@
+=== GS101 (cand30) 3x Reboot Verification ===
+Started: 2026-12-04T20:57:31+01:00
+Baseline pre-test boot: Linux mb010 7.3.0-rc6-gs101 #23 SMP PREEMPT Fri Dec  4 16:32:28 CET 2026 aarch64 Linux
+ 20:57:31 up 3 min,  0 users,  load average: 0.22, 0.21, 0.08
+
+=== REBOOT CYCLE 1/3 (2026-12-04T20:57:31+01:00) ===
+USB disconnected at +15s
+USB re-enumerated at +36s: Bus 001 Device 104: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)
+SSH up on cycle 1 after +102s
+KERNEL=7.3.0-rc6-gs101 UPTIME=76.60 578.47
+PHOSH=active
+WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128 WLR_DRM_DEVICES=/dev/dri/card0 
+SQUEEKBOARD=running
+TEXT_SCALE=1.5
+GOVERNOR=schedutil
+PRINTK=4 4 1 4
+DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_TIMEOUT=0
+WLAN0=192.168.178.151/24
+HCI0=DOWN POWERED=
+THERMAL_MAX_C=60.0
+CHARGER=1/Full
+
+=== REBOOT CYCLE 2/3 (2026-12-04T20:59:22+01:00) ===
+USB disconnected at +15s
+USB re-enumerated at +37s: Bus 001 Device 106: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)
+SSH up on cycle 2 after +102s
+KERNEL=7.3.0-rc6-gs101 UPTIME=76.74 579.47
+PHOSH=active
+WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128 WLR_DRM_DEVICES=/dev/dri/card0 
+SQUEEKBOARD=running
+TEXT_SCALE=1.5
+GOVERNOR=schedutil
+PRINTK=4 4 1 4
+DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_TIMEOUT=0
+WLAN0=192.168.178.151/24
+HCI0=DOWN POWERED=
+THERMAL_MAX_C=58.0
+CHARGER=1/Full
+
+=== REBOOT CYCLE 3/3 (2026-12-04T21:01:13+01:00) ===
+USB disconnected at +16s
+USB re-enumerated at +25s: Bus 001 Device 108: ID 18d1:4ee0 Google Inc. Nexus/Pixel Device (fastboot)
+FASTBOOT on cycle 3: enter-reason: BL1 requested | slot-retry-count:a: 1 | slot-successful:a: no (Issue #22: A/B retry exhaustion)
+Recovering cycle 3 via guarded boot_a flash (restoring slot-retry-count:a=3) + fastboot reboot...
+Recovery SSH up after +85s
+KERNEL=7.3.0-rc6-gs101 UPTIME=77.82 585.11
+PHOSH=active
+WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128 WLR_DRM_DEVICES=/dev/dri/card0 
+SQUEEKBOARD=running
+TEXT_SCALE=1.5
+GOVERNOR=schedutil
+PRINTK=4 4 1 4
+DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_TIMEOUT=0
+WLAN0=192.168.178.151/24
+HCI0=DOWN POWERED=
+THERMAL_MAX_C=61.0
+CHARGER=1/Full
+
+=== 3x Reboot Verification Completed at 2026-12-04T21:03:13+01:00 ===

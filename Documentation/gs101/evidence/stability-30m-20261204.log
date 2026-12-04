@@ -1,0 +1,151 @@
+=== GS101 (cand30 #23) 30-Minute Stability & Thermal Soak ===
+Started: 2026-12-04T21:03:47+01:00
+
+--- SAMPLE t=0m (2026-12-04T21:03:47+01:00) ---
+UPTIME= 21:03:47 up 1 min,  0 users,  load average: 1.19, 0.37, 0.13
+PROC_UPTIME=112.68 837.94
+GOVERNOR=schedutil
+CPU_KHZ=c0:1803000 c4:1836000 c6:1277000
+THERMAL_ZONE thermal_zone0 type=max170xx_battery temp_mc=22000
+THERMAL_ZONE thermal_zone1 type=big-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone2 type=mid-thermal temp_mc=50000
+THERMAL_ZONE thermal_zone3 type=little-thermal temp_mc=50000
+THERMAL_ZONE thermal_zone4 type=g3d-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone5 type=isp-thermal temp_mc=47000
+THERMAL_ZONE thermal_zone6 type=tpu-thermal temp_mc=48000
+PHOSH=active running 0 
+SQUEEKBOARD=running
+WLAN0=192.168.178.151/24
+HCI0=DOWN INIT RUNNING POWERED=
+PRINTK=4 4 1 4 DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_ERR=0
+CHARGER=1/Full/4287968
+
+--- SAMPLE t=5m (2026-12-04T21:08:48+01:00) ---
+UPTIME= 21:08:48 up 6 min,  0 users,  load average: 0.16, 0.21, 0.11
+PROC_UPTIME=413.16 3126.40
+GOVERNOR=schedutil
+CPU_KHZ=c0:1704000 c4:1024000 c6:2048000
+THERMAL_ZONE thermal_zone0 type=max170xx_battery temp_mc=22000
+THERMAL_ZONE thermal_zone1 type=big-thermal temp_mc=48000
+THERMAL_ZONE thermal_zone2 type=mid-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone3 type=little-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone4 type=g3d-thermal temp_mc=48000
+THERMAL_ZONE thermal_zone5 type=isp-thermal temp_mc=46000
+THERMAL_ZONE thermal_zone6 type=tpu-thermal temp_mc=47000
+PHOSH=active running 0 
+SQUEEKBOARD=running
+WLAN0=192.168.178.151/24
+HCI0=UP RUNNING PSCAN POWERED=yes
+PRINTK=4 4 1 4 DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_ERR=0
+CHARGER=1/Full/4287500
+
+--- SAMPLE t=10m (2026-12-04T21:13:48+01:00) ---
+UPTIME= 21:13:48 up 11 min,  0 users,  load average: 0.08, 0.13, 0.09
+PROC_UPTIME=713.70 5428.47
+GOVERNOR=schedutil
+CPU_KHZ=c0:1803000 c4:553000 c6:1826000
+THERMAL_ZONE thermal_zone0 type=max170xx_battery temp_mc=22000
+THERMAL_ZONE thermal_zone1 type=big-thermal temp_mc=48000
+THERMAL_ZONE thermal_zone2 type=mid-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone3 type=little-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone4 type=g3d-thermal temp_mc=48000
+THERMAL_ZONE thermal_zone5 type=isp-thermal temp_mc=46000
+THERMAL_ZONE thermal_zone6 type=tpu-thermal temp_mc=47000
+PHOSH=active running 0 
+SQUEEKBOARD=running
+WLAN0=192.168.178.151/24
+HCI0=UP RUNNING PSCAN POWERED=yes
+PRINTK=4 4 1 4 DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_ERR=0
+CHARGER=1/Full/4287031
+
+--- SAMPLE t=15m (2026-12-04T21:18:49+01:00) ---
+UPTIME= 21:18:49 up 16 min,  0 users,  load average: 0.05, 0.11, 0.08
+PROC_UPTIME=1014.22 7731.07
+GOVERNOR=schedutil
+CPU_KHZ=c0:1803000 c4:910000 c6:500000
+THERMAL_ZONE thermal_zone0 type=max170xx_battery temp_mc=22000
+THERMAL_ZONE thermal_zone1 type=big-thermal temp_mc=48000
+THERMAL_ZONE thermal_zone2 type=mid-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone3 type=little-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone4 type=g3d-thermal temp_mc=48000
+THERMAL_ZONE thermal_zone5 type=isp-thermal temp_mc=46000
+THERMAL_ZONE thermal_zone6 type=tpu-thermal temp_mc=47000
+PHOSH=active running 0 
+SQUEEKBOARD=running
+WLAN0=192.168.178.151/24
+HCI0=UP RUNNING PSCAN POWERED=yes
+PRINTK=4 4 1 4 DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_ERR=0
+CHARGER=1/Full/4287500
+
+--- SAMPLE t=20m (2026-12-04T21:23:49+01:00) ---
+UPTIME= 21:23:49 up 21 min,  0 users,  load average: 0.11, 0.11, 0.09
+PROC_UPTIME=1314.73 10034.37
+GOVERNOR=schedutil
+CPU_KHZ=c0:1598000 c4:696000 c6:1426000
+THERMAL_ZONE thermal_zone0 type=max170xx_battery temp_mc=22000
+THERMAL_ZONE thermal_zone1 type=big-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone2 type=mid-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone3 type=little-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone4 type=g3d-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone5 type=isp-thermal temp_mc=46000
+THERMAL_ZONE thermal_zone6 type=tpu-thermal temp_mc=47000
+PHOSH=active running 0 
+SQUEEKBOARD=running
+WLAN0=192.168.178.151/24
+HCI0=UP RUNNING PSCAN POWERED=yes
+PRINTK=4 4 1 4 DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_ERR=0
+CHARGER=1/Full/4285781
+
+--- SAMPLE t=25m (2026-12-04T21:28:50+01:00) ---
+UPTIME= 21:28:50 up 26 min,  0 users,  load average: 0.05, 0.06, 0.07
+PROC_UPTIME=1615.30 12340.07
+GOVERNOR=schedutil
+CPU_KHZ=c0:1401000 c4:553000 c6:2048000
+THERMAL_ZONE thermal_zone0 type=max170xx_battery temp_mc=22000
+THERMAL_ZONE thermal_zone1 type=big-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone2 type=mid-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone3 type=little-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone4 type=g3d-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone5 type=isp-thermal temp_mc=47000
+THERMAL_ZONE thermal_zone6 type=tpu-thermal temp_mc=47000
+PHOSH=active running 0 
+SQUEEKBOARD=running
+WLAN0=192.168.178.151/24
+HCI0=UP RUNNING PSCAN POWERED=yes
+PRINTK=4 4 1 4 DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_ERR=0
+CHARGER=1/Full/4286093
+
+--- SAMPLE t=30m (2026-12-04T21:33:50+01:00) ---
+UPTIME= 21:33:50 up 31 min,  0 users,  load average: 0.02, 0.04, 0.06
+PROC_UPTIME=1915.76 14643.83
+GOVERNOR=schedutil
+CPU_KHZ=c0:1803000 c4:1663000 c6:1582000
+THERMAL_ZONE thermal_zone0 type=max170xx_battery temp_mc=22000
+THERMAL_ZONE thermal_zone1 type=big-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone2 type=mid-thermal temp_mc=50000
+THERMAL_ZONE thermal_zone3 type=little-thermal temp_mc=50000
+THERMAL_ZONE thermal_zone4 type=g3d-thermal temp_mc=49000
+THERMAL_ZONE thermal_zone5 type=isp-thermal temp_mc=47000
+THERMAL_ZONE thermal_zone6 type=tpu-thermal temp_mc=48000
+PHOSH=active running 0 
+SQUEEKBOARD=running
+WLAN0=192.168.178.151/24
+HCI0=UP RUNNING PSCAN POWERED=yes
+PRINTK=4 4 1 4 DHD_MSG_LEVEL=1
+SPAM_COUNT=0
+ACPM_ERR=0
+CHARGER=1/Full/4286093
+
+=== 30-Minute Stability & Thermal Soak Completed at 2026-12-04T21:33:51+01:00 ===

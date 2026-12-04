@@ -45,3 +45,28 @@ Following commit `2b4affe10` (`7.3.0-rc6-gs101 #23`), the permanent `performance
   - `g3d-thermal`: `50000` m°C (`50.0` °C)
   - `isp-thermal`: `49000` m°C (`49.0` °C)
   - `tpu-thermal`: `50000` m°C (`50.0` °C)
+
+## 4. Final `cand30` Verification: Issues #20, #21, 3x Reboot & 30-Min Thermal Soak (`6e05dcb87`)
+
+Deployed guarded `cand30` end-image (`flash-cand30-all.sh`, `boot_a` `58e7f8097117b86cc5990f5af39b027b7e389a87dece71b0458fa4fb1f9a84f4`, `vendor_boot_a` `5400e318390a2e6c9bba73d7039e9dcd2fdae6b0f16b0c4636ffcb6dd906432a`, `userdata` `c4ebaf90a5e9f9509091bdddd4853f86e00871beb181cb148d4ef08c761b4885`) and verified every daily-driver subsystem, 3-cycle reboot behavior, and 30-minute continuous thermal/stability soak:
+
+1. **Dynamic Phosh + Panfrost DRM/Render & Console Silence (#20, #21)**:
+   - `phosh-session.service` (`gs101-phosh-launch`) automatically selects whichever `/dev/dri/card[0-9]*` holds connector `Unknown-1` (`WLR_DRM_DEVICES=/dev/dri/card0` or `/dev/dri/card1` across boots) alongside `WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128` (`Panfrost` mapped in `/proc/$(pgrep -n phoc)/maps`).
+   - `wlr-randr`: `Unknown-1` `1440x3120 px, 60.000000 Hz`, `Scale: 2.500000`.
+   - `glmark2-es2-wayland -b shading:duration=2.0`: `GL_VENDOR: Mesa`, `GL_RENDERER: Mali-G68 MC20 (Panfrost)`, `GL_VERSION: OpenGL ES 3.1 Mesa 26.3.1`, `FPS: 405 FrameTime: 2.474 ms`, `glmark2 Score: 404`.
+   - Text scaling `1.5`, `screen-keyboard-enabled=true`, `squeekboard` running, D-Bus `sm.puri.OSK0.SetVisible true` -> `(<true>,)` -> `false` verified; fresh `grim` screenshot visually verified at `Documentation/gs101/evidence/issue10-image/phosh-cand30-scaling15.png`.
+   - `gs101-display status`/`off`/`on` verified `fb0_blank=0` -> `1` -> `0` (`backlight_nodes=none` on `simpledrm`).
+   - Touch & keys verified (`/proc/bus/input/devices`: `s6sy761` `event1`, `gpio-keys` `event0`; `touchmon.service` active); BT `hci0 UP RUNNING PSCAN`, `Powered: yes`; `wlan0` `192.168.178.151/24` (`ping 8.8.8.8` 2/2 0% loss); PulseAudio `module-bluez5-discover` & `auto_null` active (`aplay -l` no hardware soundcards — AoC DSP not in mainline, `#19`).
+   - `/proc/sys/kernel/printk = 4 4 1 4`, `dhd_msg_level = 1`, `DHCP ACK` / `PACKET COUNT` / `wdev null` `dmesg` spam lines = `0`.
+
+2. **3x Reboot Verification (`Documentation/gs101/evidence/reboot-3x-verification-20261204.log`)**:
+   - **Cycle 1/3** (`sudo reboot`): USB disconnect `+15s`, re-enumerated `+36s` (`18d1:d001`), SSH `+102s`; `phosh=active` (`WLR_DRM_DEVICES=/dev/dri/card0`, `WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128`), `squeekboard=running`, `TEXT_SCALE=1.5`, `GOVERNOR=schedutil`, `PRINTK=4 4 1 4`, `DHD_MSG_LEVEL=1`, `SPAM_COUNT=0`, `ACPM_TIMEOUT=0`, `WLAN0=192.168.178.151/24`, `THERMAL_MAX_C=60.0`.
+   - **Cycle 2/3** (`sudo reboot`): USB disconnect `+15s`, re-enumerated `+37s` (`18d1:d001`), SSH `+102s`; identical verified post-boot state (`THERMAL_MAX_C=58.0`, `SPAM_COUNT=0`, `ACPM_TIMEOUT=0`).
+   - **Cycle 3/3** (`sudo reboot`): Confirmed Pixel A/B retry exhaustion tracked in **Issue #22** (`enter-reason: BL1 requested | slot-retry-count:a: 1 | slot-successful:a: no`; `devinfo` intentionally untouched for safety). Guarded recovery via `boot_a` flash (`slot-retry-count:a` restored to `3`) + `fastboot reboot` returned to Linux SSH in `+85s`, verifying identical post-boot state (`THERMAL_MAX_C=61.0`, `SPAM_COUNT=0`, `ACPM_TIMEOUT=0`).
+
+3. **30-Minute Stability & Thermal Soak (`Documentation/gs101/evidence/stability-30m-20261204.log`) & Final Audit**:
+   - 7 samples across `t=0m..30m` (`UPTIME=31 min`, `PROC_UPTIME=1915.76s`, `load average: 0.02, 0.04, 0.06`):
+     - `schedutil` active throughout (`t=30m`: `c0:1803000 c4:1663000 c6:1582000` kHz).
+     - All 7 thermal zones stayed between `22.0` °C (`max170xx_battery`) and `50.0` °C (`mid-thermal` / `little-thermal` at `t=0m` & `t=30m`; `t=5m..25m` `46.0–49.0` °C), well below the `65.0` °C guard.
+     - `PHOSH=active running 0` restarts, `SQUEEKBOARD=running`, `WLAN0=192.168.178.151/24`, `HCI0=UP RUNNING PSCAN POWERED=yes` (`t=5m..30m`), `SPAM_COUNT=0`, `ACPM_ERR=0`, `CHARGER=1/Full/4286093`.
+   - Offline audit (`audit-endimage.sh --img .../endimage-cand30-4k.img --vendor-boot .../cand30-debug-shell/vendor_boot.img --thermal-log Documentation/gs101/evidence/stability-30m-20261204.log`): **`PASS=12 WARN=1 FAIL=0`** (`49 reading(s) <= 65C`).
