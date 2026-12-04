@@ -1,0 +1,13 @@
+[Unit]
+Description=Lock GS101 CPUFreq governor to performance to prevent ACPM ch:0 DVFS timeouts
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target gs101-wifi-load.service NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for g in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do [ -w "$g" ] && echo performance > "$g"; done'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

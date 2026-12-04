@@ -252,11 +252,15 @@ install -D -o 0 -g 0 -m 0755 \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/system/gs101-bt-init.service" \
     "$M2/etc/systemd/system/gs101-bt-init.service"
-mkdir -p "$M2/etc/systemd/system/multi-user.target.wants" "$M2/etc/systemd/system/bluetooth.target.wants"
+mkdir -p "$M2/etc/systemd/system/multi-user.target.wants" "$M2/etc/systemd/system/bluetooth.target.wants" "$M2/etc/systemd/system/sysinit.target.wants"
 ln -sfn /etc/systemd/system/gs101-bt-init.service \
     "$M2/etc/systemd/system/multi-user.target.wants/gs101-bt-init.service"
 ln -sfn /etc/systemd/system/gs101-bt-init.service \
     "$M2/etc/systemd/system/bluetooth.target.wants/gs101-bt-init.service"
+ln -sfn /etc/systemd/system/gs101-cpufreq-performance.service \
+    "$M2/etc/systemd/system/sysinit.target.wants/gs101-cpufreq-performance.service"
+ln -sfn /etc/systemd/system/gs101-wifi-load.service \
+    "$M2/etc/systemd/system/multi-user.target.wants/gs101-wifi-load.service"
 
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/sysctl.d/90-mb010-selfreset.conf" \
@@ -273,9 +277,13 @@ install -D -o 0 -g 0 -m 0644 \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/modules-load.d/gs101-wifi.conf" \
     "$M2/etc/modules-load.d/gs101-wifi.conf"
+rm -f "$M2/etc/modprobe.d/99-issue15-no-bcmdhd.conf"
 install -D -o 0 -g 0 -m 0644 \
-    "$REPO_ROOTFS/etc/modprobe.d/99-issue15-no-bcmdhd.conf" \
-    "$M2/etc/modprobe.d/99-issue15-no-bcmdhd.conf"
+    "$REPO_ROOTFS/etc/modprobe.d/99-gs101-bcmdhd-defer.conf" \
+    "$M2/etc/modprobe.d/99-gs101-bcmdhd-defer.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/system/gs101-cpufreq-performance.service" \
+    "$M2/etc/systemd/system/gs101-cpufreq-performance.service"
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/system/gs101-wifi-load.service" \
     "$M2/etc/systemd/system/gs101-wifi-load.service"

@@ -1,7 +1,7 @@
 [Unit]
-Description=Load GS101 BCM4389 Wi-Fi driver after udev settle
-After=local-fs.target systemd-modules-load.service systemd-udev-settle.service gs101-bt-init.service
-Wants=systemd-udev-settle.service
+Description=Load GS101 BCM4389 Wi-Fi driver after udev settle and cpufreq performance
+After=local-fs.target systemd-modules-load.service systemd-udev-settle.service gs101-bt-init.service gs101-cpufreq-performance.service
+Wants=systemd-udev-settle.service gs101-cpufreq-performance.service
 Before=NetworkManager.service
 
 [Service]
