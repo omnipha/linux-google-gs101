@@ -664,6 +664,7 @@ static const struct exynos_irq_chip gs101_wkup_irq_chip __initconst = {
 		.irq_set_wake = gs101_wkup_irq_set_wake,
 		.irq_request_resources = exynos_irq_request_resources,
 		.irq_release_resources = exynos_irq_release_resources,
+		.flags = IRQCHIP_ENABLE_WAKEUP_ON_SUSPEND,
 	},
 	.eint_con = EXYNOS7_WKUP_ECON_OFFSET,
 	.eint_mask = EXYNOS7_WKUP_EMASK_OFFSET,
