@@ -236,6 +236,9 @@ static int gs101_ufs_drv_init(struct exynos_ufs *ufs)
 	/* Enable clock gating and hibern8 */
 	hba->caps |= UFSHCD_CAP_CLK_GATING | UFSHCD_CAP_HIBERN8_WITH_CLK_GATING;
 
+	/* Match reference GS101 system suspend (UFS_PM_LVL_5: powerdown + link off) */
+	hba->spm_lvl = UFS_PM_LVL_5;
+
 	/* set ACG to be controlled by UFS_ACG_DISABLE */
 	reg = hci_readl(ufs, HCI_IOP_ACG_DISABLE);
 	hci_writel(ufs, reg & (~HCI_IOP_ACG_DISABLE_EN), HCI_IOP_ACG_DISABLE);
@@ -1805,7 +1808,8 @@ static void exynos_ufs_hibern8_notify(struct ufs_hba *hba,
 
 static int gs101_ufs_suspend(struct exynos_ufs *ufs)
 {
-	hci_writel(ufs, 0 << 0, HCI_GPIO_OUT);
+	if (ufshcd_is_link_off(ufs->hba))
+		hci_writel(ufs, 0 << 0, HCI_GPIO_OUT);
 	return 0;
 }
 
@@ -1820,8 +1824,12 @@ static int exynos_ufs_suspend(struct ufs_hba *hba, enum ufs_pm_op pm_op,
 	if (ufs->drv_data->suspend)
 		ufs->drv_data->suspend(ufs);
 
-	if (!ufshcd_is_link_active(hba))
+	if (ufshcd_is_link_off(hba)) {
 		phy_power_off(ufs->phy);
+		phy_exit(ufs->phy);
+	} else if (!ufshcd_is_link_active(hba)) {
+		phy_power_off(ufs->phy);
+	}
 
 	return 0;
 }
@@ -1830,7 +1838,12 @@ static int exynos_ufs_resume(struct ufs_hba *hba, enum ufs_pm_op pm_op)
 {
 	struct exynos_ufs *ufs = ufshcd_get_variant(hba);
 
-	if (!ufshcd_is_link_active(hba))
+	/*
+	 * When link was powered off (UFS_PM_LVL_5), ufshcd_reset_and_restore()
+	 * runs exynos_ufs_pre_link() -> exynos_ufs_phy_init() which calls
+	 * phy_init() + phy_power_on(). Only power_on directly on hibern8 resume.
+	 */
+	if (!ufshcd_is_link_active(hba) && !ufshcd_is_link_off(hba))
 		phy_power_on(ufs->phy);
 
 	exynos_ufs_config_smu(ufs);

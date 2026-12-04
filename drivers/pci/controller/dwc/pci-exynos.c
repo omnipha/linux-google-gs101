@@ -1011,7 +1011,31 @@ static int exynos_pcie_resume_noirq(struct device *dev)
 	return dw_pcie_wait_for_link(pci);
 }
 
+static int exynos_pcie_set_skip_bus_pm(struct pci_dev *pdev, void *data)
+{
+	pdev->skip_bus_pm = *(bool *)data;
+	return 0;
+}
+
+static int exynos_pcie_suspend_late(struct device *dev)
+{
+	struct exynos_pcie *ep = dev_get_drvdata(dev);
+	struct dw_pcie_rp *pp = &ep->pci.pp;
+	bool skip = true;
+
+	/*
+	 * Keep GS101 PCIe endpoints in D0 across s2idle rather than triggering
+	 * D3hot without controller L2/PME_Turn_Off support.
+	 */
+	if (ep->is_gs101 && pm_suspend_target_state == PM_SUSPEND_TO_IDLE &&
+	    pp->bridge && pp->bridge->bus)
+		pci_walk_bus(pp->bridge->bus, exynos_pcie_set_skip_bus_pm, &skip);
+
+	return 0;
+}
+
 static const struct dev_pm_ops exynos_pcie_pm_ops = {
+	LATE_SYSTEM_SLEEP_PM_OPS(exynos_pcie_suspend_late, NULL)
 	NOIRQ_SYSTEM_SLEEP_PM_OPS(exynos_pcie_suspend_noirq,
 				  exynos_pcie_resume_noirq)
 };
