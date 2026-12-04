@@ -11,6 +11,7 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#include <linux/pm.h>
 #include <linux/slab.h>
 #include <linux/thermal.h>
 #include <linux/units.h>
@@ -19,6 +20,11 @@
 
 #define GS101_ACPM_TMU_DEFAULT_CHAN	9
 #define GS101_ACPM_TMU_MAX_ZONES	6
+
+struct gs101_acpm_tmu_priv {
+	struct acpm_handle *acpm;
+	u32 chan_id;
+};
 
 struct gs101_acpm_tmu_sensor {
 	struct acpm_handle *acpm;
@@ -49,6 +55,7 @@ static const struct thermal_zone_device_ops gs101_acpm_tmu_ops = {
 static int gs101_acpm_tmu_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
+	struct gs101_acpm_tmu_priv *priv;
 	struct acpm_handle *acpm;
 	u32 chan_id = GS101_ACPM_TMU_DEFAULT_CHAN;
 	int registered = 0;
@@ -60,6 +67,14 @@ static int gs101_acpm_tmu_probe(struct platform_device *pdev)
 				     "Failed to get ACPM IPC handle\n");
 
 	of_property_read_u32(dev->of_node, "acpm-ipc-channel", &chan_id);
+
+	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
+	if (!priv)
+		return -ENOMEM;
+
+	priv->acpm = acpm;
+	priv->chan_id = chan_id;
+	platform_set_drvdata(pdev, priv);
 
 	ret = acpm->ops->tmu.init(acpm, chan_id);
 	if (ret)
@@ -100,6 +115,40 @@ static int gs101_acpm_tmu_probe(struct platform_device *pdev)
 	return 0;
 }
 
+static int gs101_acpm_tmu_suspend(struct device *dev)
+{
+	struct gs101_acpm_tmu_priv *priv = dev_get_drvdata(dev);
+	int ret;
+
+	if (!priv->acpm->ops->tmu.suspend)
+		return 0;
+
+	ret = priv->acpm->ops->tmu.suspend(priv->acpm, priv->chan_id);
+	if (ret)
+		dev_warn(dev, "ACPM TMU suspend failed: %d\n", ret);
+
+	return 0;
+}
+
+static int gs101_acpm_tmu_resume(struct device *dev)
+{
+	struct gs101_acpm_tmu_priv *priv = dev_get_drvdata(dev);
+	int ret;
+
+	if (!priv->acpm->ops->tmu.resume)
+		return 0;
+
+	ret = priv->acpm->ops->tmu.resume(priv->acpm, priv->chan_id);
+	if (ret)
+		dev_warn(dev, "ACPM TMU resume failed: %d\n", ret);
+
+	return 0;
+}
+
+static DEFINE_SIMPLE_DEV_PM_OPS(gs101_acpm_tmu_pm_ops,
+				gs101_acpm_tmu_suspend,
+				gs101_acpm_tmu_resume);
+
 static const struct of_device_id gs101_acpm_tmu_match[] = {
 	{ .compatible = "google,gs101-acpm-tmu" },
 	{ }
@@ -111,6 +160,7 @@ static struct platform_driver gs101_acpm_tmu_driver = {
 	.driver = {
 		.name = "gs101-acpm-tmu",
 		.of_match_table = gs101_acpm_tmu_match,
+		.pm = pm_sleep_ptr(&gs101_acpm_tmu_pm_ops),
 	},
 };
 module_platform_driver(gs101_acpm_tmu_driver);
