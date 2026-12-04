@@ -30,7 +30,28 @@
 
 ---
 
-## 2. Ready-to-Run Next Steps on Operator Unblock
+## 2. Second Bounded Poll + One-Shot Fastboot Watcher (`12:27:20` – `12:32:40 CET`)
+
+- **Script**: `/home/gregor/phone-second-life-data/mb010/flash-scripts/watcher-issue15-20261204.sh`
+- **Log**: `/home/gregor/phone-second-life-data/mb010/flash-scripts/watcher-issue15-20261204.log`
+- **Hard Cap**: `300 s` (`5 s` probe cadence for `fastboot devices`, `172.16.42.1:22`, `172.16.42.1:23`, `/dev/ttyACM*`, and ICMP; `60 s` summary log interval; one-shot SHA256- and identity-gated `flash-cand28-debug-shell.sh` trigger on `fastboot` detection)
+- **Window**: `2026-12-04T12:27:20+01:00` – `2026-12-04T12:32:40+01:00`
+
+```text
+=== Watcher start: 2026-12-04T12:27:20+01:00 (max=300s, check=5s, log_interval=60s) ===
+[2026-12-04T12:27:20+01:00] t+0s/300s: usb='Bus 001 Device 032: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)' ping=ok ssh=closed telnet23=closed ttyACM=none fastboot=none
+[2026-12-04T12:28:24+01:00] t+60s/300s: usb='Bus 001 Device 032: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)' ping=ok ssh=closed telnet23=closed ttyACM=none fastboot=none
+[2026-12-04T12:29:28+01:00] t+120s/300s: usb='Bus 001 Device 032: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)' ping=ok ssh=closed telnet23=closed ttyACM=none fastboot=none
+[2026-12-04T12:30:32+01:00] t+180s/300s: usb='Bus 001 Device 032: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)' ping=ok ssh=closed telnet23=closed ttyACM=none fastboot=none
+[2026-12-04T12:31:36+01:00] t+240s/300s: usb='Bus 001 Device 032: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)' ping=ok ssh=closed telnet23=closed ttyACM=none fastboot=none
+[2026-12-04T12:32:40+01:00] EVENT=TIMEOUT after 300s
+```
+
+Watcher exited cleanly at the `300 s` cap with zero flash attempted (`PACKAGE_BLOCKED`).
+
+---
+
+## 3. Ready-to-Run Next Steps on Operator Unblock
 
 1. **Path (a) — Press `Volume-Up` on the Pixel 6 Pro**:
    - Advances past the `cand26-debug-shell` `check_filesystem` keywait into the already-patched `/sysroot` boot (`gs101-wifi-load.service`, normalized permissions, `sec_touch.ko` removed, cleaned `90-mb010-selfreset.conf`).
