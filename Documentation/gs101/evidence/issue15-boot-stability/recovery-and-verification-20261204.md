@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-04  
 **Target Hardware**: Google Pixel 6 Pro (`raven`, Tensor GS101 SoC, hostname `mb010`)  
-**Boot Pair**: `cand28-debug-shell` (`boot_a`: `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9`, `vendor_boot_a`: `0b7a2ea62e1f0792f6fb11ca25aec346ef46ee462d55e642d46b4a63f322ecd6`, kernel `7.3.0-rc6-gs101 #17`)  
+**Boot Pair**: `cand28-debug-shell` v2 (`boot_a`: `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9`, `vendor_boot_a`: `ea14e7dd6f93ee5892b8ffb3b22e691ddf3db97969ee61172382027999b026b4` [v1 `0b7a2ea6...`], kernel `7.3.0-rc6-gs101 #17`)
 **Issues**: [#15](https://github.com/omnipha/linux-google-gs101/issues/15) (containment & stability verified) -> Follow-up [#16](https://github.com/omnipha/linux-google-gs101/issues/16) (`bcmdhd` <-> `exynos-acpm-protocol`)
 
 ---
@@ -75,3 +75,16 @@ Verified rootfs changes mirrored into `Documentation/gs101/rootfs/` and `/home/g
 5. **Repacked Tarball & Depot Checksums**:
    - `cand27/SHA256SUMS`: `33` entries verified **OK**.
    - `cand27-rootfs.tar.gz` (`--owner=0 --group=0 --numeric-owner --sort=name`, `73` entries, `1,836,217` B): `37b53995e4cf7218ff4a342c2d45c306a35bf20051c0b30494ab2cd1d8c89f4e` (appended to `/home/gregor/phone-second-life-data/mb010/cand-images/SHA256SUMS`).
+
+---
+
+## 5. `cand28-debug-shell` v2 (60 s Auto-Continue Self-Recovery) Flash & Unattended Verification
+
+- **Initramfs update**: Added 60 s auto-continue timer in `debug_shell()` (`init_functions.sh`, `pmos_hold_boot` creates `/tmp/debug_shell_hold` to pause when interactive debugging is needed); repacked `cand28-debug-shell/vendor_boot.img` (`24,492,032` B, SHA256 `ea14e7dd6f93ee5892b8ffb3b22e691ddf3db97969ee61172382027999b026b4`).
+- **Unattended reboot to fastboot**: Set `/sys/kernel/reboot/mode = warm` over SSH (`13:48:58`), executed `sudo reboot bootloader`, fastboot ready at `+16 s`.
+- **Guarded flash (`flash-cand28-debug-shell.sh`, `13:49:14`)**:
+  - SHA256 + `product=raven` + `serialno` SHA256 gates passed; before/after `getvar` (`current-slot: a`, `unlocked: yes`, `slot-successful:a: no`, `slot-unbootable:a: no`); flashed only `boot_a` (`0.572s`) and `vendor_boot_a` (`0.966s`); zero `set_active`/`erase`/`relock`.
+  - `fastboot reboot` -> `TCP/23` ready at `13:49:39+01:00`.
+- **Unattended 60 s auto-continue proof (zero TCP/23 interaction, zero keypress)**:
+  - `AUTO_CONTINUE_SSH_UP at +60.1s` (`2026-12-04T13:50:39+01:00`).
+  - Post-boot SSH check (`13:51:25`–`13:51:32`): `systemctl is-system-running = running`, `hci0 UP RUNNING PSCAN` (`43:89:00:00:76:93`), `s6sy761` (`spi0.0`), `seatd` + `phoc` + `phosh` + `squeekboard`, `fb0/blank = 0`, `0` `exynos-acpm-protocol` timeouts.

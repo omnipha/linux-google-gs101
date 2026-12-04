@@ -270,6 +270,15 @@ install -D -o 0 -g 0 -m 0644 \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override" \
     "$M2/usr/share/glib-2.0/schemas/00_org.gnome.desktop.interface.gschema.override"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/modules-load.d/gs101-wifi.conf" \
+    "$M2/etc/modules-load.d/gs101-wifi.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/modprobe.d/99-issue15-no-bcmdhd.conf" \
+    "$M2/etc/modprobe.d/99-issue15-no-bcmdhd.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/system/gs101-wifi-load.service" \
+    "$M2/etc/systemd/system/gs101-wifi-load.service"
 
 sync
 umount "$M1"
