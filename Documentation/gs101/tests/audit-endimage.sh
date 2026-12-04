@@ -272,6 +272,17 @@ if [ -x "$M2/usr/local/bin/gs101-bootctrl" ] && \
 else
     echo "BOOTCTRL_ENABLED=false"
 fi
+if [ -x "$M2/usr/local/bin/gs101-phosh-launch" ] && \
+   grep -q '^ExecStart=/usr/libexec/phosh -U$' "$M2/etc/systemd/user/mobi.phosh.Shell.service.d/90-unlocked.conf" 2>/dev/null; then
+    echo "PHOSH_UNLOCK_OK=true"
+else
+    echo "PHOSH_UNLOCK_OK=false"
+fi
+if grep -q '^SystemMaxUse=128M$' "$M2/etc/systemd/journald.conf.d/90-mb010-size.conf" 2>/dev/null; then
+    echo "JOURNAL_CONF_OK=true"
+else
+    echo "JOURNAL_CONF_OK=false"
+fi
 
 # Journal size
 J_MB=$(du -sm "$M2/var/log/journal" 2>/dev/null | awk '{print $1}' || echo 0)
@@ -356,9 +367,19 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         fail "Issue #22 gs101-mark-boot-successful.service missing or disabled"
     fi
 
+    if [ "$(get_val PHOSH_UNLOCK_OK)" = "true" ]; then
+        pass "Issue #23 Phosh unattended unlock (-U) drop-in and DRM launcher present"
+    else
+        fail "Issue #23 Phosh unlock drop-in or gs101-phosh-launch missing"
+    fi
+
     JMB=$(get_val JOURNAL_MB)
-    if [ "${JMB:-0}" -gt 200 ]; then
-        warn "/var/log/journal occupies ${JMB} MiB in snapshot image"
+    if [ "$(get_val JOURNAL_CONF_OK)" = "true" ] && [ "${JMB:-9999}" -le 128 ]; then
+        pass "Issue #26 journald SystemMaxUse=128M configured and /var/log/journal trimmed (${JMB} MiB)"
+    elif [ "$(get_val JOURNAL_CONF_OK)" != "true" ]; then
+        fail "Issue #26 /etc/systemd/journald.conf.d/90-mb010-size.conf missing or wrong"
+    else
+        warn "/var/log/journal occupies ${JMB} MiB (> 128 MiB cap) in snapshot image"
     fi
 fi
 

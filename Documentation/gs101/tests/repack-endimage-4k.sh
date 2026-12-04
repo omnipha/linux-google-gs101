@@ -302,6 +302,20 @@ install -D -o 0 -g 0 -m 0644 \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/journald.conf.d/90-mb010-size.conf" \
     "$M2/etc/systemd/journald.conf.d/90-mb010-size.conf"
+if [ -d "$M2/var/log/journal" ]; then
+    for jdir in "$M2/var/log/journal/"*; do
+        [ -d "$jdir" ] || continue
+        rm -f "$jdir/"*@*.journal~
+        if command -v journalctl >/dev/null 2>&1; then
+            journalctl --directory="$jdir" --vacuum-size=64M >/dev/null 2>&1 || true
+        fi
+        while [ "$(du -sm "$jdir" | awk '{print $1}')" -gt 96 ]; do
+            oldest=$(find "$jdir" -maxdepth 1 -type f -name '*@*.journal*' -printf '%T@ %p\n' | sort -n | head -n1 | cut -d' ' -f2-)
+            [ -n "$oldest" ] || break
+            rm -f "$oldest"
+        done
+    done
+fi
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/system/gs101-wifi-load.service" \
     "$M2/etc/systemd/system/gs101-wifi-load.service"
