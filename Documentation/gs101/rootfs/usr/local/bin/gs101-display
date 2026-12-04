@@ -1,0 +1,44 @@
+#!/bin/sh
+# /usr/local/bin/gs101-display — Display blank/wake & simpledrm status helper for GS101 (raven)
+set -eu
+
+FB_BLANK="/sys/class/graphics/fb0/blank"
+DRM_CONN="/sys/class/drm/card0-Unknown-1"
+
+show_status() {
+    bl="$(ls -A /sys/class/backlight 2>/dev/null || true)"
+    blank="$(cat "$FB_BLANK" 2>/dev/null || echo unknown)"
+    conn_status="$(cat "$DRM_CONN/status" 2>/dev/null || echo unknown)"
+    conn_enabled="$(cat "$DRM_CONN/enabled" 2>/dev/null || echo unknown)"
+    echo "fb0_blank=${blank} drm_status=${conn_status} drm_enabled=${conn_enabled} backlight_nodes=${bl:-none}"
+    if [ -z "$bl" ]; then
+        echo "note: simpledrm exposes blank/wake via fb0/blank; continuous OLED dimming requires MIPI-DSI panel driver"
+    fi
+}
+
+case "${1:-status}" in
+    on|wake|0)
+        echo 0 > "$FB_BLANK"
+        show_status
+        ;;
+    off|blank|1)
+        echo 1 > "$FB_BLANK"
+        show_status
+        ;;
+    toggle)
+        cur="$(cat "$FB_BLANK" 2>/dev/null || echo 0)"
+        if [ "$cur" = "0" ]; then
+            echo 1 > "$FB_BLANK"
+        else
+            echo 0 > "$FB_BLANK"
+        fi
+        show_status
+        ;;
+    status)
+        show_status
+        ;;
+    *)
+        echo "Usage: gs101-display {on|off|toggle|status}" >&2
+        exit 2
+        ;;
+esac

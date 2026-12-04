@@ -1,0 +1,7 @@
+# /etc/dconf/db/local.d/02-keyboard-audio
+# Default Squeekboard OSK and XKB keyboard layout for Google Pixel 6 Pro (raven)
+[org/gnome/desktop/input-sources]
+sources=[('xkb', 'us')]
+
+[org/gnome/desktop/a11y/applications]
+screen-keyboard-enabled=true

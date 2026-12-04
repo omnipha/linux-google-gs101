@@ -308,6 +308,45 @@ install -D -o 0 -g 0 -m 0644 \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/resolved.conf.d/90-mdns.conf" \
     "$M2/etc/systemd/resolved.conf.d/90-mdns.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/hostname" \
+    "$M2/etc/hostname"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/hosts" \
+    "$M2/etc/hosts"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/dconf/db/local.d/02-keyboard-audio" \
+    "$M2/etc/dconf/db/local.d/02-keyboard-audio"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/dconf/db/local" \
+    "$M2/etc/dconf/db/local"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/pulse/default.pa.d/90-gs101-audio.pa" \
+    "$M2/etc/pulse/default.pa.d/90-gs101-audio.pa"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/udev/rules.d/90-fb-blank-perm.rules" \
+    "$M2/etc/udev/rules.d/90-fb-blank-perm.rules"
+install -D -o 0 -g 0 -m 0755 \
+    "$REPO_ROOTFS/usr/local/bin/gs101-display" \
+    "$M2/usr/local/bin/gs101-display"
+
+if command -v glib-compile-schemas >/dev/null 2>&1 && [ -d "$M2/usr/share/glib-2.0/schemas" ]; then
+    glib-compile-schemas "$M2/usr/share/glib-2.0/schemas"
+    chmod 0644 "$M2/usr/share/glib-2.0/schemas/gschemas.compiled" 2>/dev/null || true
+fi
+
+# Install daily-driver audio/regulatory/curl packages via x86_64 apk.static if missing
+APK_STATIC="${APK_STATIC:-/home/gregor/phone-second-life-data/mb010/image-build/work-issue1-candidate/apk.static}"
+if [ -x "$APK_STATIC" ] && { [ ! -x "$M2/usr/bin/pactl" ] || [ ! -x "$M2/usr/bin/aplay" ] || [ ! -f "$M2/lib/firmware/regulatory.db" ]; }; then
+    if "$APK_STATIC" --root "$M2" --arch aarch64 add --no-cache --no-scripts wireless-regdb pulseaudio-utils alsa-utils alsa-ucm-conf curl; then
+        mkdir -p "$M2/etc/systemd/system/sound.target.wants"
+        chmod 0755 "$M2/etc/systemd/system/sound.target.wants"
+        [ -f "$M2/usr/lib/systemd/system/alsa-restore.service" ] && \
+            ln -sfn /usr/lib/systemd/system/alsa-restore.service "$M2/etc/systemd/system/sound.target.wants/alsa-restore.service"
+        [ -f "$M2/usr/lib/systemd/system/alsa-state.service" ] && \
+            ln -sfn /usr/lib/systemd/system/alsa-state.service "$M2/etc/systemd/system/sound.target.wants/alsa-state.service"
+    fi
+fi
 
 # Preserve live PSK in MINDSTORMS.nmconnection while ensuring stable MAC, DHCP hostname, and mDNS
 if [ -f "$M2/etc/NetworkManager/system-connections/MINDSTORMS.nmconnection" ]; then

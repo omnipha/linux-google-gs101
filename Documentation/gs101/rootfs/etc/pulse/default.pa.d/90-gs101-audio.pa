@@ -1,0 +1,2 @@
+# Prefer USB-C UAC and BlueZ A2DP audio sinks automatically when attached
+load-module module-switch-on-connect

@@ -1,0 +1,2 @@
+# Allow video group to control simpledrm framebuffer blank/wake via /sys/class/graphics/fb0/blank
+ACTION=="add|change", SUBSYSTEM=="graphics", KERNEL=="fb0", RUN+="/bin/chgrp video /sys/class/graphics/%k/blank", RUN+="/bin/chmod 0664 /sys/class/graphics/%k/blank"
