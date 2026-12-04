@@ -3,14 +3,24 @@
 set -eu
 
 FB_BLANK="/sys/class/graphics/fb0/blank"
-DRM_CONN="/sys/class/drm/card0-Unknown-1"
+DRM_CONN=""
+for c in /sys/class/drm/card[0-9]*-*; do
+    if [ -e "$c/status" ]; then
+        DRM_CONN="$c"
+        break
+    fi
+done
 
 show_status() {
     bl="$(ls -A /sys/class/backlight 2>/dev/null || true)"
     blank="$(cat "$FB_BLANK" 2>/dev/null || echo unknown)"
-    conn_status="$(cat "$DRM_CONN/status" 2>/dev/null || echo unknown)"
-    conn_enabled="$(cat "$DRM_CONN/enabled" 2>/dev/null || echo unknown)"
-    echo "fb0_blank=${blank} drm_status=${conn_status} drm_enabled=${conn_enabled} backlight_nodes=${bl:-none}"
+    conn_status="unknown"
+    conn_enabled="unknown"
+    if [ -n "$DRM_CONN" ]; then
+        conn_status="$(cat "$DRM_CONN/status" 2>/dev/null || echo unknown)"
+        conn_enabled="$(cat "$DRM_CONN/enabled" 2>/dev/null || echo unknown)"
+    fi
+    echo "fb0_blank=${blank} drm_conn=${DRM_CONN:-none} drm_status=${conn_status} drm_enabled=${conn_enabled} backlight_nodes=${bl:-none}"
     if [ -z "$bl" ]; then
         echo "note: simpledrm exposes blank/wake via fb0/blank; continuous OLED dimming requires MIPI-DSI panel driver"
     fi

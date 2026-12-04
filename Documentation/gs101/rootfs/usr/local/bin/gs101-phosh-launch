@@ -1,0 +1,44 @@
+#!/bin/sh
+# /usr/local/bin/gs101-phosh-launch
+# Auto-detect the simpledrm KMS scanout card and Panfrost render node
+# regardless of kernel DRM minor probe order (card0 vs card1).
+set -eu
+
+kms_card=""
+for card in /sys/class/drm/card[0-9]*; do
+    [ -d "$card" ] || continue
+    name="$(basename "$card")"
+    case "$name" in
+        *-*) continue ;;
+    esac
+    for conn in /sys/class/drm/"${name}"-*; do
+        if [ -e "$conn" ]; then
+            kms_card="/dev/dri/${name}"
+            break 2
+        fi
+    done
+done
+
+render_dev=""
+for r in /sys/class/drm/renderD*; do
+    [ -e "$r" ] || continue
+    if grep -q "DRIVER=panfrost" "$r/device/uevent" 2>/dev/null; then
+        render_dev="/dev/dri/$(basename "$r")"
+        break
+    fi
+done
+
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/10000}"
+export WLR_BACKENDS="${WLR_BACKENDS:-drm,libinput}"
+export WLR_RENDERER="${WLR_RENDERER:-gles2}"
+export MESA_LOADER_DRIVER_OVERRIDE="${MESA_LOADER_DRIVER_OVERRIDE:-panfrost}"
+export LD_LIBRARY_PATH="/usr/local/lib/mesa-gs101${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+if [ -n "$kms_card" ]; then
+    export WLR_DRM_DEVICES="$kms_card"
+fi
+if [ -n "$render_dev" ]; then
+    export WLR_RENDER_DRM_DEVICE="$render_dev"
+fi
+
+exec /usr/bin/phosh-session

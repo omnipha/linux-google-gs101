@@ -179,7 +179,7 @@ echo "P1_NONROOT=$P1_NONROOT"
 FSTAB_OWNER=$(stat -c "%u:%g" "$M2/etc/fstab" 2>/dev/null || echo "missing")
 echo "FSTAB_OWNER=$FSTAB_OWNER"
 
-ETC_BAD_PERM=$(find "$M2/etc/systemd" "$M2/etc/systemd/system" "$M2/etc/systemd/resolved.conf.d" "$M2/etc/systemd/journald.conf.d" "$M2/etc/pulse" "$M2/etc/pulse/default.pa.d" "$M2/etc/udev/rules.d" "$M2/etc/dconf" "$M2/etc/modules-load.d" "$M2/etc/iptables" "$M2/etc/init.d" "$M2/etc/phosh" "$M2/etc/sysctl.d" "$M2/etc/nftables.d" -maxdepth 0 \( ! -uid 0 -o ! -gid 0 -o -perm 0700 \) 2>/dev/null | wc -l)
+ETC_BAD_PERM=$(find "$M2/etc/systemd" "$M2/etc/systemd/system" "$M2/etc/systemd/user" "$M2/etc/systemd/resolved.conf.d" "$M2/etc/systemd/journald.conf.d" "$M2/etc/pulse" "$M2/etc/pulse/default.pa.d" "$M2/etc/udev/rules.d" "$M2/etc/dconf" "$M2/etc/modules-load.d" "$M2/etc/iptables" "$M2/etc/init.d" "$M2/etc/phosh" "$M2/etc/sysctl.d" "$M2/etc/nftables.d" -maxdepth 0 \( ! -uid 0 -o ! -gid 0 -o -perm 0700 \) 2>/dev/null | wc -l)
 echo "ETC_BAD_PERM=$ETC_BAD_PERM"
 
 MOD_BAD=$(find "$M2/lib/modules/7.3.0-rc6-gs101/extra" -type f \( ! -uid 0 -o ! -gid 0 -o ! -perm 0644 \) 2>/dev/null | wc -l)
@@ -254,6 +254,18 @@ else
     echo "PERF_LOCK_PRESENT=false"
 fi
 
+# Check Issue #20 hardcoded WLR_DRM_DEVICES=/dev/dri/card0 removed & quiet printk configured
+if grep -q "WLR_DRM_DEVICES=/dev/dri/card0" "$M2/home/user/.config/systemd/user/phosh-session.service" 2>/dev/null; then
+    echo "PHOSH_CARD0_HARDCODED=true"
+else
+    echo "PHOSH_CARD0_HARDCODED=false"
+fi
+if grep -q "kernel\.printk = [0-4]" "$M2/etc/sysctl.d/90-mb010-selfreset.conf" 2>/dev/null; then
+    echo "QUIET_PRINTK=true"
+else
+    echo "QUIET_PRINTK=false"
+fi
+
 # Journal size
 J_MB=$(du -sm "$M2/var/log/journal" 2>/dev/null | awk '{print $1}' || echo 0)
 echo "JOURNAL_MB=$J_MB"
@@ -317,6 +329,18 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         fail "gs101-cpufreq-performance.service lock still present in rootfs"
     else
         pass "Permanent cpufreq performance lock removed from rootfs"
+    fi
+
+    if [ "$(get_val PHOSH_CARD0_HARDCODED)" = "true" ]; then
+        fail "phosh-session.service still hardcodes WLR_DRM_DEVICES=/dev/dri/card0"
+    else
+        pass "Issue #20 phosh-session uses dynamic DRM/render detection"
+    fi
+
+    if [ "$(get_val QUIET_PRINTK)" = "true" ]; then
+        pass "Issue #21 quiet console kernel.printk sysctl configured"
+    else
+        fail "Issue #21 quiet kernel.printk missing in sysctl.d/90-mb010-selfreset.conf"
     fi
 
     JMB=$(get_val JOURNAL_MB)
