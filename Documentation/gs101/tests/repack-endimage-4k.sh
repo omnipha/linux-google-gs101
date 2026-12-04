@@ -221,9 +221,12 @@ chown 0:0 "$M2/etc/fstab"
 chmod 0644 "$M2/etc/fstab"
 
 for d in \
-    etc/systemd etc/systemd/system \
+    etc/systemd etc/systemd/system etc/systemd/resolved.conf.d \
     etc/dconf etc/dconf/db etc/dconf/db/local.d \
-    etc/modules-load.d etc/iptables etc/init.d etc/phosh etc/sysctl.d etc/nftables.d
+    etc/pulse etc/pulse/default.pa.d \
+    etc/udev etc/udev/rules.d \
+    etc/modules-load.d etc/modprobe.d etc/NetworkManager/conf.d \
+    etc/iptables etc/init.d etc/phosh etc/sysctl.d etc/nftables.d
 do
     if [ -d "$M2/$d" ]; then
         chown 0:0 "$M2/$d"

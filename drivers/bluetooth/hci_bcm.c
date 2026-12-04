@@ -169,15 +169,10 @@ MODULE_PARM_DESC(irq_polarity, "IRQ polarity 0: active-high 1: active-low");
 
 static inline void host_set_baudrate(struct hci_uart *hu, unsigned int speed)
 {
-	unsigned int actual_speed = speed;
-
-	if (of_machine_is_compatible("google,gs101"))
-		actual_speed = speed / 16;
-
 	if (hu->serdev)
-		serdev_device_set_baudrate(hu->serdev, actual_speed);
+		serdev_device_set_baudrate(hu->serdev, speed);
 	else
-		hci_uart_set_baudrate(hu, actual_speed);
+		hci_uart_set_baudrate(hu, speed);
 }
 
 static int bcm_set_baudrate(struct hci_uart *hu, unsigned int speed)
