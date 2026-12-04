@@ -19,8 +19,8 @@ Updated [`Documentation/gs101/tests/repack-endimage-4k.sh`](../../tests/repack-e
 - **4K GPT End-Image**: `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-live-20261202-4k-fixed.img` (`5,368,709,120` B)
   - SHA256: `cda67bf46ebfb853cc23c2039e9d5a3c88461763f965070aec755369b05686b5`
   - Offline Audit (`audit-endimage.sh`): **`PASS=8 WARN=1 FAIL=0`** (`SIG4K=True`, `SUBPARTS_OK=true`, `E2FSCK_P1=clean`, `E2FSCK_P2=clean`, `OVERLAY_MISSING=0`, `OVERLAY_DIFF=0`, `NM_PSK_PRESENT=true`, `BT_INIT_COMPLETE=true`, `WLAN0_UP_DEVICE_WANT=false`, `MOD_BAD=0`). Remaining warning: historical `1049 MiB` journal size.
-- **`cand29-debug-shell` Boot Pair** (preserves `cand28` 60 s auto-continue debug-shell escape hatch; updates kernel `#...` + 2-FDT `gs101-raven.dtb` with `samsung,s6sy791` touch + `max77759` DT wiring + `syscon-reboot` cold reboot fix + `ACPM` 500 ms + `CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE=y` + matched initramfs modules):
-  - `boot.img`: `4b30883c50cbb86b06fb86ef33af00fd9368bc9b1ea8e096e3167c09a1096907`
+- **`cand29-debug-shell` Boot Pair** (preserves `cand28` 60 s auto-continue debug-shell escape hatch; updates kernel with `soc-gs` ACPM RX-drain port + `max77759` charger sync + `syscon-reboot` cold reboot fix + `CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE=y`, 2-FDT `gs101-raven.dtb` with native `samsung,s6sy791` touch + `max77759` DT wiring, and matched initramfs modules):
+  - `boot.img`: `12882bd2c96034536d577869c16fd2122ead828538ec26ebc99938ace352de0d`
   - `vendor_boot.img`: `0cfd8c04888411b85e912e63409d4b8cbfc0174263b543c118719c987e0b5828`
 - **`cand27` Overlay Bundle**:
   - `cand27/SHA256SUMS`: `49` entries verified **OK**

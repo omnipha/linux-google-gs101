@@ -8,7 +8,7 @@
 # max77759 DT wiring), and matched initramfs modules.
 #
 # Target (ONLY boot_a + vendor_boot_a):
-#   - boot_a:        cand29-debug-shell/boot.img        (4b30883c50cbb86b06fb86ef33af00fd9368bc9b1ea8e096e3167c09a1096907)
+#   - boot_a:        cand29-debug-shell/boot.img        (12882bd2c96034536d577869c16fd2122ead828538ec26ebc99938ace352de0d)
 #   - vendor_boot_a: cand29-debug-shell/vendor_boot.img (0cfd8c04888411b85e912e63409d4b8cbfc0174263b543c118719c987e0b5828)
 # Rollback reference:
 #   - boot_a:        cand14-boot-rollback.img           (84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36)
@@ -37,7 +37,7 @@ VENDOR_BOOT_IMG="${VENDOR_BOOT_IMG:-${CAND29_DIR}/vendor_boot.img}"
 ROLLBACK_BOOT="${ROLLBACK_BOOT:-${MB010_ROOT}/cand-images/cand14-boot-rollback.img}"
 ROLLBACK_VENDOR="${ROLLBACK_VENDOR:-${MB010_ROOT}/cand-images/cand18-vendor_boot-rollback.img}"
 
-EXPECT_BOOT="4b30883c50cbb86b06fb86ef33af00fd9368bc9b1ea8e096e3167c09a1096907"
+EXPECT_BOOT="12882bd2c96034536d577869c16fd2122ead828538ec26ebc99938ace352de0d"
 EXPECT_VENDOR="0cfd8c04888411b85e912e63409d4b8cbfc0174263b543c118719c987e0b5828"
 EXPECT_ROLLBACK_BOOT="84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36"
 EXPECT_ROLLBACK_VENDOR="8a6840fbbc2035862a46123f5b25539d1085903a16d38a8904bb2966142ac818"

@@ -230,14 +230,15 @@ static int acpm_get_rx(struct acpm_chan *achan, const struct acpm_xfer *xfer,
 	struct acpm_rx_data *rx_data;
 	u32 i, val, mlen;
 
-	*native_match = false;
+	if (native_match)
+		*native_match = false;
 
 	guard(mutex)(&achan->rx_lock);
 
 	rx_front = readl(achan->rx.front);
 	i = readl(achan->rx.rear);
 
-	tx_seqnum = FIELD_GET(ACPM_PROTOCOL_SEQNUM, xfer->txd[0]);
+	tx_seqnum = xfer ? FIELD_GET(ACPM_PROTOCOL_SEQNUM, xfer->txd[0]) : 0;
 
 	if (i == rx_front)
 		return 0;
@@ -252,7 +253,7 @@ static int acpm_get_rx(struct acpm_chan *achan, const struct acpm_xfer *xfer,
 		val = readl(addr);
 
 		rx_seqnum = FIELD_GET(ACPM_PROTOCOL_SEQNUM, val);
-		if (!rx_seqnum)
+		if (!rx_seqnum || rx_seqnum >= ACPM_SEQNUM_MAX)
 			return -EIO;
 		/*
 		 * mssg seqnum starts with value 1, whereas the driver considers
@@ -262,7 +263,7 @@ static int acpm_get_rx(struct acpm_chan *achan, const struct acpm_xfer *xfer,
 		rx_data = &achan->rx_data[seqnum];
 
 		if (rx_data->rxcnt) {
-			if (rx_seqnum == tx_seqnum) {
+			if (xfer && rx_seqnum == tx_seqnum) {
 				__ioread32_copy(xfer->rxd, addr, xfer->rxcnt);
 				/*
 				 * Signal completion to the polling thread.
@@ -270,7 +271,8 @@ static int acpm_get_rx(struct acpm_chan *achan, const struct acpm_xfer *xfer,
 				 * loop.
 				 */
 				smp_store_release(&rx_data->completed, true);
-				*native_match = true;
+				if (native_match)
+					*native_match = true;
 			} else {
 				/*
 				 * The RX data corresponds to another request.
@@ -289,11 +291,13 @@ static int acpm_get_rx(struct acpm_chan *achan, const struct acpm_xfer *xfer,
 			}
 		} else {
 			/*
-			 * Signal completion to the polling thread.
-			 * Pairs with smp_load_acquire() in polling loop.
+			 * No response expected (e.g. DVFS set_rate); release
+			 * the sequence slot immediately on RX drain, matching
+			 * reference soc-gs acpm_ipc check_response().
 			 */
 			smp_store_release(&rx_data->completed, true);
-			if (rx_seqnum == tx_seqnum)
+			clear_bit_unlock(seqnum, achan->bitmap_seqnum);
+			if (rx_seqnum == tx_seqnum && native_match)
 				*native_match = true;
 		}
 
@@ -448,6 +452,10 @@ static int acpm_prepare_xfer(struct acpm_chan *achan,
 static int acpm_wait_for_message_response(struct acpm_chan *achan,
 					  const struct acpm_xfer *xfer)
 {
+	/* Fire-and-forget transfers (response == false) do not block polling. */
+	if (!xfer->rxcnt)
+		return 0;
+
 	/* Just polling mode supported for now. */
 	return acpm_dequeue_by_polling(achan, xfer);
 }
@@ -486,6 +494,9 @@ int acpm_do_xfer(struct acpm_handle *handle, const struct acpm_xfer *xfer)
 	msg.chan_type = EXYNOS_MBOX_CHAN_TYPE_DOORBELL;
 
 	scoped_guard(mutex, &achan->tx_lock) {
+		/* Reclaim completed no-response slots before allocating seqnum. */
+		(void)acpm_get_rx(achan, NULL, NULL);
+
 		tx_front = readl(achan->tx.front);
 		idx = (tx_front + 1) % achan->qlen;
 
