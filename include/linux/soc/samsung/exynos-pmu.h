@@ -9,6 +9,8 @@
 #ifndef __LINUX_SOC_EXYNOS_PMU_H
 #define __LINUX_SOC_EXYNOS_PMU_H
 
+#include <linux/types.h>
+
 struct regmap;
 struct device_node;
 
@@ -20,6 +22,15 @@ enum sys_powerdown {
 };
 
 extern void exynos_sys_powerdown_conf(enum sys_powerdown mode);
+#ifdef CONFIG_PINCTRL_EXYNOS
+void gs101_pinctrl_get_eint_wakeup_mask(u32 *masks, size_t count);
+#else
+static inline void gs101_pinctrl_get_eint_wakeup_mask(u32 *masks, size_t count)
+{
+	while (count--)
+		*masks++ = 0xffffffffU;
+}
+#endif
 #ifdef CONFIG_EXYNOS_PMU
 struct regmap *exynos_get_pmu_regmap(void);
 struct regmap *exynos_get_pmu_regmap_by_phandle(struct device_node *np,

@@ -483,6 +483,8 @@ static int gs101_wkup_irq_set_wake(struct irq_data *irqd, unsigned int on)
 	bit = bank->eint_num + irqd->hwirq;
 	wakeup_reg = bit / BITS_PER_U32;
 	shift = bit - (wakeup_reg * BITS_PER_U32);
+	if (wakeup_reg >= MAX_WAKEUP_REG)
+		return -EINVAL;
 
 	if (!on)
 		eint_wake_mask_values[wakeup_reg] |= BIT_U32(shift);
@@ -494,6 +496,15 @@ static int gs101_wkup_irq_set_wake(struct irq_data *irqd, unsigned int on)
 
 	return 0;
 }
+
+void gs101_pinctrl_get_eint_wakeup_mask(u32 *masks, size_t count)
+{
+	size_t n = min_t(size_t, count, MAX_WAKEUP_REG);
+
+	for (size_t i = 0; i < n; i++)
+		masks[i] = eint_wake_mask_values[i];
+}
+EXPORT_SYMBOL_GPL(gs101_pinctrl_get_eint_wakeup_mask);
 
 static void
 gs101_pinctrl_set_eint_wakeup_mask(struct samsung_pinctrl_drv_data *drvdata,

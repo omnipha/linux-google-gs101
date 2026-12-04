@@ -574,6 +574,14 @@ static int exynos_cpupm_suspend_noirq(struct device *dev)
 	raw_spin_unlock(&pmu_context->cpupm_lock);
 
 	if (exynos_pmu_is_gs101(dev)) {
+		u32 eint_mask[3];
+
+		/* Latch final pinctrl EINT wakeup mask atomically in noirq before idle. */
+		gs101_pinctrl_get_eint_wakeup_mask(eint_mask, ARRAY_SIZE(eint_mask));
+		regmap_write(pmu_context->pmureg, GS101_EINT_WAKEUP_MASK, eint_mask[0]);
+		regmap_write(pmu_context->pmureg, GS101_EINT_WAKEUP_MASK2, eint_mask[1]);
+		regmap_write(pmu_context->pmureg, GS101_EINT_WAKEUP_MASK3, eint_mask[2]);
+
 		regmap_write(pmu_context->pmureg, GS101_WAKEUP_STAT, 0);
 		regmap_write(pmu_context->pmureg, GS101_WAKEUP2_STAT, 0);
 		regmap_write(pmu_context->pmureg, GS101_TOP_INT_EN,
@@ -587,6 +595,7 @@ static int exynos_cpupm_suspend_noirq(struct device *dev)
 static int exynos_cpupm_resume_noirq(struct device *dev)
 {
 	u32 stat1 = 0, stat2 = 0;
+	u32 emask0 = 0, emask1 = 0, emask2 = 0;
 
 	raw_spin_lock(&pmu_context->cpupm_lock);
 	pmu_context->sys_insuspend = false;
@@ -595,8 +604,12 @@ static int exynos_cpupm_resume_noirq(struct device *dev)
 	if (exynos_pmu_is_gs101(dev)) {
 		regmap_read(pmu_context->pmureg, GS101_WAKEUP_STAT, &stat1);
 		regmap_read(pmu_context->pmureg, GS101_WAKEUP2_STAT, &stat2);
-		dev_info(dev, "resume WAKEUP_STAT=%#010x WAKEUP2_STAT=%#010x\n",
-			 stat1, stat2);
+		regmap_read(pmu_context->pmureg, GS101_EINT_WAKEUP_MASK, &emask0);
+		regmap_read(pmu_context->pmureg, GS101_EINT_WAKEUP_MASK2, &emask1);
+		regmap_read(pmu_context->pmureg, GS101_EINT_WAKEUP_MASK3, &emask2);
+		dev_info(dev,
+			 "resume WAKEUP_STAT=%#010x WAKEUP2_STAT=%#010x EINT_MASK=[%#010x %#010x %#010x]\n",
+			 stat1, stat2, emask0, emask1, emask2);
 	}
 	return 0;
 }

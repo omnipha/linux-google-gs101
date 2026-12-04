@@ -959,6 +959,23 @@ static int exynos_pcie_suspend_noirq(struct device *dev)
 	return 0;
 }
 
+static int exynos_pcie_gs101_reinit_link(struct exynos_pcie *ep)
+{
+	struct dw_pcie *pci = &ep->pci;
+	struct dw_pcie_rp *pp = &pci->pp;
+	int ret;
+
+	exynos_pcie_gs101_phy_all_pwrdn_clear(ep);
+	exynos_pcie_gs101_phy_config(ep);
+	exynos_pcie_gs101_use_ia(ep);
+	dw_pcie_setup_rc(pp);
+	exynos_pcie_gs101_establish_link(ep);
+	ret = dw_pcie_wait_for_link(pci);
+	if (!ret)
+		exynos_pcie_enable_irqs(ep);
+	return ret;
+}
+
 static int exynos_pcie_resume_noirq(struct device *dev)
 {
 	struct exynos_pcie *ep = dev_get_drvdata(dev);
@@ -968,24 +985,24 @@ static int exynos_pcie_resume_noirq(struct device *dev)
 
 	if (ep->is_gs101 && ep->suspended_keep_link) {
 		ep->suspended_keep_link = false;
-		return 0;
+		if (exynos_pcie_link_up(pci)) {
+			exynos_pcie_enable_irqs(ep);
+			return 0;
+		}
+		dev_warn(dev, "GS101 PCIe link lost during s2idle; retraining\n");
+		if (ep->reset_gpio)
+			gpiod_set_raw_value(ep->reset_gpio, 0);
+		writel(0x0, ep->pci.elbi_base + GS101_PCIE_APP_LTSSM_ENABLE);
+		msleep(10);
+		return exynos_pcie_gs101_reinit_link(ep);
 	}
 
 	ret = regulator_bulk_enable(ARRAY_SIZE(ep->supplies), ep->supplies);
 	if (ret)
 		return ret;
 
-	if (ep->is_gs101) {
-		exynos_pcie_gs101_phy_all_pwrdn_clear(ep);
-		exynos_pcie_gs101_phy_config(ep);
-		exynos_pcie_gs101_use_ia(ep);
-		dw_pcie_setup_rc(pp);
-		exynos_pcie_gs101_establish_link(ep);
-		ret = dw_pcie_wait_for_link(pci);
-		if (!ret)
-			exynos_pcie_enable_irqs(ep);
-		return ret;
-	}
+	if (ep->is_gs101)
+		return exynos_pcie_gs101_reinit_link(ep);
 
 	/* exynos_pcie_host_init controls ep->phy */
 	exynos_pcie_host_init(pp);
