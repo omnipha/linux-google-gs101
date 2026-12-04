@@ -936,7 +936,8 @@ void gs101_pinctrl_suspend(struct samsung_pin_bank *bank)
 				 bank->name, save->eint_fltcon1);
 		pr_debug("%s: save    mask %#010x\n",
 			 bank->name, save->eint_mask);
-	} else if (bank->eint_type == EINT_TYPE_WKUP) {
+	} else if (bank->eint_type == EINT_TYPE_WKUP ||
+		   bank->eint_type == EINT_TYPE_WKUP_MUX) {
 		exynos_set_wakeup(bank);
 		exynos_eint_set_filter(bank, EXYNOS_FLTCON_ANALOG);
 	}
@@ -994,7 +995,8 @@ void gs101_pinctrl_resume(struct samsung_pin_bank *bank)
 			writel(save->eint_fltcon1, eint_fltcfg0 + 4);
 		writel(save->eint_mask, regs + bank->irq_chip->eint_mask
 		       + bank->eint_offset);
-	} else if (bank->eint_type == EINT_TYPE_WKUP) {
+	} else if (bank->eint_type == EINT_TYPE_WKUP ||
+		   bank->eint_type == EINT_TYPE_WKUP_MUX) {
 		exynos_eint_set_filter(bank, EXYNOS_FLTCON_DIGITAL);
 	}
 }

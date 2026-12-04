@@ -16,6 +16,7 @@
 #include <linux/of.h>
 #include <linux/of_platform.h>
 #include <linux/regulator/consumer.h>
+#include <linux/suspend.h>
 
 #define DWC3_EXYNOS_MAX_CLOCKS	4
 
@@ -35,6 +36,7 @@ struct dwc3_exynos {
 
 	struct regulator	*vdd33;
 	struct regulator	*vdd10;
+	bool			suspended_in_s2idle;
 };
 
 static int dwc3_exynos_probe(struct platform_device *pdev)
@@ -228,6 +230,14 @@ static int dwc3_exynos_suspend(struct device *dev)
 	struct dwc3_exynos *exynos = dev_get_drvdata(dev);
 	int i;
 
+	/* Keep USB clocks/rails alive across s2idle or wakeup-enabled suspend. */
+	if (pm_suspend_target_state == PM_SUSPEND_TO_IDLE ||
+	    device_may_wakeup(dev)) {
+		exynos->suspended_in_s2idle = true;
+		return 0;
+	}
+	exynos->suspended_in_s2idle = false;
+
 	for (i = exynos->num_clks - 1; i >= 0; i--)
 		clk_disable_unprepare(exynos->clks[i]);
 
@@ -241,6 +251,11 @@ static int dwc3_exynos_resume(struct device *dev)
 {
 	struct dwc3_exynos *exynos = dev_get_drvdata(dev);
 	int i, ret;
+
+	if (exynos->suspended_in_s2idle) {
+		exynos->suspended_in_s2idle = false;
+		return 0;
+	}
 
 	ret = regulator_enable(exynos->vdd33);
 	if (ret) {

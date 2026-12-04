@@ -27,6 +27,7 @@
 #include <linux/phy/phy.h>
 #include <linux/regmap.h>
 #include <linux/regulator/consumer.h>
+#include <linux/suspend.h>
 
 #include "pcie-designware.h"
 
@@ -109,6 +110,7 @@ struct exynos_pcie {
 	resource_size_t			ia_phys;
 	struct gpio_desc		*reset_gpio;
 	struct gpio_desc		*wlan_gpio;
+	bool				suspended_keep_link;
 };
 
 static void exynos_pcie_writel(void __iomem *base, u32 val, u32 reg)
@@ -936,6 +938,12 @@ static int exynos_pcie_suspend_noirq(struct device *dev)
 	struct exynos_pcie *ep = dev_get_drvdata(dev);
 
 	if (ep->is_gs101) {
+		/* Keep GS101 PCIe link/rails up during s2idle for WLAN wake coordination. */
+		if (pm_suspend_target_state == PM_SUSPEND_TO_IDLE) {
+			ep->suspended_keep_link = true;
+			return 0;
+		}
+		ep->suspended_keep_link = false;
 		if (ep->reset_gpio)
 			gpiod_set_raw_value(ep->reset_gpio, 0);
 		writel(0x0, ep->pci.elbi_base + GS101_PCIE_APP_LTSSM_ENABLE);
@@ -958,6 +966,11 @@ static int exynos_pcie_resume_noirq(struct device *dev)
 	struct dw_pcie_rp *pp = &pci->pp;
 	int ret;
 
+	if (ep->is_gs101 && ep->suspended_keep_link) {
+		ep->suspended_keep_link = false;
+		return 0;
+	}
+
 	ret = regulator_bulk_enable(ARRAY_SIZE(ep->supplies), ep->supplies);
 	if (ret)
 		return ret;
@@ -968,7 +981,10 @@ static int exynos_pcie_resume_noirq(struct device *dev)
 		exynos_pcie_gs101_use_ia(ep);
 		dw_pcie_setup_rc(pp);
 		exynos_pcie_gs101_establish_link(ep);
-		return dw_pcie_wait_for_link(pci);
+		ret = dw_pcie_wait_for_link(pci);
+		if (!ret)
+			exynos_pcie_enable_irqs(ep);
+		return ret;
 	}
 
 	/* exynos_pcie_host_init controls ep->phy */

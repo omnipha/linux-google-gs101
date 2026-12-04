@@ -18,6 +18,11 @@
 #include <linux/delay.h>
 #include <linux/reboot.h>
 #include <linux/regmap.h>
+#include <linux/suspend.h>
+
+/* GS101 PMU wakeup interrupt enable defaults from reference exynos-pm DT */
+#define GS101_TOP_INT_EN_DEFAULT	0x000100bfU
+#define GS101_WAKEUP2_INT_EN_DEFAULT	0x00000000U
 
 #include <linux/soc/samsung/exynos-regs-pmu.h>
 #include <linux/soc/samsung/exynos-pmu.h>
@@ -551,19 +556,48 @@ static int exynos_pmu_probe(struct platform_device *pdev)
 	return 0;
 }
 
+static bool exynos_pmu_is_gs101(struct device *dev)
+{
+	return pmu_context && pmu_context->pmureg &&
+	       of_device_is_compatible(dev->of_node, "google,gs101-pmu");
+}
+
 static int exynos_cpupm_suspend_noirq(struct device *dev)
 {
 	raw_spin_lock(&pmu_context->cpupm_lock);
-	pmu_context->sys_insuspend = true;
+	/*
+	 * Allow CPUIdle C2 / ACPM wakeup signaling to remain active in
+	 * s2idle so wakeup events can bring cores out of idle.
+	 */
+	pmu_context->sys_insuspend =
+		(pm_suspend_target_state != PM_SUSPEND_TO_IDLE);
 	raw_spin_unlock(&pmu_context->cpupm_lock);
+
+	if (exynos_pmu_is_gs101(dev)) {
+		regmap_write(pmu_context->pmureg, GS101_WAKEUP_STAT, 0);
+		regmap_write(pmu_context->pmureg, GS101_WAKEUP2_STAT, 0);
+		regmap_write(pmu_context->pmureg, GS101_TOP_INT_EN,
+			     GS101_TOP_INT_EN_DEFAULT);
+		regmap_write(pmu_context->pmureg, GS101_WAKEUP2_INT_EN,
+			     GS101_WAKEUP2_INT_EN_DEFAULT);
+	}
 	return 0;
 }
 
 static int exynos_cpupm_resume_noirq(struct device *dev)
 {
+	u32 stat1 = 0, stat2 = 0;
+
 	raw_spin_lock(&pmu_context->cpupm_lock);
 	pmu_context->sys_insuspend = false;
 	raw_spin_unlock(&pmu_context->cpupm_lock);
+
+	if (exynos_pmu_is_gs101(dev)) {
+		regmap_read(pmu_context->pmureg, GS101_WAKEUP_STAT, &stat1);
+		regmap_read(pmu_context->pmureg, GS101_WAKEUP2_STAT, &stat2);
+		dev_info(dev, "resume WAKEUP_STAT=%#010x WAKEUP2_STAT=%#010x\n",
+			 stat1, stat2);
+	}
 	return 0;
 }
 
