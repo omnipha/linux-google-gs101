@@ -2,6 +2,12 @@
 lock-enabled=false
 idle-activation-enabled=false
 lock-delay=uint32 0
+picture-uri='file:///usr/share/backgrounds/gs101-wallpaper.svg'
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/gs101-wallpaper.svg'
+picture-uri-dark='file:///usr/share/backgrounds/gs101-wallpaper.svg'
+picture-options='zoom'
 
 [org/gnome/desktop/session]
 idle-delay=uint32 0
@@ -18,6 +24,11 @@ enable-suspend=false
 [org/gnome/settings-daemon/plugins/power]
 sleep-inactive-ac-timeout=0
 sleep-inactive-battery-timeout=0
+sleep-inactive-ac-type='nothing'
+sleep-inactive-battery-type='nothing'
 idle-dim=false
 ambient-enabled=false
 power-button-action='nothing'
+
+[org/gnome/settings-daemon/plugins/color]
+night-light-enabled=false

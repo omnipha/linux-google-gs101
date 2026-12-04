@@ -1,0 +1,12 @@
+/* Allow local Phosh user to hold logind power-key and sleep-key inhibitors
+ * even when phosh-session starts under systemd --user without a PAM seat session.
+ */
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.freedesktop.login1.inhibit-handle-power-key" ||
+         action.id == "org.freedesktop.login1.inhibit-handle-suspend-key" ||
+         action.id == "org.freedesktop.login1.inhibit-handle-hibernate-key" ||
+         action.id == "org.freedesktop.login1.inhibit-handle-lid-switch") &&
+        subject.user == "user") {
+        return polkit.Result.YES;
+    }
+});

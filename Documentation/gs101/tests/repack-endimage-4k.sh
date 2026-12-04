@@ -221,8 +221,10 @@ chown 0:0 "$M2/etc/fstab"
 chmod 0644 "$M2/etc/fstab"
 
 for d in \
-    etc/systemd etc/systemd/system etc/systemd/user etc/systemd/user/mobi.phosh.Shell.service.d etc/systemd/resolved.conf.d etc/systemd/journald.conf.d \
-    etc/dconf etc/dconf/db etc/dconf/db/local.d \
+    etc/systemd etc/systemd/system etc/systemd/user etc/systemd/user/mobi.phosh.Shell.service.d etc/systemd/resolved.conf.d etc/systemd/journald.conf.d etc/systemd/logind.conf.d \
+    etc/dconf etc/dconf/db etc/dconf/db/local.d etc/dconf/db/local.d/locks \
+    etc/polkit-1 etc/polkit-1/rules.d \
+    usr/share/backgrounds \
     etc/pulse etc/pulse/default.pa.d \
     etc/udev etc/udev/rules.d \
     etc/modules-load.d etc/modprobe.d etc/NetworkManager/conf.d \
@@ -335,8 +337,23 @@ install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/dconf/db/local.d/02-keyboard-audio" \
     "$M2/etc/dconf/db/local.d/02-keyboard-audio"
 install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/dconf/db/local.d/00-no-lockscreen" \
+    "$M2/etc/dconf/db/local.d/00-no-lockscreen"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/dconf/db/local.d/locks/00-no-lockscreen" \
+    "$M2/etc/dconf/db/local.d/locks/00-no-lockscreen"
+install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/dconf/db/local" \
     "$M2/etc/dconf/db/local"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" \
+    "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/logind.conf.d/90-gs101-power.conf" \
+    "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/usr/share/backgrounds/gs101-wallpaper.svg" \
+    "$M2/usr/share/backgrounds/gs101-wallpaper.svg"
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/pulse/default.pa.d/90-gs101-audio.pa" \
     "$M2/etc/pulse/default.pa.d/90-gs101-audio.pa"

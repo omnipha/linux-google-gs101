@@ -1,31 +1,63 @@
 #!/bin/sh
 # /usr/local/bin/gs101-phosh-launch
 # Auto-detect the simpledrm KMS scanout card and Panfrost render node
-# regardless of kernel DRM minor probe order (card0 vs card1).
+# regardless of kernel DRM minor probe order (card0 vs card1), waiting briefly
+# if DRM drivers are still probing right after boot.
 set -eu
 
-kms_card=""
-for card in /sys/class/drm/card[0-9]*; do
-    [ -d "$card" ] || continue
-    name="$(basename "$card")"
-    case "$name" in
-        *-*) continue ;;
-    esac
-    for conn in /sys/class/drm/"${name}"-*; do
-        if [ -e "$conn" ]; then
-            kms_card="/dev/dri/${name}"
-            break 2
+find_kms_card() {
+    for card in /sys/class/drm/card[0-9]*; do
+        [ -d "$card" ] || continue
+        name="$(basename "$card")"
+        case "$name" in
+            *-*) continue ;;
+        esac
+        if grep -q "DRIVER=simple-framebuffer" "$card/device/uevent" 2>/dev/null; then
+            echo "/dev/dri/${name}"
+            return 0
         fi
     done
-done
+    for card in /sys/class/drm/card[0-9]*; do
+        [ -d "$card" ] || continue
+        name="$(basename "$card")"
+        case "$name" in
+            *-*) continue ;;
+        esac
+        if grep -q "DRIVER=panfrost" "$card/device/uevent" 2>/dev/null; then
+            continue
+        fi
+        for conn in /sys/class/drm/"${name}"-*; do
+            if [ -e "$conn" ]; then
+                echo "/dev/dri/${name}"
+                return 0
+            fi
+        done
+    done
+    return 1
+}
 
+find_render_dev() {
+    for r in /sys/class/drm/renderD*; do
+        [ -e "$r" ] || continue
+        if grep -q "DRIVER=panfrost" "$r/device/uevent" 2>/dev/null; then
+            echo "/dev/dri/$(basename "$r")"
+            return 0
+        fi
+    done
+    return 1
+}
+
+kms_card=""
 render_dev=""
-for r in /sys/class/drm/renderD*; do
-    [ -e "$r" ] || continue
-    if grep -q "DRIVER=panfrost" "$r/device/uevent" 2>/dev/null; then
-        render_dev="/dev/dri/$(basename "$r")"
+i=0
+while [ "$i" -lt 50 ]; do
+    kms_card="$(find_kms_card || true)"
+    render_dev="$(find_render_dev || true)"
+    if [ -n "$kms_card" ] && [ -n "$render_dev" ]; then
         break
     fi
+    i=$((i + 1))
+    sleep 0.1
 done
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/10000}"

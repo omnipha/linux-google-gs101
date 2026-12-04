@@ -283,6 +283,14 @@ if grep -q '^SystemMaxUse=128M$' "$M2/etc/systemd/journald.conf.d/90-mb010-size.
 else
     echo "JOURNAL_CONF_OK=false"
 fi
+if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
+   grep -q '^HandlePowerKey=ignore$' "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf" 2>/dev/null && \
+   [ -f "$M2/usr/share/backgrounds/gs101-wallpaper.svg" ] && \
+   grep -q "sleep-inactive-ac-type='nothing'" "$M2/etc/dconf/db/local.d/00-no-lockscreen" 2>/dev/null; then
+    echo "POWER_WAKE_OK=true"
+else
+    echo "POWER_WAKE_OK=false"
+fi
 
 # Journal size
 J_MB=$(du -sm "$M2/var/log/journal" 2>/dev/null | awk '{print $1}' || echo 0)
@@ -371,6 +379,12 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         pass "Issue #23 Phosh unattended unlock (-U) drop-in and DRM launcher present"
     else
         fail "Issue #23 Phosh unlock drop-in or gs101-phosh-launch missing"
+    fi
+
+    if [ "$(get_val POWER_WAKE_OK)" = "true" ]; then
+        pass "Issue #25 power-key inhibit polkit, logind ignore, idle-suspend lock, and SVG wallpaper present"
+    else
+        fail "Issue #25 power-key/wallpaper/no-idle-blank config incomplete"
     fi
 
     JMB=$(get_val JOURNAL_MB)
