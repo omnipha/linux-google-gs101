@@ -62,6 +62,20 @@ EOF
     exit 3
 fi
 
+CONCURRENT_FLASH=$(ps -eo pid=,ppid=,args= | awk -v self="$$" -v parent="$PPID" '
+    $1 == self || $1 == parent || $2 == self { next }
+    /bash -c|awk |grep / { next }
+    /(flash-cand|cand14-rollback|rearm-cand14|rollback-cand14|[[:space:]\/]fastboot([[:space:]]|$))/ { print }
+' || true)
+if [ -n "$CONCURRENT_FLASH" ]; then
+    echo "FATAL: Concurrent flash/cand process detected! Aborting."
+    echo "$CONCURRENT_FLASH"
+    cat <<EOF > "$RESULT_JSON"
+{"timestamp": "$(date -Iseconds)", "flash_rc": 3, "target": "boot_a+vendor_boot_a", "error": "concurrent flash process active"}
+EOF
+    exit 3
+fi
+
 ACT_BOOT=$(sha256sum "$BOOT_IMG" 2>/dev/null | awk '{print $1}')
 if [ "$ACT_BOOT" != "$EXPECT_BOOT" ]; then
     echo "FATAL: boot.img hash mismatch: '$ACT_BOOT' != '$EXPECT_BOOT'"
@@ -106,6 +120,13 @@ EOF
     exit 1
 fi
 
+if ! (cd "${MB010_ROOT}/cand-images" && grep -E '  (cand14-boot-rollback\.img|cand18-vendor_boot-rollback\.img|cand28-debug-shell/(boot|vendor_boot)\.img)$' SHA256SUMS | sha256sum -c -); then
+    echo "FATAL: Depot SHA256SUMS verification failed!"
+    cat <<EOF > "$RESULT_JSON"
+{"timestamp": "$(date -Iseconds)", "flash_rc": 1, "target": "boot_a+vendor_boot_a", "error": "depot SHA256SUMS check failed"}
+EOF
+    exit 1
+fi
 echo "--- hashes verified ---"
 echo "target boot:      $ACT_BOOT  $BOOT_IMG"
 echo "target vendor:    $ACT_VENDOR  $VENDOR_BOOT_IMG"
@@ -197,12 +218,20 @@ done
 echo "--- reboot ---"
 fastboot reboot || true
 
-echo "--- post-flash 60s debug-shell availability check (${TARGET_IP}:23) ---"
+echo "--- post-flash 60s debug-shell/SSH availability check (${TARGET_IP}:23,22) ---"
 READY=0
+READY_PROTO=""
 for _ in $(seq 1 30); do
     if nc -z -w 2 "$TARGET_IP" 23 >/dev/null 2>&1; then
         READY=1
+        READY_PROTO="tcp23"
         echo "PASS: initramfs debug-shell TCP/23 reachable at ${TARGET_IP}:23."
+        break
+    fi
+    if nc -z -w 2 "$TARGET_IP" 22 >/dev/null 2>&1; then
+        READY=1
+        READY_PROTO="ssh22"
+        echo "PASS: SSH TCP/22 reachable at ${TARGET_IP}:22."
         break
     fi
     sleep 2
@@ -210,9 +239,9 @@ done
 
 if [ "$READY" -eq 1 ]; then
     cat <<EOF > "$RESULT_JSON"
-{"timestamp": "$(date -Iseconds)", "flash_rc": 0, "target": "boot_a+vendor_boot_a", "status": "debug_shell_tcp23_ready"}
+{"timestamp": "$(date -Iseconds)", "flash_rc": 0, "target": "boot_a+vendor_boot_a", "status": "post_flash_${READY_PROTO}_ready"}
 EOF
-    echo "=== FLASH cand28-debug-shell complete rc=0 at $(date -Iseconds) ==="
+    echo "=== FLASH cand28-debug-shell complete rc=0 (${READY_PROTO}) at $(date -Iseconds) ==="
     exit 0
 fi
 
