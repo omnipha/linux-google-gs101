@@ -7,7 +7,7 @@
 #
 # Target (ONLY boot_a + vendor_boot_a):
 #   - boot_a:        cand28-debug-shell/boot.img        (4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9)
-#   - vendor_boot_a: cand28-debug-shell/vendor_boot.img (0b7a2ea62e1f0792f6fb11ca25aec346ef46ee462d55e642d46b4a63f322ecd6)
+#   - vendor_boot_a: cand28-debug-shell/vendor_boot.img (ea14e7dd6f93ee5892b8ffb3b22e691ddf3db97969ee61172382027999b026b4)
 # Rollback reference:
 #   - boot_a:        cand14-boot-rollback.img           (84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36)
 #   - vendor_boot_a: cand18-vendor_boot-rollback.img    (8a6840fbbc2035862a46123f5b25539d1085903a16d38a8904bb2966142ac818)
@@ -42,7 +42,7 @@ ROLLBACK_BOOT="${ROLLBACK_BOOT:-${MB010_ROOT}/cand-images/cand14-boot-rollback.i
 ROLLBACK_VENDOR="${ROLLBACK_VENDOR:-${MB010_ROOT}/cand-images/cand18-vendor_boot-rollback.img}"
 
 EXPECT_BOOT="4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9"
-EXPECT_VENDOR="0b7a2ea62e1f0792f6fb11ca25aec346ef46ee462d55e642d46b4a63f322ecd6"
+EXPECT_VENDOR="ea14e7dd6f93ee5892b8ffb3b22e691ddf3db97969ee61172382027999b026b4"
 EXPECT_ROLLBACK_BOOT="84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36"
 EXPECT_ROLLBACK_VENDOR="8a6840fbbc2035862a46123f5b25539d1085903a16d38a8904bb2966142ac818"
 EXPECT_PRODUCT="raven"
@@ -120,7 +120,7 @@ EOF
     exit 1
 fi
 
-if ! (cd "${MB010_ROOT}/cand-images" && grep -E '  (cand14-boot-rollback\.img|cand18-vendor_boot-rollback\.img|cand28-debug-shell/(boot|vendor_boot)\.img)$' SHA256SUMS | sha256sum -c -); then
+if ! (cd "${MB010_ROOT}/cand-images" && tac SHA256SUMS | awk '!seen[$2]++' | grep -E '  (cand14-boot-rollback\.img|cand18-vendor_boot-rollback\.img|cand28-debug-shell/(boot|vendor_boot)\.img)$' | sha256sum -c -); then
     echo "FATAL: Depot SHA256SUMS verification failed!"
     cat <<EOF > "$RESULT_JSON"
 {"timestamp": "$(date -Iseconds)", "flash_rc": 1, "target": "boot_a+vendor_boot_a", "error": "depot SHA256SUMS check failed"}

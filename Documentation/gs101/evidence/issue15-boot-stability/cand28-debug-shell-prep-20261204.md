@@ -100,7 +100,8 @@ Staged under `/home/gregor/phone-second-life-data/mb010/cand-images/cand28-debug
 | File | Size (Bytes) | SHA256 | Notes |
 | :--- | ---: | :--- | :--- |
 | `cand28-debug-shell/boot.img` | `14,516,224` | `4c172f54ef5280c3bd63337613fd909f6695ab1d2c777f9913e658f05ca3fcf9` | Unchanged (`cand26` kernel `#17`) |
-| `cand28-debug-shell/vendor_boot.img` | `24,489,984` | `0b7a2ea62e1f0792f6fb11ca25aec346ef46ee462d55e642d46b4a63f322ecd6` | Updated `vendor_ramdisk00` only |
+| `cand28-debug-shell/vendor_boot.img` *(v1, superseded)* | `24,489,984` | `0b7a2ea62e1f0792f6fb11ca25aec346ef46ee462d55e642d46b4a63f322ecd6` | Unmount `/sysroot` + skip fsck keywait on `/tmp/continue_boot` |
+| `cand28-debug-shell/vendor_boot.img` *(v2, 60s self-recovery)* | `24,492,032` | `ea14e7dd6f93ee5892b8ffb3b22e691ddf3db97969ee61172382027999b026b4` | Adds 60 s auto-continue self-recovery (`pmos_hold_boot` to pause) |
 | `cand14-boot-rollback.img` *(ref)* | `14,573,568` | `84323d06a8df3b2cdcc9e05ccba802951e123d4cf2bc28ba781358f69020de36` | Verified rollback `boot_a` |
 | `cand18-vendor_boot-rollback.img` *(ref)* | `24,449,024` | `8a6840fbbc2035862a46123f5b25539d1085903a16d38a8904bb2966142ac818` | Verified rollback `vendor_boot_a` |
 
