@@ -58,3 +58,17 @@ Verified after a full unattended cold reboot (`sudo reboot`, 110 s settle window
 - Thermal guard (`verify-thermal-guard.sh --no-wait`): `PASS` — 7 zones `<= 65C` (`49-52C` idle, `22C` battery, all CPUs `schedutil`).
 - Secondary boot messages noted in #25: `Bluetooth: hci0: Opcode 0x140c failed: -16` occurs transiently before `gs101-bt-init` streams BCM4389 patchram (`hci0` later initializes BlueZ + A2DP endpoints); `bpf-restrict-fs` fails due to kernel missing `CONFIG_BPF_LSM` in this defconfig (harmless to systemd service startup).
 - Remaining #25 acceptance item: **60-minute continuous AC idle soak** (Issue `#25` remains OPEN until 60-minute soak completes).
+
+---
+
+## 4. Charger / AC Power State & UPower Evidence (`up 4 min`, `22:56:07 CET`)
+
+Because `UPower` treats `tcpm-source-psy-1-0025` (`online=1`) as external line power (`on-battery: no`), GNOME `gsd-power` previously evaluated the **AC idle profile** (`sleep-inactive-ac-type='suspend'` before our fix) whenever plugged in:
+
+| Power Supply / Daemon | Observed State (`172.16.42.1`) |
+|---|---|
+| `tcpm-source-psy-1-0025` | `type=USB`, `online=1`, `usb_type=[C] PD PD_PPS PD_SPR_AVS PD_PPS_SPR_AVS`, `voltage_now=5000000` (5.0 V), `current_now=1500000` (1.5 A), `current_max=1500000` |
+| `max77759-charger` | `type=USB`, `status=Full`, `present=0`, `online=0`, `input_current_limit=1500000`, `health=Good` |
+| `max170xx_battery` | `capacity=97` (97.33%), `status=Discharging` (at ~97% hold), `voltage_now=4285781` (4.285 V), `current_now=-2500`, `temp=220` (`22.0 C`), `health=Good` |
+| `upower -d` (`1.91.0`) | `on-battery: no`, `line_power_tcpm_source_psy_1_0025 online: yes`, `percentage: 97%` |
+| Thermal (`up 4 min`) | `big=49C`, `mid=50C`, `little=50C`, `g3d=49C`, `isp=47C`, `tpu=48C`, `max170xx_battery=22C` (`schedutil`) |
