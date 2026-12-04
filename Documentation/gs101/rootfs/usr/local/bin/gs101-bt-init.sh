@@ -15,7 +15,8 @@ cur_bcm=$(cat /sys/module/btbcm/srcversion 2>/dev/null || true)
 bd_addr=$(hciconfig hci0 2>/dev/null | awk '/BD Address:/ {print $3; exit}' || true)
 if [ -n "$want_uart" ] && [ -n "$want_bcm" ] && \
    [ "$cur_uart" = "$want_uart" ] && [ "$cur_bcm" = "$want_bcm" ] && \
-   [ -n "$bd_addr" ] && [ "$bd_addr" != "00:00:00:00:00:00" ]; then
+   [ -n "$bd_addr" ] && [ "$bd_addr" != "00:00:00:00:00:00" ] && \
+   [ "$bd_addr" != "AA:AA:AA:AA:AA:AA" ]; then
     echo "gs101-bt-init: patched hci_uart ($cur_uart) and btbcm ($cur_bcm) active ($bd_addr)"
     exit 0
 fi
