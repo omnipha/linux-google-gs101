@@ -629,6 +629,7 @@ static void psy_work_item(struct work_struct *work)
 	} else {
 		charger_set_mode(chg, MAX77759_CHGR_MODE_OFF);
 	}
+	power_supply_changed(chg->psy);
 
 	scoped_guard(mutex, &chg->retry_lock) {
 		if (chg->psy_work_retry_cnt)
@@ -679,6 +680,19 @@ static int psy_changed(struct notifier_block *nb, unsigned long evt, void *data)
 static void max_tcpci_unregister_psy_notifier(void *nb)
 {
 	power_supply_unreg_notifier(nb);
+}
+
+static int max77759_find_tcpm_psy_cb(struct power_supply *psy, void *data)
+{
+	struct max77759_charger *chg = data;
+	static const char * const psy_name = "tcpm-source";
+
+	if (!psy->desc || !psy->desc->name ||
+	    !strnstr(psy->desc->name, psy_name, strlen(psy_name)))
+		return 0;
+
+	chg->tcpm_psy = psy;
+	return 1;
 }
 
 static int max77759_charger_probe(struct platform_device *pdev)
@@ -747,7 +761,19 @@ static int max77759_charger_probe(struct platform_device *pdev)
 		return dev_err_probe(dev, ret,
 				     "Failed to add devm action to unregister psy notifier\n");
 
-	return max77759_init_irqhandler(chg);
+	ret = max77759_init_irqhandler(chg);
+	if (ret)
+		return ret;
+
+	/*
+	 * TCPC may already be online before the charger probes, so sync once
+	 * without waiting for a future power_supply property change event.
+	 */
+	if (!chg->tcpm_psy &&
+	    power_supply_for_each_psy(chg, max77759_find_tcpm_psy_cb) > 0)
+		schedule_delayed_work(&chg->psy_work, 0);
+
+	return 0;
 }
 
 static const struct platform_device_id max77759_charger_id[] = {

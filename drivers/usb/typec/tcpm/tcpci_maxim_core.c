@@ -212,9 +212,16 @@ static int get_vbus_regulator_handle(struct max_tcpci_chip *chip)
 		chip->vbus_reg = devm_regulator_get_exclusive(chip->dev,
 							      "vbus");
 		if (IS_ERR_OR_NULL(chip->vbus_reg)) {
-			dev_err(chip->dev,
-				"Failed to get vbus regulator handle\n");
-			return -ENODEV;
+			int err = chip->vbus_reg ? PTR_ERR(chip->vbus_reg) : -ENODEV;
+
+			if (err == -EPROBE_DEFER)
+				dev_dbg(chip->dev,
+					"vbus regulator deferred\n");
+			else
+				dev_err(chip->dev,
+					"Failed to get vbus regulator handle (%d)\n",
+					err);
+			return err == -EPROBE_DEFER ? -EPROBE_DEFER : -ENODEV;
 		}
 	}
 
