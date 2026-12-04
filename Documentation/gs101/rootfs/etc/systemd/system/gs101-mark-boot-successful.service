@@ -1,0 +1,15 @@
+[Unit]
+Description=Mark active GS101 A/B boot slot successful in devinfo
+DefaultDependencies=no
+After=local-fs.target dev-disk-by\x2dpartlabel-devinfo.device
+Wants=dev-disk-by\x2dpartlabel-devinfo.device
+ConditionPathExists=/dev/disk/by-partlabel/devinfo
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/gs101-bootctrl mark-successful
+ExecStartPost=/bin/sync
+
+[Install]
+WantedBy=multi-user.target

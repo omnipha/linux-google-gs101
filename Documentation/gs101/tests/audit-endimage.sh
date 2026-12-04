@@ -265,6 +265,13 @@ if grep -q "kernel\.printk = [0-4]" "$M2/etc/sysctl.d/90-mb010-selfreset.conf" 2
 else
     echo "QUIET_PRINTK=false"
 fi
+if [ -x "$M2/usr/local/bin/gs101-bootctrl" ] && \
+   [ -L "$M2/etc/systemd/system/multi-user.target.wants/gs101-mark-boot-successful.service" ] && \
+   [ "$(readlink "$M2/etc/systemd/system/multi-user.target.wants/gs101-mark-boot-successful.service")" = "/etc/systemd/system/gs101-mark-boot-successful.service" ]; then
+    echo "BOOTCTRL_ENABLED=true"
+else
+    echo "BOOTCTRL_ENABLED=false"
+fi
 
 # Journal size
 J_MB=$(du -sm "$M2/var/log/journal" 2>/dev/null | awk '{print $1}' || echo 0)
@@ -341,6 +348,12 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         pass "Issue #21 quiet console kernel.printk sysctl configured"
     else
         fail "Issue #21 quiet kernel.printk missing in sysctl.d/90-mb010-selfreset.conf"
+    fi
+
+    if [ "$(get_val BOOTCTRL_ENABLED)" = "true" ]; then
+        pass "Issue #22 gs101-bootctrl & gs101-mark-boot-successful.service enabled"
+    else
+        fail "Issue #22 gs101-mark-boot-successful.service missing or disabled"
     fi
 
     JMB=$(get_val JOURNAL_MB)

@@ -335,6 +335,14 @@ install -D -o 0 -g 0 -m 0755 \
 install -D -o 0 -g 0 -m 0755 \
     "$REPO_ROOTFS/usr/local/bin/gs101-phosh-launch" \
     "$M2/usr/local/bin/gs101-phosh-launch"
+install -D -o 0 -g 0 -m 0755 \
+    "$REPO_ROOTFS/usr/local/bin/gs101-bootctrl" \
+    "$M2/usr/local/bin/gs101-bootctrl"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/system/gs101-mark-boot-successful.service" \
+    "$M2/etc/systemd/system/gs101-mark-boot-successful.service"
+ln -sfn /etc/systemd/system/gs101-mark-boot-successful.service \
+    "$M2/etc/systemd/system/multi-user.target.wants/gs101-mark-boot-successful.service"
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/user/phosh-session.service" \
     "$M2/etc/systemd/user/phosh-session.service"

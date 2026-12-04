@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Surgical A/B devinfo boot-control helper for Google Tensor GS101.
+
+Reads and updates only the two devinfo_ab_slot_data_t entries at offsets
+0x30 (slot _a) and 0x34 (slot _b) inside /dev/disk/by-partlabel/devinfo
+for Pixel 6 / raven (DEVI header v3.15). Never touches any other fields.
+"""
+
+import os
+import struct
+import sys
+
+DEVINFO_PATH = os.environ.get("GS101_DEVINFO_PATH", "/dev/disk/by-partlabel/devinfo")
+DEVINFO_MAGIC = b"DEVI"
+EXPECTED_VER = (3, 15)
+SLOT_OFFSETS = {"_a": 0x30, "_b": 0x34}
+MAX_RETRY_COUNT = 3
+
+FLAG_UNBOOTABLE = 1 << 0
+FLAG_SUCCESSFUL = 1 << 1
+FLAG_ACTIVE = 1 << 2
+FLAG_FASTBOOT_OK = 1 << 3
+
+
+def parse_devinfo(blob: bytes):
+    """Validate DEVI v3.15 header and decode slot _a/_b metadata bytes."""
+    if len(blob) < 0x40:
+        raise ValueError(f"devinfo too small: {len(blob)} bytes")
+    magic, ver_major, ver_minor = struct.unpack("<4sHH", blob[0:8])
+    if magic != DEVINFO_MAGIC or (ver_major, ver_minor) != EXPECTED_VER:
+        raise ValueError(f"unsupported devinfo header {magic!r} v{ver_major}.{ver_minor}")
+
+    slots = {}
+    for name, off in SLOT_OFFSETS.items():
+        retry, flags, u0, u1 = blob[off : off + 4]
+        if (flags & 0xF0) != 0 or u0 != 0 or u1 != 0:
+            raise ValueError(f"unexpected slot {name} padding/reserved bytes at 0x{off:x}")
+        slots[name] = {
+            "offset": off,
+            "retry": retry,
+            "flags": flags,
+            "unbootable": bool(flags & FLAG_UNBOOTABLE),
+            "successful": bool(flags & FLAG_SUCCESSFUL),
+            "active": bool(flags & FLAG_ACTIVE),
+            "fastboot_ok": bool(flags & FLAG_FASTBOOT_OK),
+        }
+
+    active = [k for k, v in slots.items() if v["active"]]
+    if len(active) != 1:
+        raise ValueError(f"expected exactly 1 active slot, found {active}")
+    return active[0], slots
+
+
+def print_status(active: str, slots: dict) -> None:
+    print(f"active_slot={active}")
+    for name in ("_a", "_b"):
+        s = slots[name]
+        print(
+            f"slot{name}: retry={s['retry']} "
+            f"successful={int(s['successful'])} "
+            f"unbootable={int(s['unbootable'])} "
+            f"active={int(s['active'])} "
+            f"fastboot_ok={int(s['fastboot_ok'])} "
+            f"raw={s['retry']:02x}{s['flags']:02x}0000"
+        )
+
+
+def main() -> int:
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if cmd not in ("status", "mark-successful"):
+        print("Usage: gs101-bootctrl [status|mark-successful]", file=sys.stderr)
+        return 2
+
+    if cmd == "status":
+        with open(DEVINFO_PATH, "rb") as f:
+            blob = f.read(64)
+        active, slots = parse_devinfo(blob)
+        print_status(active, slots)
+        return 0
+
+    with open(DEVINFO_PATH, "r+b") as f:
+        blob = bytearray(f.read(64))
+        active, slots = parse_devinfo(bytes(blob))
+        cur = slots[active]
+        if cur["unbootable"]:
+            raise ValueError(f"refusing to mark unbootable slot{active} successful")
+
+        target_flags = (cur["flags"] & ~FLAG_UNBOOTABLE) | FLAG_SUCCESSFUL | FLAG_ACTIVE
+        if cur["retry"] == MAX_RETRY_COUNT and cur["flags"] == target_flags:
+            print(f"slot{active}: already marked successful (retry={MAX_RETRY_COUNT}); no write needed")
+            return 0
+
+        off = cur["offset"]
+        before = bytes(blob[off : off + 4]).hex()
+        f.seek(off)
+        f.write(bytes([MAX_RETRY_COUNT, target_flags]))
+        f.flush()
+        os.fsync(f.fileno())
+
+    with open(DEVINFO_PATH, "rb") as f:
+        verify_blob = f.read(64)
+    verify_active, verify_slots = parse_devinfo(verify_blob)
+    v = verify_slots[verify_active]
+    if v["retry"] != MAX_RETRY_COUNT or v["flags"] != target_flags:
+        raise RuntimeError(f"readback mismatch on slot{verify_active}")
+    after = bytes(verify_blob[v["offset"] : v["offset"] + 4]).hex()
+    print(f"slot{verify_active}: updated {before} -> {after} (retry={v['retry']} successful=1)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,107 @@
+=== GS101 Issue #22: 5x Mixed-Path Reboot Verification ===
+Started: 2026-12-04T21:50:37+01:00
+Baseline pre-test:
+Linux mb010 7.3.0-rc6-gs101 #23 SMP PREEMPT Fri Dec  4 16:32:28 CET 2026 aarch64 Linux
+ 21:50:37 up 2 min,  0 users,  load average: 0.99, 0.39, 0.14
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+
+=== CYCLE 1/5: sudo reboot (2026-12-04T21:50:37+01:00) ===
+PRE-REBOOT slot status:
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+USB disconnected at +16s
+USB re-enumerated at +37s: Bus 001 Device 115: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)
+SSH up on cycle 1 after +102s
+POST-REBOOT verification:
+UPTIME=74.85 568.62
+SERVICE=active
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+PHOSH=active
+WLAN0=
+GOVERNOR=schedutil
+SPAM=0 ACPM=0
+
+=== CYCLE 2/5: systemctl reboot (2026-12-04T21:52:26+01:00) ===
+PRE-REBOOT slot status:
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+USB disconnected at +14s
+USB re-enumerated at +35s: Bus 001 Device 117: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)
+SSH up on cycle 2 after +101s
+POST-REBOOT verification:
+UPTIME=74.98 567.73
+SERVICE=active
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+PHOSH=active
+WLAN0=192.168.178.151/24
+GOVERNOR=schedutil
+SPAM=0 ACPM=0
+
+=== CYCLE 3/5: reboot -f (2026-12-04T21:54:14+01:00) ===
+PRE-REBOOT slot status:
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+SSH exited at +6s
+USB disconnected at +9s
+USB re-enumerated at +30s: Bus 001 Device 119: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)
+SSH up on cycle 3 after +95s
+POST-REBOOT verification:
+UPTIME=74.86 568.16
+SERVICE=active
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+PHOSH=active
+WLAN0=
+GOVERNOR=schedutil
+SPAM=0 ACPM=0
+
+=== CYCLE 4/5: sysrq-b (ro remount / & /boot first) (2026-12-04T21:55:57+01:00) ===
+PRE-REBOOT slot status:
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+SSH exited at +7s
+USB disconnected at +7s
+USB re-enumerated at +22s: Bus 001 Device 121: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)
+SSH up on cycle 4 after +88s
+POST-REBOOT verification:
+UPTIME=74.66 566.54
+SERVICE=active
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+PHOSH=active
+WLAN0=
+GOVERNOR=schedutil
+SPAM=0 ACPM=0
+
+=== CYCLE 5/5: sudo reboot (post-sysrq recovery check) (2026-12-04T21:57:32+01:00) ===
+PRE-REBOOT slot status:
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+USB disconnected at +16s
+USB re-enumerated at +37s: Bus 001 Device 123: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)
+SSH up on cycle 5 after +102s
+POST-REBOOT verification:
+UPTIME=74.48 564.97
+SERVICE=active
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=2 successful=1 unbootable=1 active=0 fastboot_ok=0 raw=02030000
+PHOSH=active
+WLAN0=
+GOVERNOR=schedutil
+SPAM=0 ACPM=0
+
+=== 5x Mixed-Path Reboot Verification PASSED at 2026-12-04T21:59:21+01:00 ===
