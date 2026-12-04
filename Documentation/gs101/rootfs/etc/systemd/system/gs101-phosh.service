@@ -1,0 +1,34 @@
+[Unit]
+Description=GS101 Phosh Graphical Seat Session (seat0 tty1)
+After=systemd-user-sessions.service systemd-logind.service seatd.service
+Wants=systemd-logind.service seatd.service
+Conflicts=getty@tty1.service
+Before=getty@tty1.service
+
+[Service]
+User=user
+Group=user
+PAMName=phosh
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+Environment=XDG_SESSION_TYPE=wayland
+Environment=XDG_SESSION_CLASS=user
+Environment=XDG_SEAT=seat0
+Environment=XDG_VTNR=1
+Environment=XDG_RUNTIME_DIR=/run/user/10000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/10000/bus
+Environment=WLR_BACKENDS=drm,libinput
+Environment=WLR_RENDERER=gles2
+Environment=MESA_LOADER_DRIVER_OVERRIDE=panfrost
+Environment=LD_LIBRARY_PATH=/usr/local/lib/mesa-gs101
+ExecStart=/usr/local/bin/gs101-phosh-launch
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target

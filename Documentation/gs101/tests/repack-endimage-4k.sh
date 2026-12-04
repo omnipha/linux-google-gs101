@@ -375,6 +375,18 @@ install -D -o 0 -g 0 -m 0644 \
 ln -sfn /etc/systemd/system/gs101-mark-boot-successful.service \
     "$M2/etc/systemd/system/multi-user.target.wants/gs101-mark-boot-successful.service"
 install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/pam.d/phosh" \
+    "$M2/etc/pam.d/phosh"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/system/gs101-phosh.service" \
+    "$M2/etc/systemd/system/gs101-phosh.service"
+mkdir -p "$M2/etc/systemd/system/graphical.target.wants"
+ln -sfn /etc/systemd/system/gs101-phosh.service \
+    "$M2/etc/systemd/system/graphical.target.wants/gs101-phosh.service"
+rm -f "$M2/etc/systemd/system/getty.target.wants/getty@tty1.service" \
+      "$M2/etc/systemd/user/default.target.wants/phosh-session.service" \
+      "$M2/home/user/.config/systemd/user/default.target.wants/phosh-session.service"
+install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/user/phosh-session.service" \
     "$M2/etc/systemd/user/phosh-session.service"
 install -D -o 0 -g 0 -m 0644 \

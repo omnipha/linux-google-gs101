@@ -286,7 +286,10 @@ fi
 if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
    grep -q '^HandlePowerKey=ignore$' "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf" 2>/dev/null && \
    [ -f "$M2/usr/share/backgrounds/gs101-wallpaper.svg" ] && \
-   grep -q "sleep-inactive-ac-type='nothing'" "$M2/etc/dconf/db/local.d/00-no-lockscreen" 2>/dev/null; then
+   grep -q "sleep-inactive-ac-type='nothing'" "$M2/etc/dconf/db/local.d/00-no-lockscreen" 2>/dev/null && \
+   grep -q 'pam_systemd\.so' "$M2/etc/pam.d/phosh" 2>/dev/null && \
+   [ -L "$M2/etc/systemd/system/graphical.target.wants/gs101-phosh.service" ] && \
+   [ ! -e "$M2/home/user/.config/systemd/user/default.target.wants/phosh-session.service" ]; then
     echo "POWER_WAKE_OK=true"
 else
     echo "POWER_WAKE_OK=false"
