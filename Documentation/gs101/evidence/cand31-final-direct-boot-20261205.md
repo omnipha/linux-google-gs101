@@ -33,7 +33,7 @@
 | --- | --- | --- |
 | `boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/boot.img` | `0af02e47020aa60adc16d37d7ac0c79dcd666e2c3bd7961f5471cab2a9f4aeba` |
 | `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `01caf0a083c10accb8c793dbe8fb4ef0f25ed08c390f2b5fed1e09c81503bd96` |
-| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `927b56f41f479fdaa7e3fc5b1f9903792655d07e1240b36adb0e2f54a543b3a6` |
+| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `b66e0bbbf5207ac75cd6a76c628c86c61802818b2da1028e9e94763e1447fe36` |
 
 `cand30-debug-shell` rescue artifacts remain untouched (`flash-cand30-all.sh --check` PASS; `flash-cand31-final.sh --check` PASS).
 
