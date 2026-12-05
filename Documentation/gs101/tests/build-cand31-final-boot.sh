@@ -26,7 +26,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$OUT_DIR"
+mkdir -p "$OUT_DIR" "$TMP/unpack"
 
 # 1. Unpack baseline vendor_boot to extract vendor_ramdisk00 + base cmdline
 unpack_bootimg --boot_img "$BASE_VENDOR_BOOT" --out "$TMP/unpack" > "$TMP/unpack/info.txt"
@@ -90,6 +90,7 @@ with open(p, "w", encoding="utf-8") as f:
 PY
 
 (cd "$WORK" && find . -print0 | LC_ALL=C sort -z | cpio --null -o -H newc --quiet) | lz4 -l -9 -c > "$OUT_RAMDISK"
+chmod 0644 "$OUT_RAMDISK"
 ROOT_INITRD
 
 # 3. Build dual-FDT 4-byte-aligned dtb_region.dtb
@@ -123,8 +124,9 @@ mkbootimg \
     --dtb_offset 0x01f00000 \
     --dtb "$TMP/dtb_region.dtb" \
     --vendor_cmdline "$DIRECT_CMDLINE" \
-    --ramdisk_type 1 \
-    --vendor_ramdisk "$TMP/ramdisk.cpio.lz4" \
+    --ramdisk_type platform \
+    --ramdisk_name "" \
+    --vendor_ramdisk_fragment "$TMP/ramdisk.cpio.lz4" \
     --vendor_boot "$OUT_DIR/vendor_boot.img"
 
 chown 1000:1000 "$OUT_DIR/boot.img" "$OUT_DIR/vendor_boot.img" 2>/dev/null || true
@@ -138,12 +140,14 @@ if echo "$VERIFY_CMD" | grep -q "pmos\.debug-shell"; then
     echo "FATAL: pmos.debug-shell still present in cand31-final vendor_boot.img" >&2
     exit 1
 fi
-lz4 -dc "$TMP/verify_vb/vendor_ramdisk00" | (cd "$TMP/verify_rd" && cpio -i --no-absolute-filenames --quiet ./init_functions.sh)
-if grep -q "while ! iskey" "$TMP/verify_rd/init_functions.sh"; then
+lz4 -dc "$TMP/verify_vb/vendor_ramdisk00" | (cd "$TMP/verify_rd" && cpio -idm --no-absolute-filenames --quiet '*init_functions.sh')
+INIT_F=$(find "$TMP/verify_rd" -name init_functions.sh | head -n1)
+[ -f "$INIT_F" ] || { echo "FATAL: init_functions.sh missing in verified ramdisk" >&2; exit 1; }
+if grep -q "while ! iskey" "$INIT_F"; then
     echo "FATAL: interactive iskey loop still present in vendor_ramdisk00 init_functions.sh" >&2
     exit 1
 fi
-if ! grep -q 'e2fsck -y "\$partition"' "$TMP/verify_rd/init_functions.sh"; then
+if ! grep -q 'e2fsck -y "\$partition"' "$INIT_F"; then
     echo "FATAL: auto e2fsck -y fallback missing in vendor_ramdisk00 init_functions.sh" >&2
     exit 1
 fi
