@@ -409,4 +409,12 @@ config AXIADO_MAILBOX
 	  Axiado SoCs.
 	  If unsure, say N.
 
+config WC_MBOX
+	tristate "Google Whitechapel AoC Mailbox"
+	depends on ARCH_EXYNOS || COMPILE_TEST
+	depends on OF
+	help
+	  Enable support for the Google Whitechapel AP-to-AoC mailbox controller
+	  on GS101 SoCs (Pixel 6 / Pixel 6 Pro).
+
 endif

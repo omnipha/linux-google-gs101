@@ -95,6 +95,7 @@
 		regulators: anchor-regulators { };
 		s2mpu_hsi1: anchor-s2mpu_hsi1 { };
 		spi_11: anchor-spi_11 { };
+		spi_13: anchor-spi_13 { };
 		ss_tune_param: anchor-ss_tune_param { };
 		sub_pd_hsi0: anchor-sub_pd_hsi0 { };
 		thermal_zones: anchor-thermal_zones { };

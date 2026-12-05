@@ -1772,7 +1772,7 @@
 				status = "disabled";
 			};
 
-			spi_13: spi@10d60000 {
+			spi13: spi@10d60000 {
 				compatible = "google,gs101-spi";
 				reg = <0x10d60000 0x30>;
 				#address-cells = <1>;
@@ -2024,6 +2024,16 @@
 		pmu_intr_gen: syscon@17470000 {
 			compatible = "google,gs101-pmu-intr-gen", "syscon";
 			reg = <0x17470000 0x10000>;
+		};
+
+		mbox_aoc: mailbox@176a0000 {
+			compatible = "google,mailbox-whitechapel";
+			reg = <0x176a0000 0x1000>;
+			interrupts = <GIC_SPI 72 IRQ_TYPE_LEVEL_HIGH 0>;
+			mbox-name = "aoc2ap";
+			#mbox-cells = <1>;
+			wc-mbox-non-wake-channels = <0x7000>;
+			status = "disabled";
 		};
 
 		pinctrl_gpio_alive: pinctrl@174d0000 {
