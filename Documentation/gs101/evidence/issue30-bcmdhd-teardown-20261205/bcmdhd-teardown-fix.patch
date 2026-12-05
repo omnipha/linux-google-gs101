@@ -1,0 +1,126 @@
+--- /tmp/opencode/gs101/bcmdhd73/dhd_linux.c	2026-11-30 13:50:55.638575357 +0100
++++ /tmp/opencode/gs101/bcmdhd-next-src/dhd_linux.c	2026-12-05 13:19:37.272371271 +0100
+@@ -508,7 +508,7 @@
+ #endif /* DHD_WET || DHD_MCAST_REGEN || DHD_L2_FILTER */
+ 
+ /* Error bits */
+-module_param(dhd_msg_level, int, 0);
++module_param(dhd_msg_level, int, 0644);
+ 
+ #ifdef ARP_OFFLOAD_SUPPORT
+ /* ARP offload agent mode : Enable ARP Host Auto-Reply and ARP Peer Auto-Reply */
+@@ -5093,7 +5093,8 @@
+ 			dhd_plat_report_bh_sched(dhd->pub.plat_info, 0);
+ 		}
+ 	} else {
+-		dhd_bus_stop(dhd->pub.bus, TRUE);
++		/* Running in softirq tasklet context: never invoke dhd_bus_stop() -> dhd_dpc_kill() here */
++		dhd_plat_report_bh_sched(dhd->pub.plat_info, 0);
+ 	}
+ 
+ 	/* Store as prev_dpc_cpu, which will be used in Rx load balancing for deciding candidacy */
+@@ -14693,6 +14694,9 @@
+ 				MFREE(dhd->pub.osh, dhd, sizeof(*dhd));
+ 			dhd = NULL;
+ 		}
++		if (dhdp == g_dhd_pub) {
++			g_dhd_pub = NULL;
++		}
+ 	}
+ }
+ 
+@@ -14749,6 +14753,24 @@
+ #endif /* ENABLE_NOT_LOAD_DHD_MODULE */
+ 	DHD_TRACE(("%s: Enter\n", __FUNCTION__));
+ 
++	/* Bring down active netdevs while IRQs/firmware still respond, avoiding IOCTL timeouts in detach */
++	if (g_dhd_pub && g_dhd_pub->info) {
++		dhd_info_t *dhd = (dhd_info_t *)g_dhd_pub->info;
++		int i;
++
++		rtnl_lock();
++		for (i = DHD_MAX_IFS - 1; i >= 0; i--) {
++			dhd_if_t *ifp = dhd->iflist[i];
++
++			if (ifp && ifp->net && (ifp->net->flags & IFF_UP)) {
++				DHD_ERROR(("%s: closing %s before unregister\n",
++					__FUNCTION__, ifp->net->name));
++				dev_close(ifp->net);
++			}
++		}
++		rtnl_unlock();
++	}
++
+ #ifdef BCMDBUS
+ 	dbus_deregister();
+ #else
+--- /tmp/opencode/gs101/bcmdhd73/dhd_pcie.c	2026-11-29 22:07:28.418405007 +0100
++++ /tmp/opencode/gs101/bcmdhd-next-src/dhd_pcie.c	2026-12-05 13:19:37.350371577 +0100
+@@ -2951,6 +2951,8 @@
+ 				dhdpcie_bus_intr_disable(bus);
+ 				dhdpcie_free_irq(bus);
+ 			}
++			/* Drain scheduled DPC tasklet/work before tearing down locks and dhd_pub_t */
++			dhd_dpc_kill(bus->dhd);
+ 			dhd_deinit_dpc_histos(bus->dhd);
+ 
+ 			dhd_deinit_bus_lp_state_lock(bus);
+--- /tmp/opencode/gs101/bcmdhd73/dhd_pcie_linux.c	2026-11-30 12:27:20.805373539 +0100
++++ /tmp/opencode/gs101/bcmdhd-next-src/dhd_pcie_linux.c	2026-12-05 13:19:45.180402290 +0100
+@@ -1720,6 +1720,14 @@
+ 	pm_runtime_get_noresume(&pdev->dev);
+ #endif /* DHD_PCIE_NATIVE_RUNTIMEPM */
+ 
++	/*
++	 * For module type driver, back up PCI configuration space while the
++	 * device is still enabled (before dhdpcie_bus_release() disables it).
++	 */
++	if (pci_is_enabled(pdev)) {
++		pci_save_state(pdev);
++	}
++
+ 	if (bus) {
+ #ifdef SUPPORT_LINKDOWN_RECOVERY
+ 		dhd_plat_pcie_deregister_event(bus->dhd->plat_info);
+@@ -1730,14 +1738,6 @@
+ 		dhdpcie_bus_release(bus);
+ 	}
+ 
+-	/*
+-	 * For module type driver,
+-	 * it needs to back up configuration space before rmmod
+-	 * Since original backed up configuration space won't be restored if state_saved = false
+-	 * This back up the configuration space again & state_saved = true
+-	 */
+-	pci_save_state(pdev);
+-
+ 	if (pci_is_enabled(pdev))
+ 		pci_disable_device(pdev);
+ #ifdef BCMPCIE_OOB_HOST_WAKE
+@@ -1782,18 +1782,23 @@
+ 	dhd_bus_t *bus = NULL;
+ 
+ 	pch = pci_get_drvdata(pdev);
++	if (!pch || !pch->bus || !pch->bus->dhd) {
++		return;
++	}
+ 	bus = pch->bus;
+ 	DHD_ERROR(("%s Enter\n", __FUNCTION__));
+ 
+ 	/* Stop all interface network queue */
+ 	dhd_bus_stop_queue(bus);
++	/* Stop RPM timer and let active bus transactions finish before killing IRQ/DPC */
++	DHD_STOP_RPM_TIMER(bus->dhd);
++	if (bus->dhd->busstate != DHD_BUS_DOWN) {
++		dhdpcie_busbusy_wait(bus->dhd);
++	}
+ 	/* Disable IRQ */
+ 	dhdpcie_disable_irq(bus);
+ 	/* Kill dpc */
+ 	dhd_dpc_kill(bus->dhd);
+-	/* Stop RPM timer */
+-	DHD_STOP_RPM_TIMER(bus->dhd);
+-	dhdpcie_busbusy_wait(bus->dhd);
+ 	return;
+ }
+ 
