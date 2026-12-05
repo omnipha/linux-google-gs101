@@ -1,0 +1,13 @@
+[Unit]
+Description=GS101 enforce suspend allow-flag gate
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target systemd-logind.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gs101-suspend-gate --enforce
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

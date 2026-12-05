@@ -354,9 +354,21 @@ install -D -o 0 -g 0 -m 0644 \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/sleep.conf.d/90-gs101-nosuspend.conf" \
     "$M2/etc/systemd/sleep.conf.d/90-gs101-nosuspend.conf"
-for unit in sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target; do
+for unit in sleep.target suspend.target hibernate.target hybrid-sleep.target \
+            suspend-then-hibernate.target systemd-suspend.service \
+            systemd-hibernate.service systemd-hybrid-sleep.service \
+            systemd-suspend-then-hibernate.service; do
     ln -sfn /dev/null "$M2/etc/systemd/system/$unit"
 done
+install -D -o 0 -g 0 -m 0755 \
+    "$REPO_ROOTFS/usr/local/sbin/gs101-suspend-gate" \
+    "$M2/usr/local/sbin/gs101-suspend-gate"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/systemd/system/gs101-suspend-gate.service" \
+    "$M2/etc/systemd/system/gs101-suspend-gate.service"
+mkdir -p "$M2/etc/systemd/system/multi-user.target.wants"
+ln -sfn /etc/systemd/system/gs101-suspend-gate.service \
+    "$M2/etc/systemd/system/multi-user.target.wants/gs101-suspend-gate.service"
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/usr/share/backgrounds/gs101-wallpaper.svg" \
     "$M2/usr/share/backgrounds/gs101-wallpaper.svg"

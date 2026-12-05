@@ -13,7 +13,9 @@
 #include <linux/of_address.h>
 #include <linux/mfd/core.h>
 #include <linux/mfd/syscon.h>
+#include <linux/namei.h>
 #include <linux/of_platform.h>
+#include <linux/path.h>
 #include <linux/platform_device.h>
 #include <linux/delay.h>
 #include <linux/reboot.h>
@@ -475,6 +477,32 @@ static int setup_cpuhp_and_cpuidle(struct device *dev)
 	return 0;
 }
 
+static bool exynos_pmu_is_gs101(struct device *dev);
+
+#define GS101_ALLOW_SUSPEND_FLAG	"/run/gs101-allow-suspend"
+
+static int gs101_suspend_gate_notify(struct notifier_block *nb,
+				     unsigned long mode, void *data)
+{
+	struct path path;
+
+	if (mode != PM_SUSPEND_PREPARE && mode != PM_HIBERNATION_PREPARE)
+		return NOTIFY_DONE;
+
+	if (kern_path(GS101_ALLOW_SUSPEND_FLAG, LOOKUP_FOLLOW, &path) == 0) {
+		path_put(&path);
+		return NOTIFY_OK;
+	}
+
+	pr_notice_ratelimited("gs101: suspend refused (%s absent)\n",
+			      GS101_ALLOW_SUSPEND_FLAG);
+	return notifier_from_errno(-EPERM);
+}
+
+static struct notifier_block gs101_suspend_gate_nb = {
+	.notifier_call = gs101_suspend_gate_notify,
+};
+
 static int exynos_pmu_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -551,6 +579,12 @@ static int exynos_pmu_probe(struct platform_device *pdev)
 
 	if (devm_of_platform_populate(dev))
 		dev_err(dev, "Error populating children, reboot and poweroff might not work properly\n");
+
+	if (exynos_pmu_is_gs101(dev)) {
+		ret = register_pm_notifier(&gs101_suspend_gate_nb);
+		if (ret)
+			return ret;
+	}
 
 	dev_dbg(dev, "Exynos PMU Driver probe done\n");
 	return 0;

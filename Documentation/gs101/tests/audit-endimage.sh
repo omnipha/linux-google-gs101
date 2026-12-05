@@ -133,9 +133,12 @@ EXPECT_ROOT_UUID="$4"
 L=$(losetup -r -f --show -P --sector-size 4096 "$IMG")
 M1=$(mktemp -d /tmp/gs101-audit-p1-XXXXXX)
 M2=$(mktemp -d /tmp/gs101-audit-p2-XXXXXX)
+OV=$(mktemp -d /tmp/gs101-audit-ov-XXXXXX)
 cleanup() {
+    umount "$OV/merged" 2>/dev/null || true
     umount "$M1" 2>/dev/null || true
     umount "$M2" 2>/dev/null || true
+    rm -rf "$OV" 2>/dev/null || true
     rmdir "$M1" "$M2" 2>/dev/null || true
     losetup -d "$L" 2>/dev/null || true
 }
@@ -292,6 +295,9 @@ if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
    [ "$(readlink "$M2/etc/systemd/system/hibernate.target" 2>/dev/null)" = "/dev/null" ] && \
    [ "$(readlink "$M2/etc/systemd/system/hybrid-sleep.target" 2>/dev/null)" = "/dev/null" ] && \
    [ "$(readlink "$M2/etc/systemd/system/suspend-then-hibernate.target" 2>/dev/null)" = "/dev/null" ] && \
+   [ "$(readlink "$M2/etc/systemd/system/systemd-suspend.service" 2>/dev/null)" = "/dev/null" ] && \
+   [ -x "$M2/usr/local/sbin/gs101-suspend-gate" ] && \
+   [ "$(readlink "$M2/etc/systemd/system/multi-user.target.wants/gs101-suspend-gate.service" 2>/dev/null)" = "/etc/systemd/system/gs101-suspend-gate.service" ] && \
    [ -f "$M2/usr/share/backgrounds/gs101-wallpaper.svg" ] && \
    grep -q "sleep-inactive-ac-type='nothing'" "$M2/etc/dconf/db/local.d/00-no-lockscreen" 2>/dev/null && \
    grep -q 'pam_systemd\.so' "$M2/etc/pam.d/phosh" 2>/dev/null && \
@@ -300,6 +306,24 @@ if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
     echo "POWER_WAKE_OK=true"
 else
     echo "POWER_WAKE_OK=false"
+fi
+
+if [ -x "$M2/usr/local/sbin/gs101-suspend-gate" ] && [ -x /usr/bin/qemu-aarch64 ]; then
+    mkdir -p "$OV/upper" "$OV/work" "$OV/merged"
+    if mount -t overlay overlay -o "lowerdir=$M2,upperdir=$OV/upper,workdir=$OV/work" "$OV/merged" 2>/dev/null; then
+        mkdir -p "$OV/merged/usr/bin" "$OV/merged/tmp"
+        cp -f /usr/bin/qemu-aarch64 "$OV/merged/usr/bin/qemu-aarch64-static"
+        if chroot "$OV/merged" /usr/local/sbin/gs101-suspend-gate --self-test >/dev/null 2>&1; then
+            echo "SUSPEND_GATE_CHROOT_OK=true"
+        else
+            echo "SUSPEND_GATE_CHROOT_OK=false"
+        fi
+        umount "$OV/merged" 2>/dev/null || true
+    else
+        echo "SUSPEND_GATE_CHROOT_OK=false"
+    fi
+else
+    echo "SUSPEND_GATE_CHROOT_OK=false"
 fi
 
 # Journal size
@@ -395,6 +419,12 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         pass "Issue #25 power-key inhibit polkit, logind ignore, idle-suspend lock, and SVG wallpaper present"
     else
         fail "Issue #25 power-key/wallpaper/no-idle-blank config incomplete"
+    fi
+
+    if [ "$(get_val SUSPEND_GATE_CHROOT_OK)" = "true" ]; then
+        pass "Issue #24 suspend allow-flag gate verified inside image chroot"
+    else
+        fail "Issue #24 suspend allow-flag gate self-test failed inside image chroot"
     fi
 
     JMB=$(get_val JOURNAL_MB)
