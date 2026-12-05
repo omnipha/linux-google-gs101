@@ -352,8 +352,12 @@ if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
    [ "$(readlink "$M2/etc/systemd/system/hybrid-sleep.target" 2>/dev/null)" = "/dev/null" ] && \
    [ "$(readlink "$M2/etc/systemd/system/suspend-then-hibernate.target" 2>/dev/null)" = "/dev/null" ] && \
    [ "$(readlink "$M2/etc/systemd/system/systemd-suspend.service" 2>/dev/null)" = "/dev/null" ] && \
-   [ -x "$M2/usr/local/sbin/gs101-suspend-gate" ] && \
-   [ "$(readlink "$M2/etc/systemd/system/multi-user.target.wants/gs101-suspend-gate.service" 2>/dev/null)" = "/etc/systemd/system/gs101-suspend-gate.service" ] && \
+   [ ! -e "$M2/usr/local/sbin/gs101-suspend-gate" ] && \
+   [ ! -e "$M2/etc/systemd/system/gs101-suspend-gate.service" ] && \
+   [ ! -e "$M2/etc/systemd/system/multi-user.target.wants/gs101-suspend-gate.service" ] && \
+   grep -q '^z /sys/power/state 0444 ' "$M2/etc/tmpfiles.d/90-gs101-no-suspend.conf" 2>/dev/null && \
+   [ -f "$M2/etc/systemd/system/gs101-power-state-ro.service" ] && \
+   [ "$(readlink "$M2/etc/systemd/system/sysinit.target.wants/gs101-power-state-ro.service" 2>/dev/null)" = "/etc/systemd/system/gs101-power-state-ro.service" ] && \
    [ -f "$M2/usr/share/backgrounds/gs101-wallpaper.svg" ] && \
    grep -q "sleep-inactive-ac-type='nothing'" "$M2/etc/dconf/db/local.d/00-no-lockscreen" 2>/dev/null && \
    grep -q 'pam_systemd\.so' "$M2/etc/pam.d/phosh" 2>/dev/null && \
@@ -364,22 +368,12 @@ else
     echo "POWER_WAKE_OK=false"
 fi
 
-if [ -x "$M2/usr/local/sbin/gs101-suspend-gate" ] && [ -x /usr/bin/qemu-aarch64 ]; then
-    mkdir -p "$OV/upper" "$OV/work" "$OV/merged"
-    if mount -t overlay overlay -o "lowerdir=$M2,upperdir=$OV/upper,workdir=$OV/work" "$OV/merged" 2>/dev/null; then
-        mkdir -p "$OV/merged/usr/bin" "$OV/merged/tmp"
-        cp -f /usr/bin/qemu-aarch64 "$OV/merged/usr/bin/qemu-aarch64-static"
-        if chroot "$OV/merged" /usr/local/sbin/gs101-suspend-gate --self-test >/dev/null 2>&1; then
-            echo "SUSPEND_GATE_CHROOT_OK=true"
-        else
-            echo "SUSPEND_GATE_CHROOT_OK=false"
-        fi
-        umount "$OV/merged" 2>/dev/null || true
-    else
-        echo "SUSPEND_GATE_CHROOT_OK=false"
-    fi
+if [ ! -e "$M2/usr/local/sbin/gs101-suspend-gate" ] && \
+   [ ! -e "$M2/etc/systemd/system/gs101-suspend-gate.service" ] && \
+   [ -f "$M2/etc/systemd/system/gs101-power-state-ro.service" ]; then
+    echo "SUSPEND_LOCKDOWN_OK=true"
 else
-    echo "SUSPEND_GATE_CHROOT_OK=false"
+    echo "SUSPEND_LOCKDOWN_OK=false"
 fi
 
 # Journal size
@@ -477,10 +471,10 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         fail "Issue #25 power-key/wallpaper/no-idle-blank config incomplete"
     fi
 
-    if [ "$(get_val SUSPEND_GATE_CHROOT_OK)" = "true" ]; then
-        pass "Issue #24 suspend allow-flag gate verified inside image chroot"
+    if [ "$(get_val SUSPEND_LOCKDOWN_OK)" = "true" ]; then
+        pass "Issue #24 gs101-suspend-gate/allow-flag removed and /sys/power/state read-only lockdown present"
     else
-        fail "Issue #24 suspend allow-flag gate self-test failed inside image chroot"
+        fail "Issue #24 suspend-gate still present or /sys/power/state read-only lockdown missing"
     fi
 
     JMB=$(get_val JOURNAL_MB)

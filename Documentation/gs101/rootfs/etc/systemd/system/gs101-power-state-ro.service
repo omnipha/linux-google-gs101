@@ -1,0 +1,13 @@
+[Unit]
+Description=GS101 permanently lock /sys/power/state read-only (suspend disabled by design)
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target systemd-logind.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'chmod 0444 /sys/power/state 2>/dev/null || true; if ! mountpoint -q /sys/power/state 2>/dev/null; then mount --bind /sys/power/state /sys/power/state 2>/dev/null && mount -o remount,bind,ro /sys/power/state 2>/dev/null || true; fi'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

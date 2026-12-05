@@ -22,7 +22,7 @@
    - `Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-bt-defer.conf`: defers `hci_uart` autoload so `gs101-bt-init.service` (`After=... systemd-udev-settle.service`) loads patched `btbcm`/`hci_uart` after `/lib/firmware/brcm/BCM.hcd` is mounted (`Opcode 0x140c failed: -16` race mitigation).
    - `Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-drm-defer.conf`: defers untested native `gs101_drm` autoload on direct boot so `simpledrm` + Panfrost + Phosh + SSH stay reachable until `modprobe gs101-drm` is verified over SSH.
    - `Documentation/gs101/rootfs/etc/ssh/sshd_config.d/60-issue1-key-only.conf` + synced `/home/user/.ssh/authorized_keys` -> `/root/.ssh/authorized_keys`: key-only `root` SSH login (`PermitRootLogin prohibit-password`).
-   - Preserved suspend lock-out (`allow_suspend=0`, `gs101-suspend-gate`, masked sleep/suspend targets, `logind` `IdleAction=ignore`/`HandlePowerKey=ignore`, Phosh `enable-suspend=false`), unlocked Phosh (`-U`), `phoc.ini` (`scale = 2.5`), `text-scaling-factor=1.5`, OSK, `gs101-bootctrl` A/B slot mark-successful, and `MINDSTORMS` NM profile (`cloned-mac-address=00:90:4C:8F:C6:85`, DHCP hostname `mb010`).
+   - Permanently disabled suspend by design: removed `gs101-suspend-gate`, `gs101-suspend-gate.service`, and `/run/gs101-allow-suspend`; added `etc/tmpfiles.d/90-gs101-no-suspend.conf` (`0444`) and `etc/systemd/system/gs101-power-state-ro.service` (`mount --bind` + `remount,bind,ro /sys/power/state`), alongside masked sleep/suspend targets, `logind` `IdleAction=ignore`/`HandlePowerKey=ignore`, Phosh `enable-suspend=false`, unlocked Phosh (`-U`), `phoc.ini` (`scale = 2.5`), `text-scaling-factor=1.5`, OSK, `gs101-bootctrl` A/B slot mark-successful, and `MINDSTORMS` NM profile (`cloned-mac-address=00:90:4C:8F:C6:85`, DHCP hostname `mb010`).
 
 ## Verified Artifact Checksums (SHA-256)
 
@@ -30,7 +30,7 @@
 | --- | --- | --- |
 | `boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/boot.img` | `ad4cac8117fa24c9cb09d31e7d1ada4feae9e35e059a53d2978d10b72e4b2ffb` |
 | `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `ee87fd57462da9d1bc4d895c65767734f0c2daae6de5be1cddefaf5ec5323a06` |
-| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `d3aab0aaf0253fcfa406c6e960645b887b6f1f5bbe872b095c3433a5bdf3f4e3` |
+| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `d27dd4aa267ed1dab0df53f0a58800018ea090aca70a9d84e975be780364d654` |
 
 `cand30-debug-shell` rescue artifacts remain untouched (`flash-cand30-all.sh --check` PASS; `flash-cand31-final.sh --check` PASS).
 
@@ -46,7 +46,7 @@
 | --- | --- | --- |
 | Initramfs debug-shell rescue + unattended Phosh boot | Staged (`cand31-final`) | `pmos.debug-shell` 60 s auto-continue, auto `e2fsck -y`, zero keywait (`PASS=22 WARN=0 FAIL=0`); needs device flash |
 | USB & WLAN SSH (`user` + `root` key-only) | Verified + Staged | `60-issue1-key-only.conf` + synced `/root/.ssh/authorized_keys` |
-| Suspend disabled / reliability | Verified (`#24`, `#25`) | Masked sleep targets + `gs101-suspend-gate` + `logind` ignore |
+| Suspend disabled by design | Closed (`#24`) + Hardened | Masked sleep targets + `90-gs101-no-suspend.conf` + `gs101-power-state-ro.service` (`ro` bind `/sys/power/state`); allow-flag/gate removed |
 | Persistent `journald` (128 MiB) & `pstore`/`ramoops` | Verified (`#26`) + Staged | `ramoops` `record-size = 512 KiB`, `systemd-pstore.service` enabled |
 | Touch (`s6sy761`) & Phosh (`-U`, scale 2.5, text 1.5, OSK) | Verified live + Staged | `02-keyboard-audio` OSK, `01-text-scaling` 1.5 |
 | Charging (`max77759` / USB-C) | Verified (`#17`) | VBUS/charger active on `mb010` |
