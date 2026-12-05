@@ -1,0 +1,92 @@
+Panic#2 Part1
+<6>[ 1322.980496] gs101-drm gs101-drm: bound 1c0b0000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+<6>[ 1322.980530] gs101-drm gs101-drm: bound 1c0b1000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+<6>[ 1322.980543] gs101-drm gs101-drm: bound 1c0b2000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+<6>[ 1322.980554] gs101-drm gs101-drm: bound 1c0b3000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+<6>[ 1322.980565] gs101-drm gs101-drm: bound 1c0b4000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+<6>[ 1322.980577] gs101-drm gs101-drm: bound 1c0b5000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+<1>[ 1322.980600] Unable to handle kernel NULL pointer dereference at virtual address 0000000000000008
+<1>[ 1322.980610] Mem abort info:
+<1>[ 1322.980614]   ESR = 0x0000000096000004
+<1>[ 1322.980619]   EC = 0x25: DABT (current EL), IL = 32 bits
+<1>[ 1322.980625]   SET = 0, FnV = 0
+<1>[ 1322.980630]   EA = 0, S1PTW = 0
+<1>[ 1322.980634]   FSC = 0x04: level 0 translation fault
+<1>[ 1322.980639] Data abort info:
+<1>[ 1322.980643]   ISV = 0, ISS = 0x00000004, ISS2 = 0x00000000
+<1>[ 1322.980648]   CM = 0, WnR = 0, TnD = 0, TagAccess = 0
+<1>[ 1322.980653]   GCS = 0, Overlay = 0, DirtyBit = 0
+<1>[ 1322.980658] user pgtable: 4k pages, 48-bit VAs, pgdp=0000000893567000
+<1>[ 1322.980664] [0000000000000008] pgd=0000000000000000, p4d=0000000000000000
+<0>[ 1322.980676] Internal error: Oops: 0000000096000004 [#1]  SMP
+<4>[ 1322.980684] Modules linked in: gs101_drm(+) drm_dma_helper panel_samsung_s6e3hc3 phy_gs101_mipi_dsim rfcomm algif_hash algif_skcipher af_alg hci_uart btqca btbcm bluetooth ecdh_generic ecc bcmdhd(O) nft_masq nft_chain_nat nf_nat nft_reject_inet nft_reject nf_reject_ipv6 nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables cfg80211 rfkill uhid fuse usb_f_acm u_serial usb_f_ncm u_ether panfrost s6sy761_spi clk_acpm gpu_sched tcpci_maxim s6sy761_core max17042_battery at24 exynos_mailbox pci_exynos arm_dsu_pmu evdev libcomposite
+<4>[ 1322.980781] CPU: 7 UID: 0 PID: 7939 Comm: modprobe Tainted: G           O        7.3.0-rc6-gs101 #37 PREEMPT 
+<4>[ 1322.980790] Tainted: [O]=OOT_MODULE
+<4>[ 1322.980795] Hardware name: Raven DVT (DT)
+<4>[ 1322.980801] pstate: 80400005 (Nzcv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+<4>[ 1322.980808] pc : drm_encoder_init+0x30/0x98
+<4>[ 1322.980824] lr : gs101_dsim_bind+0x114/0x1a4 [gs101_drm]
+<4>[ 1322.980836] sp : ffff800081fcb380
+<4>[ 1322.980841] x29: ffff800081fcb3e0 x28: 0000000000000001 x27: 0000000000000006
+<4>[ 1322.980851] x26: 0000000000000120 x25: 0000000000000000 x24: ffff00080261fec0
+<4>[ 1322.980861] x23: ffff000809340000 x22: ffff000a7e7f9d68 x21: ffff000801c82810
+<4>[ 1322.980871] x20: 00000000ffffffed x19: ffff000835a58000 x18: ffff80008186d0e8
+<4>[ 1322.980880] x17: 000000008f62193e x16: ffffb422c88c6958 x15: 0000000000000003
+<4>[ 1322.980889] x14: ffffb422c982e820 x13: 0000000000000000 x12: ffff000807126318
+<4>[ 1322.980898] x11: 0000000000000023 x10: 0000000000000000 x9 : ffffb42292dc8474
+<4>[ 1322.980907] x8 : a44dca6a81d48000 x7 : 0000000000000000 x6 : 000000000000003f
+<4>[ 1322.980916] x5 : 0000000000000000 x4 : ffffb42292dda84d x3 : 0000000000000006
+<4>[ 1322.980925] x2 : 0000000000000000 x1 : ffff0008093401a0 x0 : ffff000835a58000
+<4>[ 1322.980934] Call trace:
+<4>[ 1322.980939]  drm_encoder_init+0x30/0x98 (P)
+<4>[ 1322.980949]  gs101_dsim_bind+0x114/0x1a4 [gs101_drm]
+<4>[ 1322.980961]  component_bind_all+0x174/0x29c
+<4>[ 1322.980970]  gs101_drm_bind+0xa4/0x1ac [gs101_drm]
+<4>[ 1322.980982]  try_to_bring_up_aggregate_device+0x270/0x338
+<4>[ 1322.980990]  component_master_add_with_match+0x120/0x1e4
+<4>[ 1322.980998]  gs101_drm_platform_probe+0x1e8/0x22c [gs101_drm]
+<4>[ 1322.981010]  platform_probe+0x80/0xc8
+<4>[ 1322.981019]  really_probe+0x1dc/0x4f4
+<4>[ 1322.981026]  __driver_probe_device+0xe0/0x188
+<4>[ 1322.981033]  driver_probe_device+0x4c/0x238
+<4>[ 1322.981040]  __device_attach_driver+0x15c/0x250
+<4>[ 1322.981047]  bus_for_each_drv+0x148/0x174
+<4>[ 1322.981058]  __device_attach+0x10c/0x1d4
+<4>[ 1322.981065]  device_initial_probe+0x44/0x68
+<4>[ 1322.981072]  bus_probe_device+0x98/0x124
+<4>[ 1322.981081]  device_add+0x230/0x454
+<4>[ 1322.981090]  platform_device_add+0x8c/0x26c
+<4>[ 1322.981098]  platform_device_register_full+0x1fc/0x274
+<4>[ 1322.981107]  init_module+0xfc/0xfb4 [gs101_drm]
+<4>[ 1322.981119]  do_one_initcall+0xe0/0x3b0
+<4>[ 1322.981130]  do_init_module+0x64/0x248
+<4>[ 1322.981141]  load_module+0x172c/0x1940
+<4>[ 1322.981151]  __arm64_sys_finit_module+0x244/0x3a0
+<4>[ 1322.981160]  invoke_syscall+0x6c/0x11c
+<4>[ 1322.981168]  el0_svc_common+0x98/0xec
+<4>[ 1322.981176]  do_el0_svc+0x28/0x38
+<4>[ 1322.981184]  el0_svc+0x40/0x9c
+<4>[ 1322.981194]  el0t_64_sync_handler+0x6c/0xe4
+<4>[ 1322.981202]  el0t_64_sync+0x1a0/0x1a4
+<0>[ 1322.981211] Code: f942ad08 a9001be5 f9000be7 f81f83a8 (f9400448) 
+<4>[ 1322.981219] ---[ end trace 0000000000000000 ]---
+<0>[ 1322.981610] Kernel panic - not syncing: Oops: Fatal exception
+<2>[ 1322.981616] SMP: stopping secondary CPUs
+<0>[ 1322.981628] Kernel Offset: 0x342247e00000 from 0xffff800080000000
+<0>[ 1322.981634] PHYS_OFFSET: 0x80000000
+<0>[ 1322.981639] CPU features: 0x0,70000000,01700028,01180a42,0800e20b
+<0>[ 1322.981646] Memory Limit: none
+=== POST-RECOVERY STATUS ===
+Linux mb010 7.3.0-rc6-gs101 #37 SMP PREEMPT Sat Dec  5 11:26:52 CET 2026 aarch64 Linux
+ 16:01:33 up 0 min,  0 users,  load average: 1.41, 0.37, 0.12
+active_slot=_b
+slot_a: retry=3 successful=1 unbootable=0 active=0 fastboot_ok=1 raw=030a0000
+slot_b: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+boot_lun_enabled=0x00000002
+hci0:	Type: Primary  Bus: UART
+	BD Address: 00:00:00:00:00:00  ACL MTU: 0:0  SCO MTU: 0:0
+	DOWN INIT RUNNING 
+	RX bytes:312 acl:0 sco:0 events:6 errors:0
+wlan0          wifi      connected               MINDSTORMS 
+p2p-dev-wlan0  wifi-p2p  disconnected            --         
+55000
