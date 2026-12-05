@@ -2123,6 +2123,135 @@
 			clocks = <&cmu_dpu CLK_GOUT_DPU_SYSREG_DPU_PCLK>;
 		};
 
+		dpp0: dpp@1c0b0000 {
+			compatible = "samsung,exynos-dpp";
+			reg = <0x1c0b0000 0x1000>,
+			      <0x1c0d0000 0x1000>;
+			reg-names = "dma", "dpp";
+			interrupts = <GIC_SPI 354 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 361 IRQ_TYPE_LEVEL_HIGH 0>;
+			interrupt-names = "dma", "dpp";
+			attr = <0x50047>;
+			port = <0>;
+			dpp,id = <0>;
+			status = "disabled";
+		};
+
+		dpp1: dpp@1c0b1000 {
+			compatible = "samsung,exynos-dpp";
+			reg = <0x1c0b1000 0x1000>,
+			      <0x1c0d1000 0x1000>;
+			reg-names = "dma", "dpp";
+			interrupts = <GIC_SPI 355 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 362 IRQ_TYPE_LEVEL_HIGH 0>;
+			interrupt-names = "dma", "dpp";
+			attr = <0x50c7f>;
+			port = <0>;
+			dpp,id = <1>;
+			status = "disabled";
+		};
+
+		dpp2: dpp@1c0b2000 {
+			compatible = "samsung,exynos-dpp";
+			reg = <0x1c0b2000 0x1000>,
+			      <0x1c0d2000 0x1000>;
+			reg-names = "dma", "dpp";
+			interrupts = <GIC_SPI 356 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 363 IRQ_TYPE_LEVEL_HIGH 0>;
+			interrupt-names = "dma", "dpp";
+			attr = <0x50047>;
+			port = <1>;
+			dpp,id = <2>;
+			status = "disabled";
+		};
+
+		dpp3: dpp@1c0b3000 {
+			compatible = "samsung,exynos-dpp";
+			reg = <0x1c0b3000 0x1000>,
+			      <0x1c0d3000 0x1000>;
+			reg-names = "dma", "dpp";
+			interrupts = <GIC_SPI 357 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 364 IRQ_TYPE_LEVEL_HIGH 0>;
+			interrupt-names = "dma", "dpp";
+			attr = <0x50c7f>;
+			port = <1>;
+			dpp,id = <3>;
+			status = "disabled";
+		};
+
+		dpp4: dpp@1c0b4000 {
+			compatible = "samsung,exynos-dpp";
+			reg = <0x1c0b4000 0x1000>,
+			      <0x1c0d4000 0x1000>;
+			reg-names = "dma", "dpp";
+			interrupts = <GIC_SPI 358 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 365 IRQ_TYPE_LEVEL_HIGH 0>;
+			interrupt-names = "dma", "dpp";
+			attr = <0x50047>;
+			port = <2>;
+			dpp,id = <4>;
+			status = "disabled";
+		};
+
+		dpp5: dpp@1c0b5000 {
+			compatible = "samsung,exynos-dpp";
+			reg = <0x1c0b5000 0x1000>,
+			      <0x1c0d5000 0x1000>;
+			reg-names = "dma", "dpp";
+			interrupts = <GIC_SPI 359 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 366 IRQ_TYPE_LEVEL_HIGH 0>;
+			interrupt-names = "dma", "dpp";
+			attr = <0x50c7f>;
+			port = <2>;
+			dpp,id = <5>;
+			status = "disabled";
+		};
+
+		mipi_phy_dsim0: phy@1c2e0000 {
+			compatible = "samsung,mipi-phy-m4m4";
+			samsung,pmu-syscon = <&pmu_system_controller>;
+			isolation = <0x3eb8>;
+			#phy-cells = <1>;
+			status = "disabled";
+		};
+
+		dsi0: dsi@1c2c0000 {
+			compatible = "samsung,exynos-dsim";
+			reg = <0x1c2c0000 0x300>,
+			      <0x1c2e0100 0x700>,
+			      <0x1c2e0000 0x100>;
+			reg-names = "dsi", "dphy", "dphy-extra";
+			dsim,id = <0>;
+			interrupts = <GIC_SPI 345 IRQ_TYPE_LEVEL_HIGH 0>;
+			interrupt-names = "dsim";
+			phys = <&mipi_phy_dsim0 0>;
+			phy-names = "dsim_dphy";
+			pinctrl-names = "hw_te_on", "hw_te_off";
+			pinctrl-0 = <&disp_te_pri_on>;
+			pinctrl-1 = <&disp_te_pri_off>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		decon0: display-controller@1c300000 {
+			compatible = "samsung,exynos-decon";
+			reg = <0x1c300000 0x6000>,
+			      <0x1c310000 0x6000>,
+			      <0x1c320000 0x10000>,
+			      <0x1c330000 0x6000>;
+			reg-names = "main", "win", "sub", "wincon";
+			decon,id = <0>;
+			interrupts = <GIC_SPI 338 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 337 IRQ_TYPE_LEVEL_HIGH 0>,
+				     <GIC_SPI 336 IRQ_TYPE_LEVEL_HIGH 0>;
+			interrupt-names = "frame_start", "frame_done", "extra";
+			clocks = <&cmu_dpu CLK_GOUT_DPU_DPUF_ACLK_DMA>,
+				 <&cmu_dpu CLK_GOUT_DPU_DPUF_ACLK_DPP>;
+			clock-names = "dma", "dpp";
+			status = "disabled";
+		};
+
 		cmu_top: clock-controller@1e080000 {
 			compatible = "google,gs101-cmu-top";
 			reg = <0x1e080000 0x10000>;

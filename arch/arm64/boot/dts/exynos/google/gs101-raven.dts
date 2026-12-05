@@ -69,6 +69,18 @@
 };
 
 &acpm_ipc {
+	pmic-1 {
+		regulators {
+			s2mpg10_ldo28m: ldo28m {
+				regulator-name = "vddd_disp";
+				regulator-min-microvolt = <1050000>;
+				regulator-max-microvolt = <1200000>;
+				regulator-ramp-delay = <1200>;
+				regulator-enable-ramp-delay = <125>;
+			};
+		};
+	};
+
 	pmic-2 {
 		regulators {
 			ldo4s {
@@ -98,6 +110,50 @@
 	stride = <(1440 * 4)>;
 	format = "a8r8g8b8";
 
+	status = "okay";
+};
+
+&dpp0 {
+	status = "okay";
+};
+
+&dpp1 {
+	status = "okay";
+};
+
+&dpp2 {
+	status = "okay";
+};
+
+&dpp3 {
+	status = "okay";
+};
+
+&dpp4 {
+	status = "okay";
+};
+
+&dpp5 {
+	status = "okay";
+};
+
+&mipi_phy_dsim0 {
+	status = "okay";
+};
+
+&dsi0 {
+	status = "okay";
+
+	panel@0 {
+		compatible = "samsung,s6e3hc3";
+		reg = <0>;
+		reset-gpios = <&gpp24 1 GPIO_ACTIVE_HIGH>;
+		vci-supply = <&s2mpg10_ldo22m>;
+		vddd-supply = <&s2mpg10_ldo28m>;
+	};
+};
+
+&decon0 {
 	status = "okay";
 };
 

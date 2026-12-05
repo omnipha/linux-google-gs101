@@ -1,0 +1,405 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * MIPI-DSI based Samsung S6E3HC3 AMOLED command-mode panel driver
+ *
+ * Derived from Samsung/Google display-samsung s6e3hc3 panel sequences.
+ * Copyright (c) 2020 Samsung Electronics Co., Ltd
+ */
+
+#include <linux/backlight.h>
+#include <linux/delay.h>
+#include <linux/gpio/consumer.h>
+#include <linux/module.h>
+#include <linux/of.h>
+#include <linux/regulator/consumer.h>
+
+#include <drm/display/drm_dsc.h>
+#include <drm/display/drm_dsc_helper.h>
+#include <drm/drm_connector.h>
+#include <drm/drm_mipi_dsi.h>
+#include <drm/drm_modes.h>
+#include <drm/drm_panel.h>
+#include <video/mipi_display.h>
+
+#define S6E3HC3_VDDD_NORMAL_UV		1200000
+#define S6E3HC3_MAX_BRIGHTNESS_NORMAL	2047
+#define S6E3HC3_DEFAULT_BRIGHTNESS	1023
+#define S6E3HC3_WRCTRLD_BCTRL		0x20
+
+struct s6e3hc3 {
+	struct drm_panel panel;
+	struct mipi_dsi_device *dsi;
+	struct drm_dsc_config dsc;
+	struct gpio_desc *reset_gpio;
+	struct regulator *vci;
+	struct regulator *vddd;
+	const struct drm_display_mode *mode;
+};
+
+static const u8 s6e3hc3_wqhd_pps[sizeof(struct drm_dsc_picture_parameter_set)] = {
+	0x11, 0x00, 0x00, 0x89, 0x30, 0x80, 0x0c, 0x30,
+	0x05, 0xa0, 0x00, 0x34, 0x02, 0xd0, 0x02, 0xd0,
+	0x02, 0x00, 0x02, 0x68, 0x00, 0x20, 0x05, 0xc6,
+	0x00, 0x0a, 0x00, 0x0c, 0x01, 0xe2, 0x01, 0x78,
+	0x18, 0x00, 0x10, 0xf0, 0x03, 0x0c, 0x20, 0x00,
+	0x06, 0x0b, 0x0b, 0x33, 0x0e, 0x1c, 0x2a, 0x38,
+	0x46, 0x54, 0x62, 0x69, 0x70, 0x77, 0x79, 0x7b,
+	0x7d, 0x7e, 0x01, 0x02, 0x01, 0x00, 0x09, 0x40,
+	0x09, 0xbe, 0x19, 0xfc, 0x19, 0xfa, 0x19, 0xf8,
+	0x1a, 0x38, 0x1a, 0x78, 0x1a, 0xb6, 0x2a, 0xf6,
+	0x2b, 0x34, 0x2b, 0x74, 0x3b, 0x74, 0x6b, 0xf4,
+};
+
+static const u8 s6e3hc3_fhd_pps[sizeof(struct drm_dsc_picture_parameter_set)] = {
+	0x11, 0x00, 0x00, 0x89, 0x30, 0x80, 0x09, 0x24,
+	0x04, 0x38, 0x00, 0x4e, 0x02, 0x1c, 0x02, 0x1c,
+	0x02, 0x00, 0x02, 0x0e, 0x00, 0x20, 0x07, 0x93,
+	0x00, 0x07, 0x00, 0x0c, 0x01, 0x40, 0x01, 0x4e,
+	0x18, 0x00, 0x10, 0xf0, 0x03, 0x0c, 0x20, 0x00,
+	0x06, 0x0b, 0x0b, 0x33, 0x0e, 0x1c, 0x2a, 0x38,
+	0x46, 0x54, 0x62, 0x69, 0x70, 0x77, 0x79, 0x7b,
+	0x7d, 0x7e, 0x01, 0x02, 0x01, 0x00, 0x09, 0x40,
+	0x09, 0xbe, 0x19, 0xfc, 0x19, 0xfa, 0x19, 0xf8,
+	0x1a, 0x38, 0x1a, 0x78, 0x1a, 0xb6, 0x2a, 0xf6,
+	0x2b, 0x34, 0x2b, 0x74, 0x3b, 0x74, 0x6b, 0xf4,
+};
+
+static const struct drm_display_mode s6e3hc3_modes[] = {
+	{
+		.clock = 298620,
+		.hdisplay = 1440,
+		.hsync_start = 1440 + 80,
+		.hsync_end = 1440 + 80 + 24,
+		.htotal = 1440 + 80 + 24 + 36,
+		.vdisplay = 3120,
+		.vsync_start = 3120 + 12,
+		.vsync_end = 3120 + 12 + 4,
+		.vtotal = 3120 + 12 + 4 + 14,
+		.width_mm = 71,
+		.height_mm = 155,
+		.type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED,
+	},
+	{
+		.clock = 597240,
+		.hdisplay = 1440,
+		.hsync_start = 1440 + 80,
+		.hsync_end = 1440 + 80 + 24,
+		.htotal = 1440 + 80 + 24 + 36,
+		.vdisplay = 3120,
+		.vsync_start = 3120 + 12,
+		.vsync_end = 3120 + 12 + 4,
+		.vtotal = 3120 + 12 + 4 + 14,
+		.width_mm = 71,
+		.height_mm = 155,
+		.type = DRM_MODE_TYPE_DRIVER,
+	},
+	{
+		.clock = 173484,
+		.hdisplay = 1080,
+		.hsync_start = 1080 + 80,
+		.hsync_end = 1080 + 80 + 24,
+		.htotal = 1080 + 80 + 24 + 36,
+		.vdisplay = 2340,
+		.vsync_start = 2340 + 12,
+		.vsync_end = 2340 + 12 + 4,
+		.vtotal = 2340 + 12 + 4 + 14,
+		.width_mm = 71,
+		.height_mm = 155,
+		.type = DRM_MODE_TYPE_DRIVER,
+	},
+	{
+		.clock = 346968,
+		.hdisplay = 1080,
+		.hsync_start = 1080 + 80,
+		.hsync_end = 1080 + 80 + 24,
+		.htotal = 1080 + 80 + 24 + 36,
+		.vdisplay = 2340,
+		.vsync_start = 2340 + 12,
+		.vsync_end = 2340 + 12 + 4,
+		.vtotal = 2340 + 12 + 4 + 14,
+		.width_mm = 71,
+		.height_mm = 155,
+		.type = DRM_MODE_TYPE_DRIVER,
+	},
+};
+
+static inline struct s6e3hc3 *to_s6e3hc3(struct drm_panel *panel)
+{
+	return container_of(panel, struct s6e3hc3, panel);
+}
+
+static void s6e3hc3_reset(struct s6e3hc3 *ctx)
+{
+	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+	usleep_range(5000, 5100);
+	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+	usleep_range(5000, 5100);
+	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+	usleep_range(10000, 10100);
+}
+
+static int s6e3hc3_init_sequence(struct s6e3hc3 *ctx)
+{
+	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
+	const struct drm_display_mode *mode = ctx->mode ? ctx->mode : &s6e3hc3_modes[0];
+	const bool is_fhd = mode->hdisplay == 1080;
+	const int vrefresh = drm_mode_vrefresh(mode);
+	const u8 *pps = is_fhd ? s6e3hc3_fhd_pps : s6e3hc3_wqhd_pps;
+
+	mipi_dsi_picture_parameter_set_multi(&dsi_ctx,
+		(const struct drm_dsc_picture_parameter_set *)pps);
+
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x9d, 0x01); /* PPS_DSC_EN */
+	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
+	mipi_dsi_msleep(&dsi_ctx, 120);
+
+	mipi_dsi_dcs_set_tear_on_multi(&dsi_ctx, MIPI_DSI_DCS_TEAR_MODE_VBLANK);
+
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xf0, 0x5a, 0x5a);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xb0, 0x00, 0x06, 0xb9);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xb9, 0x0c, 0x44, 0x0c, 0x44, 0x00, 0x1c);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xb0, 0x00, 0x22, 0xb9);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xb9, 0xb1, 0xa1);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xb0, 0x00, 0x05, 0xf2);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xf2, 0x52);
+	if (is_fhd)
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xc3, 0x01);
+	else
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xc3, 0x00);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xbd, 0x21); /* manual mode */
+	if (vrefresh >= 120)
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x60, 0x00);
+	else
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x60, 0x01);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xf7, 0x0f); /* frequency update */
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xf0, 0xa5, 0xa5);
+
+	mipi_dsi_dcs_set_column_address_multi(&dsi_ctx, 0, mode->hdisplay - 1);
+	mipi_dsi_dcs_set_page_address_multi(&dsi_ctx, 0, mode->vdisplay - 1);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, MIPI_DCS_WRITE_CONTROL_DISPLAY,
+				     S6E3HC3_WRCTRLD_BCTRL);
+
+	return dsi_ctx.accum_err;
+}
+
+static int s6e3hc3_prepare(struct drm_panel *panel)
+{
+	struct s6e3hc3 *ctx = to_s6e3hc3(panel);
+	int ret;
+
+	ret = regulator_enable(ctx->vci);
+	if (ret)
+		return ret;
+
+	if (ctx->vddd) {
+		regulator_set_voltage(ctx->vddd, S6E3HC3_VDDD_NORMAL_UV,
+				      S6E3HC3_VDDD_NORMAL_UV);
+		ret = regulator_enable(ctx->vddd);
+		if (ret)
+			goto err_vci;
+	}
+
+	s6e3hc3_reset(ctx);
+
+	ret = s6e3hc3_init_sequence(ctx);
+	if (ret)
+		goto err_vddd;
+
+	return 0;
+
+err_vddd:
+	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+	if (ctx->vddd)
+		regulator_disable(ctx->vddd);
+err_vci:
+	regulator_disable(ctx->vci);
+	return ret;
+}
+
+static int s6e3hc3_enable(struct drm_panel *panel)
+{
+	struct s6e3hc3 *ctx = to_s6e3hc3(panel);
+	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
+
+	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
+	if (dsi_ctx.accum_err)
+		return dsi_ctx.accum_err;
+
+	if (panel->backlight)
+		backlight_update_status(panel->backlight);
+
+	return 0;
+}
+
+static int s6e3hc3_disable(struct drm_panel *panel)
+{
+	struct s6e3hc3 *ctx = to_s6e3hc3(panel);
+	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
+
+	mipi_dsi_dcs_set_display_off_multi(&dsi_ctx);
+	mipi_dsi_msleep(&dsi_ctx, 20);
+	mipi_dsi_dcs_enter_sleep_mode_multi(&dsi_ctx);
+	mipi_dsi_msleep(&dsi_ctx, 100);
+
+	return dsi_ctx.accum_err;
+}
+
+static int s6e3hc3_unprepare(struct drm_panel *panel)
+{
+	struct s6e3hc3 *ctx = to_s6e3hc3(panel);
+
+	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+	if (ctx->vddd)
+		regulator_disable(ctx->vddd);
+	regulator_disable(ctx->vci);
+
+	return 0;
+}
+
+static int s6e3hc3_get_modes(struct drm_panel *panel,
+			     struct drm_connector *connector)
+{
+	struct drm_display_mode *mode;
+	int i, count = 0;
+
+	for (i = 0; i < ARRAY_SIZE(s6e3hc3_modes); i++) {
+		mode = drm_mode_duplicate(connector->dev, &s6e3hc3_modes[i]);
+		if (!mode)
+			return -ENOMEM;
+
+		drm_mode_set_name(mode);
+		drm_mode_probed_add(connector, mode);
+		count++;
+	}
+
+	connector->display_info.width_mm = s6e3hc3_modes[0].width_mm;
+	connector->display_info.height_mm = s6e3hc3_modes[0].height_mm;
+	connector->display_info.bpc = 8;
+
+	return count;
+}
+
+static const struct drm_panel_funcs s6e3hc3_panel_funcs = {
+	.prepare = s6e3hc3_prepare,
+	.enable = s6e3hc3_enable,
+	.disable = s6e3hc3_disable,
+	.unprepare = s6e3hc3_unprepare,
+	.get_modes = s6e3hc3_get_modes,
+};
+
+static int s6e3hc3_bl_update_status(struct backlight_device *bl)
+{
+	struct s6e3hc3 *ctx = bl_get_data(bl);
+	u16 brightness = backlight_get_brightness(bl);
+
+	return mipi_dsi_dcs_set_display_brightness_large(ctx->dsi, brightness);
+}
+
+static const struct backlight_ops s6e3hc3_bl_ops = {
+	.update_status = s6e3hc3_bl_update_status,
+};
+
+static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
+{
+	struct device *dev = &dsi->dev;
+	struct s6e3hc3 *ctx;
+	const struct backlight_properties bl_props = {
+		.type = BACKLIGHT_RAW,
+		.brightness = S6E3HC3_DEFAULT_BRIGHTNESS,
+		.max_brightness = S6E3HC3_MAX_BRIGHTNESS_NORMAL,
+	};
+	int ret;
+
+	ctx = devm_drm_panel_alloc(dev, struct s6e3hc3, panel,
+				   &s6e3hc3_panel_funcs,
+				   DRM_MODE_CONNECTOR_DSI);
+	if (IS_ERR(ctx))
+		return PTR_ERR(ctx);
+
+	ctx->vci = devm_regulator_get(dev, "vci");
+	if (IS_ERR(ctx->vci))
+		return dev_err_probe(dev, PTR_ERR(ctx->vci),
+				     "Failed to get vci regulator\n");
+
+	ctx->vddd = devm_regulator_get_optional(dev, "vddd");
+	if (IS_ERR(ctx->vddd)) {
+		if (PTR_ERR(ctx->vddd) != -ENODEV)
+			return dev_err_probe(dev, PTR_ERR(ctx->vddd),
+					     "Failed to get vddd regulator\n");
+		ctx->vddd = NULL;
+	}
+
+	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
+	if (IS_ERR(ctx->reset_gpio))
+		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
+				     "Failed to get reset GPIO\n");
+
+	ctx->dsi = dsi;
+	ctx->mode = &s6e3hc3_modes[0];
+	mipi_dsi_set_drvdata(dsi, ctx);
+
+	dsi->lanes = 4;
+	dsi->format = MIPI_DSI_FMT_RGB888;
+	dsi->mode_flags = MIPI_DSI_CLOCK_NON_CONTINUOUS |
+			  MIPI_DSI_MODE_NO_EOT_PACKET;
+
+	dsi->dsc = &ctx->dsc;
+	ctx->dsc.dsc_version_major = 1;
+	ctx->dsc.dsc_version_minor = 1;
+	ctx->dsc.slice_height = 52;
+	ctx->dsc.slice_width = 720;
+	ctx->dsc.slice_count = 2;
+	ctx->dsc.bits_per_component = 8;
+	ctx->dsc.bits_per_pixel = 8 << 4;
+	ctx->dsc.block_pred_enable = true;
+
+	ctx->panel.prepare_prev_first = true;
+	ctx->panel.backlight = devm_backlight_device_register(
+		dev, "panel-s6e3hc3", dev, ctx, &s6e3hc3_bl_ops, &bl_props);
+	if (IS_ERR(ctx->panel.backlight))
+		return dev_err_probe(dev, PTR_ERR(ctx->panel.backlight),
+				     "Failed to register backlight\n");
+
+	drm_panel_add(&ctx->panel);
+
+	ret = mipi_dsi_attach(dsi);
+	if (ret) {
+		drm_panel_remove(&ctx->panel);
+		return dev_err_probe(dev, ret,
+				     "Failed to attach to DSI host\n");
+	}
+
+	return 0;
+}
+
+static void s6e3hc3_remove(struct mipi_dsi_device *dsi)
+{
+	struct s6e3hc3 *ctx = mipi_dsi_get_drvdata(dsi);
+	int ret;
+
+	ret = mipi_dsi_detach(dsi);
+	if (ret)
+		dev_err(&dsi->dev, "Failed to detach from DSI host: %d\n", ret);
+
+	drm_panel_remove(&ctx->panel);
+}
+
+static const struct of_device_id s6e3hc3_of_match[] = {
+	{ .compatible = "samsung,s6e3hc3" },
+	{ /* sentinel */ }
+};
+MODULE_DEVICE_TABLE(of, s6e3hc3_of_match);
+
+static struct mipi_dsi_driver s6e3hc3_driver = {
+	.probe = s6e3hc3_probe,
+	.remove = s6e3hc3_remove,
+	.driver = {
+		.name = "panel-samsung-s6e3hc3",
+		.of_match_table = s6e3hc3_of_match,
+	},
+};
+module_mipi_dsi_driver(s6e3hc3_driver);
+
+MODULE_AUTHOR("Jiun Yu <jiun.yu@samsung.com>");
+MODULE_DESCRIPTION("MIPI-DSI based Samsung S6E3HC3 command-mode AMOLED panel driver");
+MODULE_LICENSE("GPL");

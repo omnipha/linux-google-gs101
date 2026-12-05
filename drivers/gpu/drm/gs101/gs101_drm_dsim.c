@@ -1,0 +1,476 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Google GS101 MIPI-DSI Host (DSIM v3 / M4M4) DRM Bridge driver
+ */
+
+#include <linux/component.h>
+#include <linux/delay.h>
+#include <linux/interrupt.h>
+#include <linux/iopoll.h>
+#include <linux/of.h>
+#include <linux/of_graph.h>
+#include <linux/phy/phy.h>
+#include <linux/pinctrl/consumer.h>
+#include <linux/platform_device.h>
+
+#include <drm/drm_atomic_helper.h>
+#include <drm/drm_bridge.h>
+#include <drm/drm_bridge_connector.h>
+#include <drm/drm_mipi_dsi.h>
+#include <drm/drm_modes.h>
+#include <drm/drm_of.h>
+#include <drm/drm_panel.h>
+#include <video/mipi_display.h>
+
+#include "cal/regs-dsim.h"
+#include "gs101_drm_drv.h"
+
+#define GS101_DSIM_XFER_TIMEOUT_MS	50
+
+static inline struct gs101_dsim *host_to_dsim(struct mipi_dsi_host *host)
+{
+	return container_of(host, struct gs101_dsim, dsi_host);
+}
+
+static inline struct gs101_dsim *bridge_to_dsim(struct drm_bridge *bridge)
+{
+	return container_of(bridge, struct gs101_dsim, bridge);
+}
+
+static irqreturn_t gs101_dsim_irq(int irq, void *dev_id)
+{
+	struct gs101_dsim *dsim = dev_id;
+	u32 int_src;
+
+	spin_lock(&dsim->slock);
+	if (!dsim->enabled) {
+		spin_unlock(&dsim->slock);
+		return IRQ_HANDLED;
+	}
+
+	int_src = dsim_reg_get_int_and_clear(dsim->id);
+	if (int_src & DSIM_INTSRC_SFR_PH_FIFO_EMPTY)
+		complete(&dsim->ph_wr_comp);
+	if (int_src & DSIM_INTSRC_SFR_PL_FIFO_EMPTY)
+		complete(&dsim->pl_wr_comp);
+	if (int_src & DSIM_INTSRC_RX_DATA_DONE)
+		complete(&dsim->rd_comp);
+
+	spin_unlock(&dsim->slock);
+	return IRQ_HANDLED;
+}
+
+static void gs101_dsim_configure_default(struct gs101_dsim *dsim,
+					 const struct drm_display_mode *mode)
+{
+	struct dsim_reg_config *cfg = &dsim->config;
+	int hfp = max_t(int, mode->hsync_start - mode->hdisplay, 1);
+	int hsa = max_t(int, mode->hsync_end - mode->hsync_start, 1);
+	int hbp = max_t(int, mode->htotal - mode->hsync_end, 1);
+	int vfp = max_t(int, mode->vsync_start - mode->vdisplay, 1);
+	int vsa = max_t(int, mode->vsync_end - mode->vsync_start, 1);
+	int vbp = max_t(int, mode->vtotal - mode->vsync_end, 1);
+
+	cfg->mode = DSIM_COMMAND_MODE;
+	cfg->ddi_type = TYPE_OF_NORMAL_DDI;
+	cfg->bpp = 24;
+
+	cfg->p_timing.hactive = mode->hdisplay;
+	cfg->p_timing.hfp = hfp;
+	cfg->p_timing.hsa = hsa;
+	cfg->p_timing.hbp = hbp;
+	cfg->p_timing.vactive = mode->vdisplay;
+	cfg->p_timing.vfp = vfp;
+	cfg->p_timing.vsa = vsa;
+	cfg->p_timing.vbp = vbp;
+	cfg->p_timing.vrefresh = drm_mode_vrefresh(mode) ?: 60;
+
+	/* Pixel 6 Pro (Raven) verified 1346 Mbps PMSK for 1440x3120 & 1080x2340 */
+	cfg->dphy_pms.p = 0x2;
+	cfg->dphy_pms.m = 0xdb;
+	cfg->dphy_pms.s = 0x2;
+	cfg->dphy_pms.k = 0x1355;
+
+	dsim->clks.hs_clk = 1346;
+	dsim->clks.esc_clk = 20;
+}
+
+static int gs101_dsim_power_on(struct gs101_dsim *dsim)
+{
+	int ret;
+
+	mutex_lock(&dsim->lock);
+	if (dsim->enabled) {
+		mutex_unlock(&dsim->lock);
+		return 0;
+	}
+
+	if (dsim->pinctrl && !IS_ERR_OR_NULL(dsim->te_on))
+		pinctrl_select_state(dsim->pinctrl, dsim->te_on);
+
+	if (dsim->phy) {
+		ret = phy_power_on(dsim->phy);
+		if (ret) {
+			mutex_unlock(&dsim->lock);
+			return ret;
+		}
+	}
+
+	dsim_reg_init(dsim->id, &dsim->config, &dsim->clks, true);
+	dsim_reg_start(dsim->id);
+	dsim->enabled = true;
+	mutex_unlock(&dsim->lock);
+	return 0;
+}
+
+static void gs101_dsim_power_off(struct gs101_dsim *dsim)
+{
+	u32 lanes;
+
+	mutex_lock(&dsim->lock);
+	if (!dsim->enabled) {
+		mutex_unlock(&dsim->lock);
+		return;
+	}
+
+	lanes = (1U << (dsim->config.data_lane_cnt + 1)) - 1;
+	dsim->enabled = false;
+	dsim_reg_stop(dsim->id, lanes);
+
+	if (dsim->phy)
+		phy_power_off(dsim->phy);
+
+	if (dsim->pinctrl && !IS_ERR_OR_NULL(dsim->te_off))
+		pinctrl_select_state(dsim->pinctrl, dsim->te_off);
+
+	mutex_unlock(&dsim->lock);
+}
+
+static ssize_t gs101_dsim_host_transfer(struct mipi_dsi_host *host,
+					const struct mipi_dsi_msg *msg)
+{
+	struct gs101_dsim *dsim = host_to_dsim(host);
+	struct mipi_dsi_packet packet;
+	const u8 *p;
+	size_t remain;
+	u32 val;
+	int ret;
+
+	if (!dsim->enabled) {
+		ret = gs101_dsim_power_on(dsim);
+		if (ret)
+			return ret;
+	}
+
+	ret = mipi_dsi_create_packet(&packet, msg);
+	if (ret)
+		return ret;
+
+	mutex_lock(&dsim->lock);
+
+	dsim_reg_set_cmd_transfer_mode(dsim->id,
+				       !!(msg->flags & MIPI_DSI_MSG_USE_LPM));
+
+	dsim_reg_clear_int(dsim->id,
+			   DSIM_INTSRC_SFR_PH_FIFO_EMPTY |
+			   DSIM_INTSRC_SFR_PL_FIFO_EMPTY |
+			   DSIM_INTSRC_RX_DATA_DONE);
+
+	reinit_completion(&dsim->ph_wr_comp);
+	reinit_completion(&dsim->pl_wr_comp);
+
+	p = packet.payload;
+	remain = packet.payload_length;
+	while (remain >= 4) {
+		val = p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
+		dsim_reg_wr_tx_payload(dsim->id, val);
+		p += 4;
+		remain -= 4;
+	}
+	if (remain) {
+		val = 0;
+		for (size_t i = 0; i < remain; i++)
+			val |= p[i] << (8 * i);
+		dsim_reg_wr_tx_payload(dsim->id, val);
+	}
+
+	dsim_reg_wr_tx_header(dsim->id, packet.header[0], packet.header[1],
+			      packet.header[2], !!(msg->rx_len > 0));
+
+	if (!wait_for_completion_timeout(&dsim->ph_wr_comp,
+					 msecs_to_jiffies(GS101_DSIM_XFER_TIMEOUT_MS))) {
+		/* Poll fallback in case FIFO empty completed before interrupt */
+		ret = readl_poll_timeout_atomic(dsim->regs + DSIM_FIFOCTRL, val,
+						val & DSIM_FIFOCTRL_EMPTY_PH_SFR,
+						10, 5000);
+		if (ret) {
+			mutex_unlock(&dsim->lock);
+			return -ETIMEDOUT;
+		}
+	}
+
+	mutex_unlock(&dsim->lock);
+	return msg->rx_len ? msg->rx_len : msg->tx_len;
+}
+
+static int gs101_dsim_host_attach(struct mipi_dsi_host *host,
+				  struct mipi_dsi_device *device)
+{
+	struct gs101_dsim *dsim = host_to_dsim(host);
+
+	dsim->config.data_lane_cnt = device->lanes ?: 4;
+	if (device->dsc) {
+		dsim->config.dsc.enabled = true;
+		dsim->config.dsc.dsc_count = 2;
+		dsim->config.dsc.slice_count = device->dsc->slice_count ?: 2;
+		dsim->config.dsc.slice_width = device->dsc->slice_width ?: 720;
+		dsim->config.dsc.slice_height = device->dsc->slice_height ?: 52;
+		dsim->config.dsc.cfg = device->dsc;
+	}
+
+	return 0;
+}
+
+static int gs101_dsim_host_detach(struct mipi_dsi_host *host,
+				  struct mipi_dsi_device *device)
+{
+	return 0;
+}
+
+static const struct mipi_dsi_host_ops gs101_dsim_host_ops = {
+	.attach = gs101_dsim_host_attach,
+	.detach = gs101_dsim_host_detach,
+	.transfer = gs101_dsim_host_transfer,
+};
+
+static int gs101_dsim_bridge_attach(struct drm_bridge *bridge,
+				    struct drm_encoder *encoder,
+				    enum drm_bridge_attach_flags flags)
+{
+	struct gs101_dsim *dsim = bridge_to_dsim(bridge);
+
+	if (!dsim->panel_bridge)
+		return -ENODEV;
+
+	return drm_bridge_attach(encoder, dsim->panel_bridge, bridge, flags);
+}
+
+static void gs101_dsim_bridge_mode_set(struct drm_bridge *bridge,
+				       const struct drm_display_mode *mode,
+				       const struct drm_display_mode *adjusted_mode)
+{
+	struct gs101_dsim *dsim = bridge_to_dsim(bridge);
+
+	gs101_dsim_configure_default(dsim, adjusted_mode);
+}
+
+static void gs101_dsim_bridge_pre_enable(struct drm_bridge *bridge,
+					 struct drm_atomic_commit *state)
+{
+	struct gs101_dsim *dsim = bridge_to_dsim(bridge);
+
+	gs101_dsim_power_on(dsim);
+}
+
+static void gs101_dsim_bridge_post_disable(struct drm_bridge *bridge,
+					   struct drm_atomic_commit *state)
+{
+	struct gs101_dsim *dsim = bridge_to_dsim(bridge);
+
+	gs101_dsim_power_off(dsim);
+}
+
+static const struct drm_bridge_funcs gs101_dsim_bridge_funcs = {
+	.atomic_duplicate_state = drm_atomic_helper_bridge_duplicate_state,
+	.atomic_destroy_state = drm_atomic_helper_bridge_destroy_state,
+	.atomic_create_state = drm_atomic_helper_bridge_create_state,
+	.attach = gs101_dsim_bridge_attach,
+	.mode_set = gs101_dsim_bridge_mode_set,
+	.atomic_pre_enable = gs101_dsim_bridge_pre_enable,
+	.atomic_post_disable = gs101_dsim_bridge_post_disable,
+};
+
+static int gs101_dsim_bind(struct device *dev, struct device *master, void *data)
+{
+	struct gs101_dsim *dsim = dev_get_drvdata(dev);
+	struct drm_device *drm = data;
+	struct gs101_drm_priv *priv = container_of(drm, struct gs101_drm_priv, drm);
+	struct drm_connector *connector;
+	struct drm_panel *panel;
+	int ret;
+
+	ret = drm_of_find_panel_or_bridge(dev->of_node, 1, 0, &panel,
+					  &dsim->panel_bridge);
+	if (ret) {
+		/* Fall back to direct DSI child node when port graph isn't used */
+		struct device_node *child;
+
+		for_each_available_child_of_node(dev->of_node, child) {
+			panel = of_drm_find_panel(child);
+			if (!IS_ERR(panel)) {
+				of_node_put(child);
+				dsim->panel_bridge = devm_drm_panel_bridge_add(dev, panel);
+				ret = PTR_ERR_OR_ZERO(dsim->panel_bridge);
+				break;
+			}
+		}
+		if (ret)
+			return ret;
+	} else if (panel) {
+		dsim->panel_bridge = devm_drm_panel_bridge_add(dev, panel);
+		if (IS_ERR(dsim->panel_bridge))
+			return PTR_ERR(dsim->panel_bridge);
+	}
+
+	dsim->encoder.possible_crtcs = BIT(0);
+	ret = drm_encoder_init(drm, &dsim->encoder, NULL, DRM_MODE_ENCODER_DSI,
+			       "gs101-dsi-%u", dsim->id);
+	if (ret)
+		return ret;
+
+	ret = drm_bridge_attach(&dsim->encoder, &dsim->bridge, NULL,
+				DRM_BRIDGE_ATTACH_NO_CONNECTOR);
+	if (ret)
+		return ret;
+
+	connector = drm_bridge_connector_init(drm, &dsim->encoder);
+	if (IS_ERR(connector))
+		return PTR_ERR(connector);
+
+	drm_connector_attach_encoder(connector, &dsim->encoder);
+	priv->dsim = dsim;
+
+	return 0;
+}
+
+static void gs101_dsim_unbind(struct device *dev, struct device *master, void *data)
+{
+	struct gs101_dsim *dsim = dev_get_drvdata(dev);
+
+	gs101_dsim_power_off(dsim);
+}
+
+static const struct component_ops gs101_dsim_comp_ops = {
+	.bind = gs101_dsim_bind,
+	.unbind = gs101_dsim_unbind,
+};
+
+static int gs101_dsim_probe(struct platform_device *pdev)
+{
+	struct device *dev = &pdev->dev;
+	struct gs101_dsim *dsim;
+	struct resource *res;
+	int ret;
+
+	dsim = devm_drm_bridge_alloc(dev, struct gs101_dsim, bridge,
+				     &gs101_dsim_bridge_funcs);
+	if (IS_ERR(dsim))
+		return PTR_ERR(dsim);
+
+	dsim->dev = dev;
+	of_property_read_u32(dev->of_node, "dsim,id", &dsim->id);
+	if (dsim->id >= MAX_DSI_CNT)
+		return -EINVAL;
+
+	mutex_init(&dsim->lock);
+	spin_lock_init(&dsim->slock);
+	init_completion(&dsim->ph_wr_comp);
+	init_completion(&dsim->pl_wr_comp);
+	init_completion(&dsim->rd_comp);
+
+	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "dsi");
+	if (!res)
+		return -EINVAL;
+	dsim->regs = devm_ioremap_resource(dev, res);
+	if (IS_ERR(dsim->regs))
+		return PTR_ERR(dsim->regs);
+	dsim_regs_desc_init(dsim->regs, res->start, "dsi", REGS_DSIM_DSI, dsim->id);
+
+	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "dphy");
+	if (!res)
+		return -EINVAL;
+	dsim->phy_regs = devm_ioremap_resource(dev, res);
+	if (IS_ERR(dsim->phy_regs))
+		return PTR_ERR(dsim->phy_regs);
+	dsim_regs_desc_init(dsim->phy_regs, res->start, "dphy", REGS_DSIM_PHY, dsim->id);
+
+	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "dphy-extra");
+	if (!res)
+		return -EINVAL;
+	dsim->phy_bias_regs = devm_ioremap_resource(dev, res);
+	if (IS_ERR(dsim->phy_bias_regs))
+		return PTR_ERR(dsim->phy_bias_regs);
+	dsim_regs_desc_init(dsim->phy_bias_regs, res->start, "dphy-extra",
+			    REGS_DSIM_PHY_BIAS, dsim->id);
+
+	dsim->phy = devm_phy_optional_get(dev, "dsim_dphy");
+	if (IS_ERR(dsim->phy))
+		return PTR_ERR(dsim->phy);
+
+	dsim->pinctrl = devm_pinctrl_get(dev);
+	if (!IS_ERR(dsim->pinctrl)) {
+		dsim->te_on = pinctrl_lookup_state(dsim->pinctrl, "hw_te_on");
+		dsim->te_off = pinctrl_lookup_state(dsim->pinctrl, "hw_te_off");
+	} else {
+		dsim->pinctrl = NULL;
+	}
+
+	dsim->irq = platform_get_irq_byname(pdev, "dsim");
+	if (dsim->irq < 0)
+		return dsim->irq;
+
+	ret = devm_request_irq(dev, dsim->irq, gs101_dsim_irq, 0,
+			       dev_name(dev), dsim);
+	if (ret)
+		return ret;
+
+	if (dsim->phy)
+		phy_init(dsim->phy);
+
+	dsim->config.data_lane_cnt = 4;
+	dsim->dsi_host.dev = dev;
+	dsim->dsi_host.ops = &gs101_dsim_host_ops;
+
+	ret = mipi_dsi_host_register(&dsim->dsi_host);
+	if (ret)
+		return ret;
+
+	dsim->bridge.of_node = dev->of_node;
+	ret = devm_drm_bridge_add(dev, &dsim->bridge);
+	if (ret) {
+		mipi_dsi_host_unregister(&dsim->dsi_host);
+		return ret;
+	}
+
+	dev_set_drvdata(dev, dsim);
+	ret = component_add(dev, &gs101_dsim_comp_ops);
+	if (ret) {
+		mipi_dsi_host_unregister(&dsim->dsi_host);
+		return ret;
+	}
+
+	return 0;
+}
+
+static void gs101_dsim_remove(struct platform_device *pdev)
+{
+	struct gs101_dsim *dsim = dev_get_drvdata(&pdev->dev);
+
+	component_del(&pdev->dev, &gs101_dsim_comp_ops);
+	mipi_dsi_host_unregister(&dsim->dsi_host);
+}
+
+static const struct of_device_id gs101_dsim_of_match[] = {
+	{ .compatible = "samsung,exynos-dsim" },
+	{ /* sentinel */ }
+};
+MODULE_DEVICE_TABLE(of, gs101_dsim_of_match);
+
+struct platform_driver gs101_dsim_driver = {
+	.probe = gs101_dsim_probe,
+	.remove = gs101_dsim_remove,
+	.driver = {
+		.name = "gs101-drm-dsim",
+		.of_match_table = gs101_dsim_of_match,
+	},
+};

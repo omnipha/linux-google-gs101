@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config DRM_GS101
+	tristate "DRM Support for Google GS101 DPU9840 / MIPI-DSI"
+	depends on OF && DRM && COMMON_CLK
+	depends on ARCH_EXYNOS || COMPILE_TEST
+	depends on MMU
+	select DRM_CLIENT_SELECTION
+	select DRM_KMS_HELPER
+	select DRM_GEM_DMA_HELPER
+	select DRM_MIPI_DSI
+	select DRM_PANEL
+	select DRM_PANEL_BRIDGE
+	select DRM_BRIDGE_CONNECTOR
+	select DRM_DISPLAY_HELPER
+	select DRM_DISPLAY_DSC_HELPER
+	select VIDEOMODE_HELPERS
+	select GENERIC_PHY
+	help
+	  Choose M here to build the modular DRM/KMS driver for the Google
+	  GS101 DPU9840 (DECON/DPP/MIPI-DSIM) display pipeline on Pixel 6 Pro.
