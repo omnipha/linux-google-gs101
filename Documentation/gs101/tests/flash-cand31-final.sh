@@ -43,6 +43,7 @@ CHECKSUM_FILE="${CHECKSUM_FILE:-${CAND_DIR}/SHA256SUMS}"
 
 EXPECT_PRODUCT="raven"
 EXPECT_SERIAL_SHA256="8e9a5ee954b6824e99f551ff1d0283c1be7e0974f97ead2a6d21652356695020"
+TARGET_IP="${TARGET_IP:-172.16.42.1}"
 
 exec > >(tee -a "$LOG") 2>&1
 
@@ -101,12 +102,24 @@ get_fastboot_var() {
 DEV=""
 elapsed=0
 while [ "$elapsed" -le "$WATCH_MAX" ]; do
+    USB_18D1=$(lsusb 2>/dev/null | grep -i '18d1:' || true)
     DEV=$(fastboot devices 2>/dev/null | awk '/fastboot$/ {print $1; exit}')
-    [ -n "$DEV" ] && break
+    if [ -n "$DEV" ]; then
+        echo "Found fastboot device at +${elapsed}s: $DEV ($USB_18D1)"
+        break
+    fi
     ADB_DEV=$(adb devices 2>/dev/null | awk '$2=="device" {print $1; exit}')
     if [ -n "$ADB_DEV" ]; then
-        echo "ADB device $ADB_DEV detected; rebooting into bootloader..."
+        echo "ADB device $ADB_DEV detected at +${elapsed}s; rebooting into bootloader..."
         adb -s "$ADB_DEV" reboot bootloader || true
+    elif [ "$WATCH_MAX" -gt 0 ] && [ -n "$USB_18D1" ]; then
+        if nc -z -w 2 "$TARGET_IP" 22 >/dev/null 2>&1; then
+            echo "SSH open on ${TARGET_IP} at +${elapsed}s; issuing reboot bootloader..."
+            ssh -o ConnectTimeout=3 -o BatchMode=yes "user@${TARGET_IP}" 'echo warm | sudo tee /sys/kernel/reboot/mode >/dev/null 2>&1; sync && sudo systemctl reboot --reboot-argument=bootloader' || true
+        elif nc -z -w 2 "$TARGET_IP" 23 >/dev/null 2>&1; then
+            echo "Debug shell open on ${TARGET_IP}:23 at +${elapsed}s; issuing reboot bootloader..."
+            printf "reboot bootloader\n" | nc -w 3 "$TARGET_IP" 23 || true
+        fi
     fi
     [ "$elapsed" -eq "$WATCH_MAX" ] && break
     sleep "$WATCH_INTERVAL"

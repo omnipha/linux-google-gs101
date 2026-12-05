@@ -108,8 +108,8 @@ while [ "$elapsed" -le "$WATCH_MAX" ]; do
     elif [ -n "$USB_18D1" ]; then
         echo "Detected 18d1 USB device at +${elapsed}s: $USB_18D1"
         if nc -z -w 2 "$TARGET_IP" 22 >/dev/null 2>&1; then
-            echo "SSH open on ${TARGET_IP}; issuing warm reboot bootloader..."
-            ssh -o ConnectTimeout=3 -o BatchMode=yes "user@${TARGET_IP}" 'echo warm | sudo tee /sys/kernel/reboot/mode >/dev/null 2>&1; sync && sudo reboot bootloader' || true
+            echo "SSH open on ${TARGET_IP}; issuing reboot bootloader..."
+            ssh -o ConnectTimeout=3 -o BatchMode=yes "user@${TARGET_IP}" 'echo warm | sudo tee /sys/kernel/reboot/mode >/dev/null 2>&1; sync && sudo systemctl reboot --reboot-argument=bootloader' || true
         elif nc -z -w 2 "$TARGET_IP" 23 >/dev/null 2>&1; then
             echo "Debug shell open on ${TARGET_IP}:23; issuing reboot bootloader..."
             printf "reboot bootloader\n" | nc -w 3 "$TARGET_IP" 23 || true
