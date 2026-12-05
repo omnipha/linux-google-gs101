@@ -319,6 +319,9 @@ install -D -o 0 -g 0 -m 0644 \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/modprobe.d/99-gs101-drm-defer.conf" \
     "$M2/etc/modprobe.d/99-gs101-drm-defer.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/modprobe.d/99-gs101-audio-defer.conf" \
+    "$M2/etc/modprobe.d/99-gs101-audio-defer.conf"
 install -D -o 0 -g 0 -m 0440 \
     "$REPO_ROOTFS/etc/ssh/sshd_config.d/60-issue1-key-only.conf" \
     "$M2/etc/ssh/sshd_config.d/60-issue1-key-only.conf"

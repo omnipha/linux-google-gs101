@@ -134,14 +134,16 @@ if [ "$SLOT" != "a" ]; then
     exit 1
 fi
 
+TARGET_DESC="boot_a+vendor_boot_a"
 set -e
 fastboot flash boot_a "$BOOT_IMG"
 fastboot flash vendor_boot_a "$VENDOR_BOOT_IMG"
 if [ "$FLASH_USERDATA" -eq 1 ]; then
     fastboot flash userdata "$USERDATA_IMG"
+    TARGET_DESC="boot_a+vendor_boot_a+userdata"
 fi
 fastboot reboot
 cat <<EOF > "$RESULT_JSON"
-{"timestamp": "$(date -Iseconds)", "flash_rc": 0, "mode": "flashed", "slot": "a", "boot_sha256": "$ACT_BOOT", "vendor_boot_sha256": "$ACT_VENDOR"}
+{"timestamp": "$(date -Iseconds)", "flash_rc": 0, "mode": "flashed", "target": "$TARGET_DESC", "serial_sha256": "$SER_SHA", "boot_sha256": "$ACT_BOOT", "vendor_boot_sha256": "$ACT_VENDOR"}
 EOF
 echo "=== FLASH cand31-final complete at $(date -Iseconds) ==="

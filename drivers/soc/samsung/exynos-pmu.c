@@ -13,9 +13,7 @@
 #include <linux/of_address.h>
 #include <linux/mfd/core.h>
 #include <linux/mfd/syscon.h>
-#include <linux/namei.h>
 #include <linux/of_platform.h>
-#include <linux/path.h>
 #include <linux/platform_device.h>
 #include <linux/delay.h>
 #include <linux/reboot.h>
@@ -479,23 +477,13 @@ static int setup_cpuhp_and_cpuidle(struct device *dev)
 
 static bool exynos_pmu_is_gs101(struct device *dev);
 
-#define GS101_ALLOW_SUSPEND_FLAG	"/run/gs101-allow-suspend"
-
 static int gs101_suspend_gate_notify(struct notifier_block *nb,
 				     unsigned long mode, void *data)
 {
-	struct path path;
-
 	if (mode != PM_SUSPEND_PREPARE && mode != PM_HIBERNATION_PREPARE)
 		return NOTIFY_DONE;
 
-	if (kern_path(GS101_ALLOW_SUSPEND_FLAG, LOOKUP_FOLLOW, &path) == 0) {
-		path_put(&path);
-		return NOTIFY_OK;
-	}
-
-	pr_notice_ratelimited("gs101: suspend refused (%s absent)\n",
-			      GS101_ALLOW_SUSPEND_FLAG);
+	pr_notice_ratelimited("gs101: suspend refused (disabled by design)\n");
 	return notifier_from_errno(-EPERM);
 }
 

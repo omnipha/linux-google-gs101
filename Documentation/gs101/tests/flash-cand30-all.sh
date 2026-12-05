@@ -6,7 +6,7 @@
 #   - userdata:      endimage-cand30-4k.img (4K GPT pmOS_boot + pmOS_root)
 #
 # Usage:
-#   flash-cand30-all.sh [--check] [--watch SECONDS] [--interval SECONDS]
+#   flash-cand30-all.sh [--check] [--watch SECONDS] [--interval SECONDS] [--no-userdata]
 # Safety invariants:
 #   - NEVER runs fastboot set_active, erase, oem lock/unlock, or writes any
 #     protected partition (bootloader, radio, modem, efs, persist, vbmeta*, dtbo*, super).
@@ -17,12 +17,14 @@ MB010_ROOT="/home/gregor/phone-second-life-data/mb010"
 CHECK_MODE=0
 WATCH_MAX=15
 WATCH_INTERVAL=5
+FLASH_USERDATA=1
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --check|-c|--dry-run) CHECK_MODE=1; shift ;;
         --watch|-w) WATCH_MAX="${2:-300}"; shift 2 ;;
         --interval|-i) WATCH_INTERVAL="${2:-5}"; shift 2 ;;
+        --no-userdata|--boot-only) FLASH_USERDATA=0; shift ;;
         *) shift ;;
     esac
 done
@@ -132,21 +134,32 @@ fi
 
 fastboot flash boot_a "$BOOT_IMG" || exit 5
 fastboot flash vendor_boot_a "$VENDOR_BOOT_IMG" || exit 6
-fastboot flash userdata "$USERDATA_IMG" || exit 8
+TARGET_DESC="boot_a+vendor_boot_a"
+if [ "$FLASH_USERDATA" -eq 1 ]; then
+    fastboot flash userdata "$USERDATA_IMG" || exit 8
+    TARGET_DESC="boot_a+vendor_boot_a+userdata"
+fi
 
 fastboot reboot || true
+
+cat <<EOF > "$RESULT_JSON"
+{"timestamp": "$(date -Iseconds)", "flash_rc": 0, "mode": "flashed", "target": "$TARGET_DESC", "serial_sha256": "$ACT_SERIAL_SHA256", "boot_sha256": "$ACT_BOOT", "vendor_boot_sha256": "$ACT_VENDOR", "status": "flashed_rebooted_waiting_ssh"}
+EOF
 
 echo "Waiting up to 150s for SSH at ${TARGET_IP}:22 (60s auto-continue + boot)..."
 for i in $(seq 1 75); do
     if ssh -o ConnectTimeout=2 -o BatchMode=yes "user@${TARGET_IP}" 'true' >/dev/null 2>&1; then
         echo "PASS: SSH up after $((i * 2))s!"
         cat <<EOF > "$RESULT_JSON"
-{"timestamp": "$(date -Iseconds)", "flash_rc": 0, "target": "boot_a+vendor_boot_a+userdata", "status": "ssh_up"}
+{"timestamp": "$(date -Iseconds)", "flash_rc": 0, "mode": "flashed", "target": "$TARGET_DESC", "serial_sha256": "$ACT_SERIAL_SHA256", "boot_sha256": "$ACT_BOOT", "vendor_boot_sha256": "$ACT_VENDOR", "status": "ssh_up"}
 EOF
         exit 0
     fi
     sleep 2
 done
 
+cat <<EOF > "$RESULT_JSON"
+{"timestamp": "$(date -Iseconds)", "flash_rc": 4, "mode": "flashed", "target": "$TARGET_DESC", "serial_sha256": "$ACT_SERIAL_SHA256", "boot_sha256": "$ACT_BOOT", "vendor_boot_sha256": "$ACT_VENDOR", "status": "flashed_rebooted_ssh_timeout"}
+EOF
 echo "WARNING: SSH did not open within 150s."
 exit 4

@@ -342,6 +342,12 @@ if grep -q '^blacklist hci_uart$' "$M2/etc/modprobe.d/99-gs101-bt-defer.conf" 2>
 else
     echo "BT_DEFER_OK=false"
 fi
+if grep -q '^blacklist gs101_drm$' "$M2/etc/modprobe.d/99-gs101-drm-defer.conf" 2>/dev/null && \
+   grep -q '^blacklist mailbox_wc$' "$M2/etc/modprobe.d/99-gs101-audio-defer.conf" 2>/dev/null; then
+    echo "MOD_DEFER_OK=true"
+else
+    echo "MOD_DEFER_OK=false"
+fi
 if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
    grep -q '^HandlePowerKey=ignore$' "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf" 2>/dev/null && \
    grep -q '^IdleAction=ignore$' "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf" 2>/dev/null && \
@@ -508,6 +514,12 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         pass "Bluetooth hci_uart autoload deferred to gs101-bt-init (prevents 0x140c -16 race)"
     else
         fail "99-gs101-bt-defer.conf missing blacklist hci_uart"
+    fi
+
+    if [ "$(get_val MOD_DEFER_OK)" = "true" ]; then
+        pass "Experimental DPU/DSI (#27) and AoC/CS35L41 (#28) modules deferred for safe boot"
+    else
+        fail "99-gs101-drm-defer.conf or 99-gs101-audio-defer.conf missing deferral blacklists"
     fi
 
     if [ "${VENDOR_DEBUG_SHELL:-}" = "true" ]; then
