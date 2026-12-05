@@ -1,6 +1,6 @@
 [Unit]
 Description=Reload GS101-patched Bluetooth UART modules (btbcm, hci_uart)
-After=local-fs.target systemd-modules-load.service
+After=local-fs.target systemd-modules-load.service systemd-udev-settle.service
 Before=bluetooth.service
 
 [Service]

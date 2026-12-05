@@ -13,6 +13,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 SRC_IMG="/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-live-20261202.img"
 DST_IMG="/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-live-20261202-4k-fixed.img"
 REPO_ROOTFS="${REPO_ROOT}/Documentation/gs101/rootfs"
+VENDOR_BOOT="${VENDOR_BOOT:-}"
 FORCE=0
 
 while [ $# -gt 0 ]; do
@@ -20,9 +21,10 @@ while [ $# -gt 0 ]; do
         --src) SRC_IMG="$2"; shift 2 ;;
         --dst) DST_IMG="$2"; shift 2 ;;
         --repo-rootfs) REPO_ROOTFS="$2"; shift 2 ;;
+        --vendor-boot) VENDOR_BOOT="$2"; shift 2 ;;
         --force) FORCE=1; shift ;;
         -h|--help)
-            echo "Usage: $0 [--src PATH] [--dst PATH] [--repo-rootfs PATH] [--force]"
+            echo "Usage: $0 [--src PATH] [--dst PATH] [--repo-rootfs PATH] [--vendor-boot PATH] [--force]"
             exit 0
             ;;
         *) shift ;;
@@ -203,9 +205,12 @@ with open(src, "rb") as sf, open(dst, "r+b") as df:
     df.flush()
 PY
 
-# 3. Pre-mount filesystem integrity check
-PATH="$PATH:/usr/sbin:/sbin" e2fsck -f -p "${L_DST}p1"
-PATH="$PATH:/usr/sbin:/sbin" e2fsck -f -p "${L_DST}p2"
+# 3. Pre-mount filesystem integrity check & clear orphan_file so older e2fsck never triggers key-wait
+if PATH="$PATH:/usr/sbin:/sbin" tune2fs -l "${L_DST}p2" 2>/dev/null | grep -q "orphan_file"; then
+    PATH="$PATH:/usr/sbin:/sbin" tune2fs -O ^orphan_file "${L_DST}p2"
+fi
+PATH="$PATH:/usr/sbin:/sbin" e2fsck -f -y "${L_DST}p1"
+PATH="$PATH:/usr/sbin:/sbin" e2fsck -f -y "${L_DST}p2"
 
 # 4. Mount temporarily to apply safe offline metadata & Issue #14 / cand27 overlay fixes
 M1=$(mktemp -d /tmp/gs101-repack-p1-XXXXXX)
@@ -236,15 +241,22 @@ do
     fi
 done
 
-# Fix extra modules & firmware ownership/permissions and sync updated cand29 modules/firmware if staged
-CAND29_MODS="${CAND29_MODS:-/home/gregor/phone-second-life-data/mb010/cand-images/cand29-modules}"
+# Fix extra modules & firmware ownership/permissions and sync updated modules/firmware if staged
+if [ -n "${CAND29_MODS:-}" ]; then
+    MODS_SRC="$CAND29_MODS"
+elif [ -d "/home/gregor/phone-second-life-data/mb010/cand-images/cand31-modules" ]; then
+    MODS_SRC="/home/gregor/phone-second-life-data/mb010/cand-images/cand31-modules"
+else
+    MODS_SRC="/home/gregor/phone-second-life-data/mb010/cand-images/cand29-modules"
+fi
 CAND29_FW="${CAND29_FW:-/home/gregor/phone-second-life-data/mb010/cand-images/cand29-firmware}"
-if [ -d "$CAND29_MODS" ]; then
+if [ -d "$MODS_SRC" ]; then
     mkdir -p "$M2/lib/modules/7.3.0-rc6-gs101/extra"
     rm -rf "$M2/lib/modules/7.3.0-rc6-gs101/kernel"
     rm -f "$M2/lib/modules/7.3.0-rc6-gs101/extra/"*.bak "$M2/lib/modules/7.3.0-rc6-gs101/extra/"*.orig \
-          "$M2/lib/modules/7.3.0-rc6-gs101/extra/"{af_alg,algif_hash,algif_skcipher,cmac,ecc,ecdh_generic}.ko
-    cp -a "$CAND29_MODS/"* "$M2/lib/modules/7.3.0-rc6-gs101/"
+          "$M2/lib/modules/7.3.0-rc6-gs101/extra/"{af_alg,algif_hash,algif_skcipher,cmac,ecc,ecdh_generic}.ko \
+          "$M2/lib/modules/7.3.0-rc6-gs101/extra/snd-compress.ko"*
+    cp -a "$MODS_SRC/"* "$M2/lib/modules/7.3.0-rc6-gs101/"
     PATH="$PATH:/usr/sbin:/sbin" depmod -b "$M2" 7.3.0-rc6-gs101
     find "$M2/lib/modules/7.3.0-rc6-gs101" -type d -exec chown 0:0 {} + -exec chmod 0755 {} +
     find "$M2/lib/modules/7.3.0-rc6-gs101" -type f -exec chown 0:0 {} + -exec chmod 0644 {} +
@@ -301,6 +313,26 @@ rm -f "$M2/etc/systemd/system/sys-subsystem-net-devices-wlan0.device.wants/wlan0
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/modprobe.d/99-gs101-bcmdhd-defer.conf" \
     "$M2/etc/modprobe.d/99-gs101-bcmdhd-defer.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/modprobe.d/99-gs101-bt-defer.conf" \
+    "$M2/etc/modprobe.d/99-gs101-bt-defer.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/modprobe.d/99-gs101-drm-defer.conf" \
+    "$M2/etc/modprobe.d/99-gs101-drm-defer.conf"
+install -D -o 0 -g 0 -m 0440 \
+    "$REPO_ROOTFS/etc/ssh/sshd_config.d/60-issue1-key-only.conf" \
+    "$M2/etc/ssh/sshd_config.d/60-issue1-key-only.conf"
+if [ -f "$M2/home/user/.ssh/authorized_keys" ]; then
+    install -d -o 0 -g 0 -m 0700 "$M2/root/.ssh"
+    install -o 0 -g 0 -m 0600 "$M2/home/user/.ssh/authorized_keys" "$M2/root/.ssh/authorized_keys"
+fi
+if [ -f "$M2/usr/lib/systemd/system/systemd-pstore.service" ]; then
+    ln -sfn /usr/lib/systemd/system/systemd-pstore.service \
+        "$M2/etc/systemd/system/sysinit.target.wants/systemd-pstore.service"
+elif [ -f "$M2/lib/systemd/system/systemd-pstore.service" ]; then
+    ln -sfn /usr/lib/systemd/system/systemd-pstore.service \
+        "$M2/etc/systemd/system/sysinit.target.wants/systemd-pstore.service"
+fi
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/systemd/journald.conf.d/90-mb010-size.conf" \
     "$M2/etc/systemd/journald.conf.d/90-mb010-size.conf"
@@ -483,4 +515,8 @@ mv -f "$TMP_DST" "$DST_REAL"
 echo "Repack complete: $DST_REAL"
 
 # Run full offline audit on the newly repacked 4K image
-bash "${SCRIPT_DIR}/audit-endimage.sh" --img "$DST_REAL" --repo-rootfs "$REPO_ROOTFS"
+AUDIT_ARGS=(--img "$DST_REAL" --repo-rootfs "$REPO_ROOTFS")
+if [ -n "$VENDOR_BOOT" ]; then
+    AUDIT_ARGS+=(--vendor-boot "$VENDOR_BOOT")
+fi
+bash "${SCRIPT_DIR}/audit-endimage.sh" "${AUDIT_ARGS[@]}"

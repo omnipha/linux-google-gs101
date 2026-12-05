@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# Documentation/gs101/tests/build-cand31-final-boot.sh
+# Builds direct-boot cand31-final boot.img + vendor_boot.img for raven (mb010):
+#   - Removes pmos.debug-shell from vendor_cmdline (no 60s initramfs debug-shell wait)
+#   - Patches vendor_ramdisk00 init_functions.sh so ext* e2fsck falls back to
+#     non-interactive `e2fsck -y` and never blocks on `while ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP`
+#   - Embeds freshly built arch/arm64/boot/Image.lz4 and gs101-raven.dtb (dual-FDT region)
+#   - Leaves cand30-debug-shell rescue artifacts completely untouched
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+MB010_ROOT="${MB010_ROOT:-/home/gregor/phone-second-life-data/mb010}"
+BASE_VENDOR_BOOT="${BASE_VENDOR_BOOT:-${MB010_ROOT}/cand-images/cand30-debug-shell/vendor_boot.img}"
+OUT_DIR="${OUT_DIR:-${MB010_ROOT}/cand-images/cand31-final}"
+KERNEL_IMG="${KERNEL_IMG:-${REPO_ROOT}/arch/arm64/boot/Image.lz4}"
+DTB_IMG="${DTB_IMG:-${REPO_ROOT}/arch/arm64/boot/dts/exynos/google/gs101-raven.dtb}"
+
+for f in "$BASE_VENDOR_BOOT" "$KERNEL_IMG" "$DTB_IMG"; do
+    [ -f "$f" ] || { echo "FATAL: missing input: $f" >&2; exit 1; }
+done
+
+TMP=$(mktemp -d /tmp/gs101-build-cand31-XXXXXX)
+cleanup() {
+    sudo rm -rf "$TMP" 2>/dev/null || rm -rf "$TMP" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+mkdir -p "$OUT_DIR"
+
+# 1. Unpack baseline vendor_boot to extract vendor_ramdisk00 + base cmdline
+unpack_bootimg --boot_img "$BASE_VENDOR_BOOT" --out "$TMP/unpack" > "$TMP/unpack/info.txt"
+BASE_CMDLINE=$(sed -n 's/^vendor command line args: //p' "$TMP/unpack/info.txt")
+DIRECT_CMDLINE=$(python3 - "$BASE_CMDLINE" <<'PY'
+import sys
+toks = [t for t in sys.argv[1].split() if t != "pmos.debug-shell"]
+print(" ".join(toks))
+PY
+)
+
+# 2. Extract, patch init_functions.sh, and repack vendor_ramdisk00 under sudo to preserve dev nodes/0:0 perms
+sudo bash -s "$TMP/unpack/vendor_ramdisk00" "$TMP/ramdisk.cpio.lz4" <<'ROOT_INITRD'
+set -euo pipefail
+IN_RAMDISK="$1"
+OUT_RAMDISK="$2"
+WORK=$(dirname "$OUT_RAMDISK")/rootfs
+mkdir -p "$WORK"
+lz4 -dc "$IN_RAMDISK" | (cd "$WORK" && cpio -idm --no-absolute-filenames --quiet)
+
+python3 - "$WORK/init_functions.sh" <<'PY'
+import sys
+
+p = sys.argv[1]
+with open(p, "r", encoding="utf-8") as f:
+    src = f.read()
+
+old_ext = """\t\text*)
+\t\t\techo "Auto-repair and check 'ext' filesystem ($partition)"
+\t\t\te2fsck -p "$partition"
+\t\t\tif [ $? -ge 4 ]; then
+\t\t\t\tstatus="fail"
+\t\t\tfi
+\t\t\t;;"""
+
+new_ext = """\t\text*)
+\t\t\techo "Auto-repair and check 'ext' filesystem ($partition)"
+\t\t\te2fsck -p "$partition"
+\t\t\tif [ $? -ge 4 ]; then
+\t\t\t\techo "WARNING: e2fsck -p returned >=4 for $partition; running non-interactive e2fsck -y"
+\t\t\t\te2fsck -y "$partition" || status="fail"
+\t\t\tfi
+\t\t\t;;"""
+
+old_wait = """\t\telse
+\t\t\tsplash_set_warning "Filesystem needs manual repair (fsck) ($partition)\\nhttps://postmarketos.org/troubleshooting\\n\\nBoot anyways by pressing Volume-Up or Left-Shift..."
+\t\t\twhile ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP ; do
+\t\t\t\t:
+\t\t\tdone
+\t\tfi"""
+
+new_wait = """\t\telse
+\t\t\techo "WARNING: check_filesystem($partition) non-fatal error; continuing unattended boot"
+\t\tfi"""
+
+assert old_ext in src, "Expected ext* block not found in init_functions.sh"
+assert old_wait in src, "Expected iskey wait block not found in init_functions.sh"
+src = src.replace(old_ext, new_ext, 1).replace(old_wait, new_wait, 1)
+with open(p, "w", encoding="utf-8") as f:
+    f.write(src)
+PY
+
+(cd "$WORK" && find . -print0 | LC_ALL=C sort -z | cpio --null -o -H newc --quiet) | lz4 -l -9 -c > "$OUT_RAMDISK"
+ROOT_INITRD
+
+# 3. Build dual-FDT 4-byte-aligned dtb_region.dtb
+python3 - "$DTB_IMG" "$TMP/dtb_region.dtb" <<'PY'
+import sys
+with open(sys.argv[1], "rb") as f:
+    d = f.read()
+pad = (-len(d)) & 3
+d += b"\x00" * pad
+with open(sys.argv[2], "wb") as f:
+    f.write(d + d)
+PY
+
+: > "$TMP/empty-ramdisk"
+
+# 4. Pack boot.img and vendor_boot.img (v4, exact raven offsets/pagesize)
+mkbootimg \
+    --header_version 4 \
+    --kernel "$KERNEL_IMG" \
+    --ramdisk "$TMP/empty-ramdisk" \
+    --cmdline '' \
+    --out "$OUT_DIR/boot.img"
+
+mkbootimg \
+    --header_version 4 \
+    --pagesize 0x00000800 \
+    --base 0x10000000 \
+    --kernel_offset 0x00008000 \
+    --ramdisk_offset 0x01000000 \
+    --tags_offset 0x00000100 \
+    --dtb_offset 0x01f00000 \
+    --dtb "$TMP/dtb_region.dtb" \
+    --vendor_cmdline "$DIRECT_CMDLINE" \
+    --ramdisk_type 1 \
+    --vendor_ramdisk "$TMP/ramdisk.cpio.lz4" \
+    --vendor_boot "$OUT_DIR/vendor_boot.img"
+
+chown 1000:1000 "$OUT_DIR/boot.img" "$OUT_DIR/vendor_boot.img" 2>/dev/null || true
+chmod 0644 "$OUT_DIR/boot.img" "$OUT_DIR/vendor_boot.img"
+
+# 5. Verify output vendor_boot cmdline and patched ramdisk
+mkdir -p "$TMP/verify_vb" "$TMP/verify_rd"
+unpack_bootimg --boot_img "$OUT_DIR/vendor_boot.img" --out "$TMP/verify_vb" > "$TMP/verify_vb/info.txt"
+VERIFY_CMD=$(sed -n 's/^vendor command line args: //p' "$TMP/verify_vb/info.txt")
+if echo "$VERIFY_CMD" | grep -q "pmos\.debug-shell"; then
+    echo "FATAL: pmos.debug-shell still present in cand31-final vendor_boot.img" >&2
+    exit 1
+fi
+lz4 -dc "$TMP/verify_vb/vendor_ramdisk00" | (cd "$TMP/verify_rd" && cpio -i --no-absolute-filenames --quiet ./init_functions.sh)
+if grep -q "while ! iskey" "$TMP/verify_rd/init_functions.sh"; then
+    echo "FATAL: interactive iskey loop still present in vendor_ramdisk00 init_functions.sh" >&2
+    exit 1
+fi
+if ! grep -q 'e2fsck -y "\$partition"' "$TMP/verify_rd/init_functions.sh"; then
+    echo "FATAL: auto e2fsck -y fallback missing in vendor_ramdisk00 init_functions.sh" >&2
+    exit 1
+fi
+
+(cd "$OUT_DIR" && sha256sum boot.img vendor_boot.img > SHA256SUMS)
+echo "Built direct-boot cand31-final images in $OUT_DIR"
+cat "$OUT_DIR/SHA256SUMS"
+echo "vendor_cmdline: $VERIFY_CMD"

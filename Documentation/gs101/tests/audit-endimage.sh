@@ -60,12 +60,15 @@ with open(sys.argv[1], "rb") as f:
 cmd = hdr[28:2076].split(b"\x00", 1)[0].decode("utf-8", errors="replace")
 m_b = re.search(r"pmos_boot_uuid=([0-9a-f-]+)", cmd)
 m_r = re.search(r"pmos_root_uuid=([0-9a-f-]+)", cmd)
-print((m_b.group(1) if m_b else "") + " " + (m_r.group(1) if m_r else ""))
+dbg = "true" if "pmos.debug-shell" in cmd.split() else "false"
+print((m_b.group(1) if m_b else "") + " " + (m_r.group(1) if m_r else "") + " " + dbg)
 PY
 )
 fi
 EXPECT_BOOT_UUID="${VENDOR_UUIDS%% *}"
-EXPECT_ROOT_UUID="${VENDOR_UUIDS##* }"
+REST_UUIDS="${VENDOR_UUIDS#* }"
+EXPECT_ROOT_UUID="${REST_UUIDS%% *}"
+VENDOR_DEBUG_SHELL="${REST_UUIDS##* }"
 
 GPT_AUDIT=$(python3 - "$IMG" <<'PY'
 import struct, sys, uuid, zlib
@@ -281,10 +284,34 @@ if [ -x "$M2/usr/local/bin/gs101-phosh-launch" ] && \
 else
     echo "PHOSH_UNLOCK_OK=false"
 fi
-if grep -q '^SystemMaxUse=128M$' "$M2/etc/systemd/journald.conf.d/90-mb010-size.conf" 2>/dev/null; then
+if grep -q '^Storage=persistent$' "$M2/etc/systemd/journald.conf.d/90-mb010-size.conf" 2>/dev/null && \
+   grep -q '^SystemMaxUse=128M$' "$M2/etc/systemd/journald.conf.d/90-mb010-size.conf" 2>/dev/null; then
     echo "JOURNAL_CONF_OK=true"
 else
     echo "JOURNAL_CONF_OK=false"
+fi
+if PATH="$PATH:/usr/sbin:/sbin" tune2fs -l "${L}p2" 2>/dev/null | grep -q "orphan_file"; then
+    echo "ORPHAN_FILE_PRESENT=true"
+else
+    echo "ORPHAN_FILE_PRESENT=false"
+fi
+if grep -q '^PermitRootLogin prohibit-password$' "$M2/etc/ssh/sshd_config.d/60-issue1-key-only.conf" 2>/dev/null && \
+   [ -s "$M2/root/.ssh/authorized_keys" ] && \
+   [ -s "$M2/home/user/.ssh/authorized_keys" ] && \
+   cmp -s "$M2/root/.ssh/authorized_keys" "$M2/home/user/.ssh/authorized_keys"; then
+    echo "ROOT_SSH_OK=true"
+else
+    echo "ROOT_SSH_OK=false"
+fi
+if [ -L "$M2/etc/systemd/system/sysinit.target.wants/systemd-pstore.service" ]; then
+    echo "PSTORE_OK=true"
+else
+    echo "PSTORE_OK=false"
+fi
+if grep -q '^blacklist hci_uart$' "$M2/etc/modprobe.d/99-gs101-bt-defer.conf" 2>/dev/null; then
+    echo "BT_DEFER_OK=true"
+else
+    echo "BT_DEFER_OK=false"
 fi
 if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
    grep -q '^HandlePowerKey=ignore$' "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf" 2>/dev/null && \
@@ -429,11 +456,41 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
 
     JMB=$(get_val JOURNAL_MB)
     if [ "$(get_val JOURNAL_CONF_OK)" = "true" ] && [ "${JMB:-9999}" -le 128 ]; then
-        pass "Issue #26 journald SystemMaxUse=128M configured and /var/log/journal trimmed (${JMB} MiB)"
+        pass "Issue #26 journald Storage=persistent + SystemMaxUse=128M configured (${JMB} MiB)"
     elif [ "$(get_val JOURNAL_CONF_OK)" != "true" ]; then
-        fail "Issue #26 /etc/systemd/journald.conf.d/90-mb010-size.conf missing or wrong"
+        fail "Issue #26 /etc/systemd/journald.conf.d/90-mb010-size.conf missing Storage=persistent/SystemMaxUse=128M"
     else
         warn "/var/log/journal occupies ${JMB} MiB (> 128 MiB cap) in snapshot image"
+    fi
+
+    if [ "$(get_val ORPHAN_FILE_PRESENT)" = "false" ]; then
+        pass "ext4 orphan_file feature cleared on p2 (prevents initramfs e2fsck keywait)"
+    else
+        fail "ext4 orphan_file feature still enabled on p2"
+    fi
+
+    if [ "$(get_val ROOT_SSH_OK)" = "true" ]; then
+        pass "Key-only root SSH enabled (PermitRootLogin prohibit-password, synced authorized_keys)"
+    else
+        fail "Key-only root SSH config or /root/.ssh/authorized_keys sync incomplete"
+    fi
+
+    if [ "$(get_val PSTORE_OK)" = "true" ]; then
+        pass "systemd-pstore.service enabled in sysinit.target.wants"
+    else
+        fail "systemd-pstore.service missing from sysinit.target.wants"
+    fi
+
+    if [ "$(get_val BT_DEFER_OK)" = "true" ]; then
+        pass "Bluetooth hci_uart autoload deferred to gs101-bt-init (prevents 0x140c -16 race)"
+    else
+        fail "99-gs101-bt-defer.conf missing blacklist hci_uart"
+    fi
+
+    if [ "${VENDOR_DEBUG_SHELL:-}" = "false" ]; then
+        pass "vendor_boot cmdline omits pmos.debug-shell (direct boot)"
+    elif [ "${VENDOR_DEBUG_SHELL:-}" = "true" ]; then
+        warn "vendor_boot cmdline has pmos.debug-shell (60s initramfs shell delay)"
     fi
 fi
 
