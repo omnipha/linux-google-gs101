@@ -1,0 +1,167 @@
+=== UNAME & UPTIME ===
+Linux mb010 7.3.0-rc6-gs101 #37 SMP PREEMPT Sat Dec  5 11:26:52 CET 2026 aarch64 Linux
+ 15:59:21 up 21 min,  0 users,  load average: 2.45, 1.43, 1.09
+1261.71 8462.43
+=== BOOTCTRL & UFS BOOT LUN ===
+active_slot=_b
+slot_a: retry=3 successful=1 unbootable=0 active=0 fastboot_ok=1 raw=030a0000
+slot_b: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+boot_lun_enabled=0x00000002
+=== JOURNAL BT & SERVICES ===
+Dec 05 15:38:27 mb010 gs101-bootctrl[4144]: slot_b: updated 020c0000 -> 030e0000 (retry=3 successful=1)
+Dec 05 15:38:27 mb010 systemd[1]: Starting Reload GS101-patched Bluetooth UART modules (btbcm, hci_uart)...
+Dec 05 15:38:27 mb010 gs101-bt-init.sh[4188]: gs101-bt-init: reloading BT modules (loaded hci_uart=none btbcm=none bd_addr=none; disk hci_uart=BDED2F6B87734C0C233E060 btbcm=71401290770EF6EFC5197D1)
+Dec 05 15:38:27 mb010 kernel: hci_uart_bcm serial0-0: supply vbat not found, using dummy regulator
+Dec 05 15:38:27 mb010 kernel: hci_uart_bcm serial0-0: supply vddio not found, using dummy regulator
+Dec 05 15:38:28 mb010 kernel: Bluetooth: hci0: bcm_setup: initializing BCM Bluetooth (oper_speed=115200)
+Dec 05 15:38:28 mb010 gs101-bt-init.sh[4188]: gs101-bt-init: loaded hci_uart=BDED2F6B87734C0C233E060 btbcm=71401290770EF6EFC5197D1
+Dec 05 15:38:28 mb010 systemd[1]: Finished Reload GS101-patched Bluetooth UART modules (btbcm, hci_uart).
+Dec 05 15:38:28 mb010 systemd[1]: Starting Load GS101 BCM4389 Wi-Fi driver after udev settle and bt init...
+Dec 05 15:38:28 mb010 systemd[1]: Finished Load GS101 BCM4389 Wi-Fi driver after udev settle and bt init.
+Dec 05 15:38:28 mb010 kernel: Bluetooth: hci0: BCM: chip id 170
+Dec 05 15:38:28 mb010 kernel: Bluetooth: hci0: BCM: features 0x0f
+Dec 05 15:38:28 mb010 kernel: Bluetooth: hci0: BCM4389C1
+Dec 05 15:38:28 mb010 kernel: Bluetooth: hci0: BCM (003.002.009) build 0000
+Dec 05 15:38:28 mb010 kernel: Bluetooth: hci0: BCM 'brcm/BCM.hcd' Patch
+Dec 05 15:38:35 mb010 kernel: Bluetooth: hci0: BCM: Streamed 500 patchram chunks...
+Dec 05 15:38:43 mb010 kernel: Bluetooth: hci0: BCM: Streamed 1000 patchram chunks...
+Dec 05 15:38:50 mb010 kernel: Bluetooth: hci0: BCM: Streamed 1500 patchram chunks...
+Dec 05 15:38:58 mb010 kernel: Bluetooth: hci0: BCM: Streamed 2000 patchram chunks...
+Dec 05 15:39:06 mb010 kernel: Bluetooth: hci0: BCM: Streamed 2500 patchram chunks...
+Dec 05 15:39:13 mb010 kernel: Bluetooth: hci0: BCM: Streamed 3000 patchram chunks...
+Dec 05 15:39:14 mb010 kernel: Bluetooth: hci0: BCM: Launching RAM (opcode 0xfc4e) after 3038 chunks
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: BCM: features 0x0f
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: BCM4389C1 ES1PX_GG_R4  FW:a13e154d3f CFG:6874aff84e [Baseline: 0395]
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: BCM (003.002.009) build 0203
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 mpris-proxy.desktop[4718]: Bluetooth Adapter /org/bluez/hci0 found
+=== BT ADAPTER ===
+hci0:	Type: Primary  Bus: UART
+	BD Address: 43:89:00:00:76:93  ACL MTU: 1021:12  SCO MTU: 254:1
+	UP RUNNING PSCAN 
+	RX bytes:1984 acl:0 sco:0 events:87 errors:0
+	TX bytes:481278 acl:0 sco:0 commands:3125 errors:0
+	Features: 0xbf 0xfe 0x8f 0xfe 0xdb 0xff 0x7b 0x87
+	Packet type: DM1 DM3 DM5 DH1 DH3 DH5 HV1 HV2 HV3 
+	Link policy: RSWITCH SNIFF 
+	Link mode: PERIPHERAL ACCEPT 
+	Name: 'Google Pixel 6 Pro'
+	Class: 0x6c020c
+	Service Classes: Rendering, Capturing, Audio, Telephony
+	Device Class: Phone, Smart phone
+	HCI Version: 5.2 (0xb)  Revision: 0x20cb
+	LMP Version: 5.2 (0xb)  Subversion: 0x6209
+	Manufacturer: Broadcom Corporation (15)
+
+Controller 43:89:00:00:76:93 (public)
+	Manufacturer: 0x000f (15)
+	Version: 0x0b (11)
+	Name: Google Pixel 6 Pro
+	Alias: Google Pixel 6 Pro
+	Class: 0x006c020c (7078412)
+	Powered: yes
+	PowerState: on
+	Discoverable: no
+	DiscoverableTimeout: 0x000000b4 (180)
+	Pairable: no
+	UUID: A/V Remote Control        (0000110e-0000-1000-8000-00805f9b34fb)
+	UUID: Handsfree Audio Gateway   (0000111f-0000-1000-8000-00805f9b34fb)
+	UUID: PnP Information           (00001200-0000-1000-8000-00805f9b34fb)
+	UUID: Audio Sink                (0000110b-0000-1000-8000-00805f9b34fb)
+	UUID: Headset                   (00001108-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control Target (0000110c-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Access Profile    (00001800-0000-1000-8000-00805f9b34fb)
+	UUID: Audio Source              (0000110a-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Attribute Profile (00001801-0000-1000-8000-00805f9b34fb)
+	UUID: Device Information        (0000180a-0000-1000-8000-00805f9b34fb)
+	Modalias: usb:v1D6Bp0246d0558
+	Discovering: no
+	Roles: central
+	Roles: peripheral
+Advertising Features:
+	ActiveInstances: 0x00 (0)
+	SupportedInstances: 0x10 (16)
+	SupportedIncludes: tx-power
+	SupportedIncludes: appearance
+	SupportedIncludes: local-name
+	SupportedSecondaryChannels: 1M
+	SupportedSecondaryChannels: 2M
+	SupportedSecondaryChannels: Coded
+	SupportedCapabilities.MinTxPower: 0xffffffcb (-53)
+	SupportedCapabilities.MaxTxPower: 0x000c (12)
+	SupportedCapabilities.MaxAdvLen: 0xfb (251)
+	SupportedCapabilities.MaxScnRspLen: 0xfb (251)
+	SupportedFeatures: CanSetTxPower
+	SupportedFeatures: HardwareOffload
+=== WLAN & SSHD ===
+DEVICE         TYPE      STATE                   CONNECTION 
+wlan0          wifi      connected               MINDSTORMS 
+lo             loopback  connected (externally)  lo         
+p2p-dev-wlan0  wifi-p2p  disconnected            --         
+usb0           ethernet  unmanaged               --         
+radiotap0      unknown   unmanaged               --         
+aware_nmi0     wifi      unmanaged               --         
+wlan1          wifi      unmanaged               --         
+4: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP qlen 1000
+    inet 192.168.178.151/24 brd 192.168.178.255 scope global dynamic noprefixroute wlan0
+       valid_lft 862756sec preferred_lft 862756sec
+active
+active
+active
+active
+active
+=== THERMAL & BATTERY ===
+thermal_zone0 big-thermal: 54000
+thermal_zone1 mid-thermal: 53000
+thermal_zone2 little-thermal: 54000
+thermal_zone3 g3d-thermal: 51000
+thermal_zone4 isp-thermal: 50000
+thermal_zone5 tpu-thermal: 51000
+thermal_zone6 max170xx_battery: 22000
+97
+=== DMESG ERRORS (if any) ===
+Dec 05 15:38:26 mb010 kernel: OF: reserved mem: OVERLAP DETECTED!
+                              debug-kinfo-reserved@fd3fe000 (0x00000000fd3fe000--0x00000000fd3ff000) overlaps with debug_kinfo_reserved@fd3fe000 (0x00000000fd3fe000--0x00000000fd3ff000)
+Dec 05 15:38:26 mb010 kernel: exynos-clkout exynos-clkout: cannot match parent device
+Dec 05 15:38:26 mb010 kernel: exynos-clkout exynos-clkout: probe with driver exynos-clkout failed with error -22
+Dec 05 15:38:26 mb010 kernel: i2c i2c-0: Failed to register i2c client 24c08 at 0x50 (-16)
+Dec 05 15:38:26 mb010 kernel: i2c i2c-0: of_i2c: Failure registering /soc@0/usi@109700c0/i2c@10970000/m24c08@50
+Dec 05 15:38:26 mb010 kernel: i2c i2c-0: Failed to create I2C device for /soc@0/usi@109700c0/i2c@10970000/m24c08@50
+Dec 05 15:38:26 mb010 kernel: max77759 1-0066: unexpected opcode response for 0x23: 81 08
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: Failed to register i2c client max77759tcpc at 0x25 (-16)
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: of_i2c: Failure registering /soc@0/usi@10d500c0/i2c@10d50000/max77759tcpc@25
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: Failed to create I2C device for /soc@0/usi@10d500c0/i2c@10d50000/max77759tcpc@25
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: Failed to register i2c client max77729pmic at 0x66 (-16)
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: of_i2c: Failure registering /soc@0/usi@10d500c0/i2c@10d50000/max77729pmic@66
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: Failed to create I2C device for /soc@0/usi@10d500c0/i2c@10d50000/max77729pmic@66
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: Failed to register i2c client max77759 at 0x36 (-16)
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: of_i2c: Failure registering /soc@0/usi@10d500c0/i2c@10d50000/max77759fg@36
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: Failed to create I2C device for /soc@0/usi@10d500c0/i2c@10d50000/max77759fg@36
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: Failed to register i2c client max77759chrg at 0x69 (-16)
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: of_i2c: Failure registering /soc@0/usi@10d500c0/i2c@10d50000/max77759chrg@69
+Dec 05 15:38:26 mb010 kernel: i2c i2c-1: Failed to create I2C device for /soc@0/usi@10d500c0/i2c@10d50000/max77759chrg@69
+Dec 05 15:38:26 mb010 kernel: pcie_pme 0000:00:00.0:pcie001: probe with driver pcie_pme failed with error -22
+Dec 05 15:38:26 mb010 kernel: aer 0000:00:00.0:pcie002: error -EINVAL: request_irq(142) aer_irq aer_isr aerdrv
+Dec 05 15:38:26 mb010 kernel: pcieport 0000:00:00.0: AER: request AER IRQ 142 failed
+Dec 05 15:38:26 mb010 kernel: aer 0000:00:00.0:pcie002: probe with driver aer failed with error -22
+Dec 05 15:38:26 mb010 kernel: pcie_bwctrl 0000:00:00.0:pcie010: probe with driver pcie_bwctrl failed with error -22
+Dec 05 15:38:26 mb010 systemd[1]: bpf-restrict-fs: Failed to load BPF object: No such process
+Dec 05 15:38:31 mb010 sshd-session.pam[4347]: gkr-pam: couldn't unlock the login keyring.
+Dec 05 15:38:39 mb010 sshd-session.pam[5524]: gkr-pam: couldn't unlock the login keyring.
+Dec 05 15:38:51 mb010 sshd-session.pam[5606]: gkr-pam: couldn't unlock the login keyring.
+Dec 05 15:38:51 mb010 sshd-session.pam[5691]: gkr-pam: couldn't unlock the login keyring.
+Dec 05 15:38:59 mb010 sshd-session.pam[5700]: gkr-pam: couldn't unlock the login keyring.
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:15 mb010 kernel: Bluetooth: hci0: Failed to read codec capabilities (-22)
+Dec 05 15:39:21 mb010 sshd-session.pam[5748]: gkr-pam: couldn't unlock the login keyring.
+Dec 05 15:40:11 mb010 sshd-session.pam[5820]: gkr-pam: couldn't unlock the login keyring.
+Dec 05 15:40:19 mb010 sshd-session.pam[5885]: gkr-pam: couldn't unlock the login keyring.
