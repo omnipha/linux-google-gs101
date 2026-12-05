@@ -13,7 +13,8 @@
    - Keeps exact **60 s** `debug_shell()` auto-continue timeout in `vendor_ramdisk00` `init_functions.sh` (unless `pmos_hold_boot` is run), exposing USB NCM (`usb0` `172.16.42.1`), `telnetd` (`172.16.42.1:23`), and USB CDC-ACM (`/dev/ttyACM0`) during the rescue window before transitioning cleanly into userspace `unudhcpd@usb0` + `sshd` + Phosh (`user` and `root` SSH).
    - Patches `init_functions.sh:check_filesystem()` inside `vendor_ramdisk00` so ext2/ext4 `e2fsck -p` failures fall back to non-interactive `e2fsck -y "$partition"` and never block in `while ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP`.
    - Clears ext4 `orphan_file` feature via `tune2fs -O ^orphan_file` on `p2` and verifies both `p1` and `p2` clean via `e2fsck -n`.
-2. **Kernel & DTBs** (`7c19d05b4`, `LOCALVERSION=""` -> `7.3.0-rc6-gs101`):
+2. **Kernel & DTBs** (`0851f2dc3`, `LOCALVERSION=""` -> `7.3.0-rc6-gs101`):
+   - Note root-cause finding on pre-`7c19d05b4` `cand31-display-audio` (`#35`): built on dirty tree with `7.3.0-rc6-gs101+` vermagic, mismatching `/lib/modules/7.3.0-rc6-gs101` in `vendor_ramdisk00` (preventing early initramfs USB gadget modules from loading) alongside undeferred `#27` modules. Building on clean HEAD with `LOCALVERSION=""` ensures exact `7.3.0-rc6-gs101` vermagic alignment across kernel, `vendor_ramdisk00`, and rootfs modules.
    - Built with `ARCH=arm64 LLVM=1 Image.lz4 dtbs modules`.
    - Added `record-size = <0x00080000>;` (`512 KiB`) in `arch/arm64/boot/dts/exynos/google/gs101.dtsi` (`ramoops@fd3ff000`: `console-size = 0x00200000`, `pmsg-size = 0x00180000`) so kernel oops/panic dumps populate `/sys/fs/pstore`, paired with `systemd-pstore.service` in `sysinit.target.wants`.
    - Rebuilt and installed `7.3.0-rc6-gs101` zstd-compressed in-tree modules (including `gs101-drm.ko.zst`, `panel-samsung-s6e3hc3.ko.zst`, `phy-gs101-mipi-dsim.ko.zst`, `snd-soc-cs35l41*.ko.zst`) alongside `extra/` (`bcmdhd.ko`, `pci-exynos.ko`, `hci_uart.ko`, `btbcm.ko`, `s6sy761_*.ko`) with verified matching `vermagic=7.3.0-rc6-gs101 SMP preempt mod_unload aarch64` and zero stale `snd-compress.ko*`.
@@ -29,9 +30,9 @@
 
 | Artifact | Path (outside git) | SHA-256 |
 | --- | --- | --- |
-| `boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/boot.img` | `ad4cac8117fa24c9cb09d31e7d1ada4feae9e35e059a53d2978d10b72e4b2ffb` |
-| `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `ee87fd57462da9d1bc4d895c65767734f0c2daae6de5be1cddefaf5ec5323a06` |
-| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `d27dd4aa267ed1dab0df53f0a58800018ea090aca70a9d84e975be780364d654` |
+| `boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/boot.img` | `0af02e47020aa60adc16d37d7ac0c79dcd666e2c3bd7961f5471cab2a9f4aeba` |
+| `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `8b270596a6130cc46902ab73ada251b07bffaeb8ca099708ffe6cedada55af05` |
+| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `d7c183ef8497a91dabc439e8345b53c354f2f7a1c8ab5473bad563819c710fb8` |
 
 `cand30-debug-shell` rescue artifacts remain untouched (`flash-cand30-all.sh --check` PASS; `flash-cand31-final.sh --check` PASS).
 
@@ -39,13 +40,13 @@
 
 `Documentation/gs101/tests/audit-endimage.sh --img /home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img --vendor-boot /home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img`:
 
-- `=== Audit Summary: PASS=22 WARN=0 FAIL=0 ===`
+- `=== Audit Summary: PASS=23 WARN=0 FAIL=0 ===`
 
 ## Daily-Driver Completeness Audit
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Initramfs debug-shell rescue + unattended Phosh boot | Staged (`cand31-final`) | `pmos.debug-shell` 60 s auto-continue, auto `e2fsck -y`, zero keywait (`PASS=22 WARN=0 FAIL=0`); needs device flash |
+| Initramfs debug-shell rescue + unattended Phosh boot | Staged (`cand31-final`) | `pmos.debug-shell` 60 s auto-continue, auto `e2fsck -y`, zero keywait (`PASS=23 WARN=0 FAIL=0`); needs device flash |
 | USB & WLAN SSH (`user` + `root` key-only) | Verified + Staged | `60-issue1-key-only.conf` + synced `/root/.ssh/authorized_keys` |
 | Suspend disabled by design | Closed (`#24`) + Hardened | Masked sleep targets + `90-gs101-no-suspend.conf` + `gs101-power-state-ro.service` (`ro` bind `/sys/power/state`); allow-flag/gate removed |
 | Persistent `journald` (128 MiB) & `pstore`/`ramoops` | Verified (`#26`) + Staged | `ramoops` `record-size = 512 KiB`, `systemd-pstore.service` enabled |
