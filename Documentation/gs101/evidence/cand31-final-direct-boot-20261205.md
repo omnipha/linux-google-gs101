@@ -1,17 +1,18 @@
-# GS101 (raven) Direct-Boot Daily-Driver Build & Offline Audit (`cand31-final`, 2026-12-05)
+# GS101 (raven) Daily-Driver Build & Offline Audit (`cand31-final`, 2026-12-05)
 
 ## Scope & Device State Notice
 
-- Kernel, DTBs, `7.3.0-rc6-gs101` modules, `cand31-final` direct-boot `boot.img` / `vendor_boot.img`, and `endimage-cand31-final-4k.img` were built and verified **offline** while `mb010` was unreachable (`NO_18D1`, no fastboot/adb/USB/WLAN ping on one-shot check).
+- Kernel, DTBs, `7.3.0-rc6-gs101` modules, `cand31-final` `boot.img` / `vendor_boot.img`, and `endimage-cand31-final-4k.img` were built and verified **offline** while `mb010` was unreachable (`NO_18D1`, no fastboot/adb/USB/WLAN ping on one-shot check).
 - Offline compilation, packaging, `e2fsck -n`, `qemu-aarch64` chroot gate self-test, and `audit-endimage.sh` are **not** proof of live hardware boot or driver runtime behaviour until flashed and observed on `mb010`.
 
 ## Changes Staged in `cand31-final`
 
-1. **Direct boot without debug-shell or `e2fsck` keywait** (`Documentation/gs101/tests/build-cand31-final-boot.sh`):
-   - Stripped `pmos.debug-shell` from `vendor_boot` `vendor_cmdline`:
-     `loglevel=4 clk_ignore_unused regulator_ignore_unused loop.max_part=7 console=tty0 fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults`
-   - Patched `init_functions.sh:check_filesystem()` inside `vendor_ramdisk00` so ext2/ext4 `e2fsck -p` failures fall back to non-interactive `e2fsck -y "$partition"` and never block in `while ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP`.
-   - Cleared ext4 `orphan_file` feature via `tune2fs -O ^orphan_file` on `p2` and verified both `p1` and `p2` clean via `e2fsck -n`.
+1. **Permanent `pmos.debug-shell` rescue window (20 s auto-continue) & non-interactive `e2fsck`** (`Documentation/gs101/tests/build-cand31-final-boot.sh`):
+   - Preserves `pmos.debug-shell` in `vendor_boot` `vendor_cmdline`:
+     `loglevel=4 clk_ignore_unused regulator_ignore_unused loop.max_part=7 console=tty0 fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults pmos.debug-shell`
+   - Shortens `debug_shell()` auto-continue timeout in `vendor_ramdisk00` `init_functions.sh` to **20 s** (unless `pmos_hold_boot` is run), exposing USB NCM (`usb0` `172.16.42.1`), `telnetd` (`172.16.42.1:23`), and USB CDC-ACM (`/dev/ttyACM0`) during the rescue window before transitioning cleanly into userspace `unudhcpd@usb0` + `sshd` + Phosh (`user` and `root` SSH).
+   - Patches `init_functions.sh:check_filesystem()` inside `vendor_ramdisk00` so ext2/ext4 `e2fsck -p` failures fall back to non-interactive `e2fsck -y "$partition"` and never block in `while ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP`.
+   - Clears ext4 `orphan_file` feature via `tune2fs -O ^orphan_file` on `p2` and verifies both `p1` and `p2` clean via `e2fsck -n`.
 2. **Kernel & DTBs** (`7c19d05b4`, `LOCALVERSION=""` -> `7.3.0-rc6-gs101`):
    - Built with `ARCH=arm64 LLVM=1 Image.lz4 dtbs modules`.
    - Added `record-size = <0x00080000>;` (`512 KiB`) in `arch/arm64/boot/dts/exynos/google/gs101.dtsi` (`ramoops@fd3ff000`: `console-size = 0x00200000`, `pmsg-size = 0x00180000`) so kernel oops/panic dumps populate `/sys/fs/pstore`, paired with `systemd-pstore.service` in `sysinit.target.wants`.
@@ -28,7 +29,7 @@
 | Artifact | Path (outside git) | SHA-256 |
 | --- | --- | --- |
 | `boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/boot.img` | `ad4cac8117fa24c9cb09d31e7d1ada4feae9e35e059a53d2978d10b72e4b2ffb` |
-| `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `ff529babefdc3a6235d819a376c044330cd47c3fa4cbc7eabf9918780258039f` |
+| `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `e74dfbef8b3e75e2a7c8e64118a05d68be026b9b2d73813b35b8f57b29591bec` |
 | `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `d3aab0aaf0253fcfa406c6e960645b887b6f1f5bbe872b095c3433a5bdf3f4e3` |
 
 `cand30-debug-shell` rescue artifacts remain untouched (`flash-cand30-all.sh --check` PASS; `flash-cand31-final.sh --check` PASS).
@@ -43,7 +44,7 @@
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Direct boot (no debug-shell, no e2fsck keywait) | Staged (`cand31-final`) | Verified offline (`audit-endimage.sh` 21 PASS); needs device flash |
+| Initramfs debug-shell rescue + unattended Phosh boot | Staged (`cand31-final`) | `pmos.debug-shell` 20 s auto-continue, auto `e2fsck -y`, zero keywait (`PASS=21 WARN=0 FAIL=0`); needs device flash |
 | USB & WLAN SSH (`user` + `root` key-only) | Verified + Staged | `60-issue1-key-only.conf` + synced `/root/.ssh/authorized_keys` |
 | Suspend disabled / reliability | Verified (`#24`, `#25`) | Masked sleep targets + `gs101-suspend-gate` + `logind` ignore |
 | Persistent `journald` (128 MiB) & `pstore`/`ramoops` | Verified (`#26`) + Staged | `ramoops` `record-size = 512 KiB`, `systemd-pstore.service` enabled |

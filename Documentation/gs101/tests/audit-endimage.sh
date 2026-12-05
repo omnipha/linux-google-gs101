@@ -487,10 +487,10 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         fail "99-gs101-bt-defer.conf missing blacklist hci_uart"
     fi
 
-    if [ "${VENDOR_DEBUG_SHELL:-}" = "false" ]; then
-        pass "vendor_boot cmdline omits pmos.debug-shell (direct boot)"
-    elif [ "${VENDOR_DEBUG_SHELL:-}" = "true" ]; then
-        warn "vendor_boot cmdline has pmos.debug-shell (60s initramfs shell delay)"
+    if [ "${VENDOR_DEBUG_SHELL:-}" = "true" ]; then
+        pass "vendor_boot cmdline preserves pmos.debug-shell rescue window"
+    elif [ "${VENDOR_DEBUG_SHELL:-}" = "false" ]; then
+        warn "vendor_boot cmdline omits pmos.debug-shell (no initramfs rescue window)"
     fi
 fi
 

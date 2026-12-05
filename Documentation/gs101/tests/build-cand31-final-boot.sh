@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Documentation/gs101/tests/build-cand31-final-boot.sh
-# Builds direct-boot cand31-final boot.img + vendor_boot.img for raven (mb010):
-#   - Removes pmos.debug-shell from vendor_cmdline (no 60s initramfs debug-shell wait)
+# Builds cand31-final boot.img + vendor_boot.img for raven (mb010):
+#   - Keeps pmos.debug-shell in vendor_cmdline (permanent initramfs USB/telnet/ACM rescue)
+#   - Sets debug_shell auto-continue timeout to 20s (unless pmos_hold_boot is run)
 #   - Patches vendor_ramdisk00 init_functions.sh so ext* e2fsck falls back to
 #     non-interactive `e2fsck -y` and never blocks on `while ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP`
 #   - Embeds freshly built arch/arm64/boot/Image.lz4 and gs101-raven.dtb (dual-FDT region)
@@ -28,15 +29,12 @@ trap cleanup EXIT
 
 mkdir -p "$OUT_DIR" "$TMP/unpack"
 
-# 1. Unpack baseline vendor_boot to extract vendor_ramdisk00 + base cmdline
+# 1. Unpack baseline vendor_boot to extract vendor_ramdisk00 + base cmdline (preserving pmos.debug-shell)
 unpack_bootimg --boot_img "$BASE_VENDOR_BOOT" --out "$TMP/unpack" > "$TMP/unpack/info.txt"
-BASE_CMDLINE=$(sed -n 's/^vendor command line args: //p' "$TMP/unpack/info.txt")
-DIRECT_CMDLINE=$(python3 - "$BASE_CMDLINE" <<'PY'
-import sys
-toks = [t for t in sys.argv[1].split() if t != "pmos.debug-shell"]
-print(" ".join(toks))
-PY
-)
+DIRECT_CMDLINE=$(sed -n 's/^vendor command line args: //p' "$TMP/unpack/info.txt")
+if ! echo "$DIRECT_CMDLINE" | grep -qw "pmos\.debug-shell"; then
+    DIRECT_CMDLINE="${DIRECT_CMDLINE} pmos.debug-shell"
+fi
 
 # 2. Extract, patch init_functions.sh, and repack vendor_ramdisk00 under sudo to preserve dev nodes/0:0 perms
 sudo bash -s "$TMP/unpack/vendor_ramdisk00" "$TMP/ramdisk.cpio.lz4" <<'ROOT_INITRD'
@@ -85,6 +83,13 @@ new_wait = """\t\telse
 assert old_ext in src, "Expected ext* block not found in init_functions.sh"
 assert old_wait in src, "Expected iskey wait block not found in init_functions.sh"
 src = src.replace(old_ext, new_ext, 1).replace(old_wait, new_wait, 1)
+
+old_tmo_msg = "auto-continues in 60s unless 'pmos_hold_boot' is run"
+new_tmo_msg = "auto-continues in 20s unless 'pmos_hold_boot' is run"
+old_tmo_chk = "\t\t   [ $(( $(get_uptime_seconds) - debug_wait_start )) -ge 60 ]; then\n\t\t\techo \"$LOG_PREFIX debug_shell: 60s timeout reached without /tmp/debug_shell_hold; auto-continuing boot\""
+new_tmo_chk = "\t\t   [ $(( $(get_uptime_seconds) - debug_wait_start )) -ge 20 ]; then\n\t\t\techo \"$LOG_PREFIX debug_shell: 20s timeout reached without /tmp/debug_shell_hold; auto-continuing boot\""
+assert old_tmo_msg in src and old_tmo_chk in src, "Expected 60s debug_shell auto-continue block not found in init_functions.sh"
+src = src.replace(old_tmo_msg, new_tmo_msg, 1).replace(old_tmo_chk, new_tmo_chk, 1)
 with open(p, "w", encoding="utf-8") as f:
     f.write(src)
 PY
@@ -136,8 +141,8 @@ chmod 0644 "$OUT_DIR/boot.img" "$OUT_DIR/vendor_boot.img"
 mkdir -p "$TMP/verify_vb" "$TMP/verify_rd"
 unpack_bootimg --boot_img "$OUT_DIR/vendor_boot.img" --out "$TMP/verify_vb" > "$TMP/verify_vb/info.txt"
 VERIFY_CMD=$(sed -n 's/^vendor command line args: //p' "$TMP/verify_vb/info.txt")
-if echo "$VERIFY_CMD" | grep -q "pmos\.debug-shell"; then
-    echo "FATAL: pmos.debug-shell still present in cand31-final vendor_boot.img" >&2
+if ! echo "$VERIFY_CMD" | grep -qw "pmos\.debug-shell"; then
+    echo "FATAL: pmos.debug-shell missing from cand31-final vendor_boot.img" >&2
     exit 1
 fi
 lz4 -dc "$TMP/verify_vb/vendor_ramdisk00" | (cd "$TMP/verify_rd" && cpio -idm --no-absolute-filenames --quiet '*init_functions.sh')
@@ -151,8 +156,12 @@ if ! grep -q 'e2fsck -y "\$partition"' "$INIT_F"; then
     echo "FATAL: auto e2fsck -y fallback missing in vendor_ramdisk00 init_functions.sh" >&2
     exit 1
 fi
+if ! grep -q 'debug_wait_start )) -ge 20' "$INIT_F"; then
+    echo "FATAL: 20s debug_shell auto-continue missing in vendor_ramdisk00 init_functions.sh" >&2
+    exit 1
+fi
 
 (cd "$OUT_DIR" && sha256sum boot.img vendor_boot.img > SHA256SUMS)
-echo "Built direct-boot cand31-final images in $OUT_DIR"
+echo "Built cand31-final images (with 20s auto-continue pmos.debug-shell) in $OUT_DIR"
 cat "$OUT_DIR/SHA256SUMS"
 echo "vendor_cmdline: $VERIFY_CMD"
