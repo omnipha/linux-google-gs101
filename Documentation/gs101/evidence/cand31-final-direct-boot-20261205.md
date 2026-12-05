@@ -21,6 +21,7 @@
 3. **Rootfs reliability, BT/DRM deferral, SSH root, Phosh daily-driver settings**:
    - `Documentation/gs101/rootfs/etc/systemd/journald.conf.d/90-mb010-size.conf`: `Storage=persistent`, `SystemMaxUse=128M`, `RuntimeMaxUse=32M` (snapshot `/var/log/journal` = `41 MiB`).
    - `Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-bt-defer.conf`: defers `hci_uart` autoload so `gs101-bt-init.service` (`After=... systemd-udev-settle.service`) loads patched `btbcm`/`hci_uart` after `/lib/firmware/brcm/BCM.hcd` is mounted (`Opcode 0x140c failed: -16` race mitigation).
+   - `Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-bcmdhd-defer.conf` + `gs101-wifi-load.service`: keeps `options bcmdhd dhd_msg_level=1` without `blacklist bcmdhd` and enables `gs101-wifi-load.service` so `wlan0` connects cleanly to `MINDSTORMS` (`00:90:4C:8F:C6:85`, `192.168.178.151`).
    - `Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-drm-defer.conf` + `99-gs101-audio-defer.conf`: defer `#27` (`gs101_drm`, `phy_gs101_mipi_dsim`, `panel_samsung_s6e3hc3`) and `#28` (`mailbox_wc`, `snd_soc_cs35l41_spi`) module autoloads so `simpledrm` + Panfrost + Phosh + USB/WLAN SSH stay reachable during incremental bisection over SSH.
    - `drivers/soc/samsung/exynos-pmu.c`: removed `/run/gs101-allow-suspend` bypass so suspend is unconditionally refused (`-EPERM`) in kernel as well as userspace.
    - `Documentation/gs101/rootfs/etc/ssh/sshd_config.d/60-issue1-key-only.conf` + synced `/home/user/.ssh/authorized_keys` -> `/root/.ssh/authorized_keys`: key-only `root` SSH login (`PermitRootLogin prohibit-password`).
@@ -32,7 +33,7 @@
 | --- | --- | --- |
 | `boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/boot.img` | `0af02e47020aa60adc16d37d7ac0c79dcd666e2c3bd7961f5471cab2a9f4aeba` |
 | `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `8b270596a6130cc46902ab73ada251b07bffaeb8ca099708ffe6cedada55af05` |
-| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `d7c183ef8497a91dabc439e8345b53c354f2f7a1c8ab5473bad563819c710fb8` |
+| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `0156e1fe19958f60c7529fab384a914badacdf62eef209a2805bcb92907ce2b8` |
 
 `cand30-debug-shell` rescue artifacts remain untouched (`flash-cand30-all.sh --check` PASS; `flash-cand31-final.sh --check` PASS).
 
@@ -40,13 +41,13 @@
 
 `Documentation/gs101/tests/audit-endimage.sh --img /home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img --vendor-boot /home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img`:
 
-- `=== Audit Summary: PASS=23 WARN=0 FAIL=0 ===`
+- `=== Audit Summary: PASS=24 WARN=0 FAIL=0 ===`
 
 ## Daily-Driver Completeness Audit
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Initramfs debug-shell rescue + unattended Phosh boot | Staged (`cand31-final`) | `pmos.debug-shell` 60 s auto-continue, auto `e2fsck -y`, zero keywait (`PASS=23 WARN=0 FAIL=0`); needs device flash |
+| Initramfs debug-shell rescue + unattended Phosh boot | Staged (`cand31-final`) | `pmos.debug-shell` 60 s auto-continue, auto `e2fsck -y`, zero keywait (`PASS=24 WARN=0 FAIL=0`); needs device flash |
 | USB & WLAN SSH (`user` + `root` key-only) | Verified + Staged | `60-issue1-key-only.conf` + synced `/root/.ssh/authorized_keys` |
 | Suspend disabled by design | Closed (`#24`) + Hardened | Masked sleep targets + `90-gs101-no-suspend.conf` + `gs101-power-state-ro.service` (`ro` bind `/sys/power/state`); allow-flag/gate removed |
 | Persistent `journald` (128 MiB) & `pstore`/`ramoops` | Verified (`#26`) + Staged | `ramoops` `record-size = 512 KiB`, `systemd-pstore.service` enabled |

@@ -348,6 +348,14 @@ if grep -q '^blacklist gs101_drm$' "$M2/etc/modprobe.d/99-gs101-drm-defer.conf" 
 else
     echo "MOD_DEFER_OK=false"
 fi
+if [ -f "$M2/etc/modprobe.d/99-gs101-bcmdhd-defer.conf" ] && \
+   ! grep -q '^blacklist bcmdhd$' "$M2/etc/modprobe.d/99-gs101-bcmdhd-defer.conf" 2>/dev/null && \
+   grep -q '^options bcmdhd dhd_msg_level=1$' "$M2/etc/modprobe.d/99-gs101-bcmdhd-defer.conf" 2>/dev/null && \
+   [ "$(readlink "$M2/etc/systemd/system/multi-user.target.wants/gs101-wifi-load.service" 2>/dev/null)" = "/etc/systemd/system/gs101-wifi-load.service" ]; then
+    echo "WIFI_LOAD_OK=true"
+else
+    echo "WIFI_LOAD_OK=false"
+fi
 if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
    grep -q '^HandlePowerKey=ignore$' "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf" 2>/dev/null && \
    grep -q '^IdleAction=ignore$' "$M2/etc/systemd/logind.conf.d/90-gs101-power.conf" 2>/dev/null && \
@@ -520,6 +528,12 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         pass "Experimental DPU/DSI (#27) and AoC/CS35L41 (#28) modules deferred for safe boot"
     else
         fail "99-gs101-drm-defer.conf or 99-gs101-audio-defer.conf missing deferral blacklists"
+    fi
+
+    if [ "$(get_val WIFI_LOAD_OK)" = "true" ]; then
+        pass "bcmdhd blacklist removed (dhd_msg_level=1) and gs101-wifi-load.service enabled"
+    else
+        fail "bcmdhd still blacklisted or gs101-wifi-load.service disabled"
     fi
 
     if [ "${VENDOR_DEBUG_SHELL:-}" = "true" ]; then
