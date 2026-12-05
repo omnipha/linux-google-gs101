@@ -34,6 +34,7 @@ struct s6e3hc3 {
 	struct regulator *vci;
 	struct regulator *vddd;
 	const struct drm_display_mode *mode;
+	bool enabled;
 };
 
 static const u8 s6e3hc3_wqhd_pps[sizeof(struct drm_dsc_picture_parameter_set)] = {
@@ -225,6 +226,7 @@ static int s6e3hc3_enable(struct drm_panel *panel)
 	if (dsi_ctx.accum_err)
 		return dsi_ctx.accum_err;
 
+	ctx->enabled = true;
 	if (panel->backlight)
 		backlight_update_status(panel->backlight);
 
@@ -236,6 +238,7 @@ static int s6e3hc3_disable(struct drm_panel *panel)
 	struct s6e3hc3 *ctx = to_s6e3hc3(panel);
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
 
+	ctx->enabled = false;
 	mipi_dsi_dcs_set_display_off_multi(&dsi_ctx);
 	mipi_dsi_msleep(&dsi_ctx, 20);
 	mipi_dsi_dcs_enter_sleep_mode_multi(&dsi_ctx);
@@ -291,6 +294,9 @@ static int s6e3hc3_bl_update_status(struct backlight_device *bl)
 {
 	struct s6e3hc3 *ctx = bl_get_data(bl);
 	u16 brightness = backlight_get_brightness(bl);
+
+	if (!ctx->enabled)
+		return 0;
 
 	return mipi_dsi_dcs_set_display_brightness_large(ctx->dsi, brightness);
 }

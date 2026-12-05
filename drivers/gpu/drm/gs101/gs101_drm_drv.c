@@ -5,6 +5,7 @@
 
 #include <linux/aperture.h>
 #include <linux/component.h>
+#include <linux/dma-mapping.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
@@ -46,6 +47,11 @@ static int gs101_drm_bind(struct device *dev)
 	struct gs101_drm_priv *priv;
 	struct drm_device *drm;
 	int ret;
+
+	/* DPU RDMA/WDMA registers take 32-bit addresses without SysMMU translation */
+	ret = dma_coerce_mask_and_coherent(dev, DMA_BIT_MASK(32));
+	if (ret)
+		return ret;
 
 	priv = devm_drm_dev_alloc(dev, &gs101_drm_driver,
 				  struct gs101_drm_priv, drm);
@@ -217,4 +223,5 @@ module_init(gs101_drm_init);
 module_exit(gs101_drm_exit);
 
 MODULE_DESCRIPTION("Google GS101 DPU9840 / MIPI-DSIM DRM KMS driver");
+MODULE_SOFTDEP("pre: phy_gs101_mipi_dsim panel_samsung_s6e3hc3");
 MODULE_LICENSE("GPL");
