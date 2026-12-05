@@ -1,0 +1,136 @@
+=== VERSION & CMDLINE & BOOTCTRL ===
+Linux version 7.3.0-rc6-gs101 (gregor@vmware007) (Ubuntu clang version 21.1.8 (6ubuntu1), Ubuntu LLD 21.1.8) #31 SMP PREEMPT Sat Dec  5 01:25:58 CET 2026
+clocksource=arch_sys_counter root=/dev/ram0 firmware_class.path=/vendor/firmware reserve-fimc=0xffffff90f9fe0000 clk_ignore_unused loop.max_part=7 coherent_pool=4M no_console_suspend softlockup_panic=1 loglevel=8 regulator_ignore_unused fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults loglevel=4 clk_ignore_unused regulator_ignore_unused loop.max_part=7 fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults pmos.debug-shell console=null exynos_drm.panel_name=samsung-s6e3hc3 tcpci_max77759.conf_sbu=0 ufs_pixel_fips140.fips_first_lba=30086 ufs_pixel_fips140.fips_last_lba=30597 ufs_pixel_fips140.fips_lu=0 ufs_pixel_fips140.use_hw_keys=true id_aa64mmfr1.vh=0 kvm-arm.mode=nvhe  bootconfig console=tty0
+active_slot=_a
+slot_a: retry=3 successful=1 unbootable=0 active=1 fastboot_ok=1 raw=030e0000
+slot_b: retry=3 successful=0 unbootable=0 active=0 fastboot_ok=1 raw=03080000
+running
+=== PSTORE / RAMOOPS ===
+[    0.000000] OF: reserved mem: 0x00000000fd3ff000..0x00000000fd7fefff (4096 KiB) map non-reusable ramoops@fd3ff000
+[    0.032921] printk: legacy console [ramoops-1] enabled
+[    0.033098] pstore: Registered ramoops as persistent store backend
+[    0.033101] ramoops: using 0x400000@0xfd3ff000, ecc: 0
+total 0
+drwxr-x---    2 root     root             0 Dec  5 12:50 .
+drwxr-xr-x   10 root     root             0 Jan  1  1970 ..
+=== JOURNAL BT (BOOT 1) ===
+Dec 05 12:50:35 mb010 kernel: Bluetooth: Core ver 2.22
+Dec 05 12:50:35 mb010 kernel: Bluetooth: HCI device and connection manager initialized
+Dec 05 12:50:35 mb010 kernel: Bluetooth: HCI socket layer initialized
+Dec 05 12:50:35 mb010 kernel: Bluetooth: L2CAP socket layer initialized
+Dec 05 12:50:35 mb010 kernel: Bluetooth: SCO socket layer initialized
+Dec 05 12:50:35 mb010 kernel: Bluetooth: HCI UART driver ver 2.3
+Dec 05 12:50:35 mb010 kernel: Bluetooth: HCI UART protocol H4 registered
+Dec 05 12:50:35 mb010 kernel: Bluetooth: HCI UART protocol LL registered
+Dec 05 12:50:35 mb010 kernel: Bluetooth: HCI UART protocol Broadcom registered
+Dec 05 12:50:35 mb010 kernel: Bluetooth: HCI UART protocol QCA registered
+Dec 05 12:50:35 mb010 kernel: Bluetooth: HCI UART protocol Marvell registered
+Dec 05 12:50:35 mb010 kernel: hci_uart_bcm serial0-0: supply vbat not found, using dummy regulator
+Dec 05 12:50:35 mb010 kernel: hci_uart_bcm serial0-0: supply vddio not found, using dummy regulator
+Dec 05 12:50:35 mb010 kernel: Bluetooth: hci0: bcm_setup: initializing BCM Bluetooth (oper_speed=115200)
+Dec 05 12:50:35 mb010 kernel: Bluetooth: hci0: BCM: chip id 170
+Dec 05 12:50:35 mb010 kernel: Bluetooth: hci0: BCM: features 0x0f
+Dec 05 12:50:35 mb010 kernel: Bluetooth: hci0: BCM4389C1
+Dec 05 12:50:35 mb010 kernel: Bluetooth: hci0: BCM (003.002.009) build 0000
+Dec 05 12:50:35 mb010 kernel: Bluetooth: hci0: BCM: firmware Patch file not found, tried:
+Dec 05 12:50:35 mb010 kernel: Bluetooth: hci0: BCM: 'brcm/BCM.google,GS101 Raven.hcd'
+Dec 05 12:50:35 mb010 kernel: Bluetooth: hci0: BCM: 'brcm/BCM.hcd'
+Dec 05 12:50:35 mb010 kernel: Bluetooth: hci0: Opcode 0x140c failed: -16
+Dec 05 12:50:36 mb010 systemd[1]: Starting Reload GS101-patched Bluetooth UART modules (btbcm, hci_uart)...
+Dec 05 12:50:36 mb010 gs101-bt-init.sh[4864]: gs101-bt-init: reloading BT modules (loaded hci_uart=BDED2F6B87734C0C233E060 btbcm=71401290770EF6EFC5197D1 bd_addr=AA:AA:AA:AA:AA:AA; disk hci_uart=BDED2F6B87734C0C233E060 btbcm=71401290770EF6EFC5197D1)
+Dec 05 12:50:36 mb010 kernel: Bluetooth: HCI UART driver ver 2.3
+Dec 05 12:50:36 mb010 kernel: Bluetooth: HCI UART protocol H4 registered
+Dec 05 12:50:36 mb010 kernel: Bluetooth: HCI UART protocol LL registered
+Dec 05 12:50:36 mb010 kernel: Bluetooth: HCI UART protocol Broadcom registered
+Dec 05 12:50:36 mb010 kernel: Bluetooth: HCI UART protocol QCA registered
+Dec 05 12:50:36 mb010 kernel: Bluetooth: HCI UART protocol Marvell registered
+Dec 05 12:50:36 mb010 kernel: hci_uart_bcm serial0-0: supply vbat not found, using dummy regulator
+Dec 05 12:50:36 mb010 kernel: hci_uart_bcm serial0-0: supply vddio not found, using dummy regulator
+Dec 05 12:50:37 mb010 kernel: Bluetooth: hci0: bcm_setup: initializing BCM Bluetooth (oper_speed=115200)
+Dec 05 12:50:37 mb010 gs101-bt-init.sh[4864]: gs101-bt-init: loaded hci_uart=BDED2F6B87734C0C233E060 btbcm=71401290770EF6EFC5197D1
+Dec 05 12:50:37 mb010 systemd[1]: Finished Reload GS101-patched Bluetooth UART modules (btbcm, hci_uart).
+Dec 05 12:50:37 mb010 systemd[1]: Starting Bluetooth service...
+Dec 05 12:50:37 mb010 systemd[1]: Starting Load GS101 BCM4389 Wi-Fi driver after udev settle and bt init...
+Dec 05 12:50:37 mb010 systemd[1]: Finished Load GS101 BCM4389 Wi-Fi driver after udev settle and bt init.
+Dec 05 12:50:37 mb010 bluetoothd[4944]: Bluetooth daemon 5.88
+Dec 05 12:50:37 mb010 bluetoothd[4944]: Bluetooth management interface 1.23 initialized
+Dec 05 12:50:37 mb010 kernel: Bluetooth: hci0: BCM: chip id 170
+Dec 05 12:50:37 mb010 kernel: Bluetooth: hci0: BCM: features 0x0f
+Dec 05 12:50:37 mb010 systemd[1]: Started Bluetooth service.
+Dec 05 12:50:37 mb010 systemd[1]: Reached target Bluetooth Support.
+Dec 05 12:50:37 mb010 kernel: Bluetooth: hci0: BCM4389C1
+Dec 05 12:50:37 mb010 kernel: Bluetooth: hci0: BCM (003.002.009) build 0000
+Dec 05 12:50:37 mb010 kernel: Bluetooth: hci0: BCM 'brcm/BCM.hcd' Patch
+Dec 05 12:50:44 mb010 kernel: Bluetooth: hci0: BCM: Streamed 500 patchram chunks...
+=== ADAPTER STATUS (WAIT IF PATCHRAM STREAMING) ===
+hci0:	Type: Primary  Bus: UART
+	BD Address: 43:89:00:00:76:93  ACL MTU: 1021:12  SCO MTU: 254:1
+	UP RUNNING PSCAN 
+	RX bytes:1704 acl:0 sco:0 events:84 errors:0
+	TX bytes:481266 acl:0 sco:0 commands:3122 errors:0
+	Features: 0xbf 0xfe 0x8f 0xfe 0xdb 0xff 0x7b 0x87
+	Packet type: DM1 DM3 DM5 DH1 DH3 DH5 HV1 HV2 HV3 
+	Link policy: RSWITCH SNIFF 
+	Link mode: PERIPHERAL ACCEPT 
+	Name: 'Google Pixel 6 Pro'
+	Class: 0x6c020c
+	Service Classes: Rendering, Capturing, Audio, Telephony
+	Device Class: Phone, Smart phone
+	HCI Version: 5.2 (0xb)  Revision: 0x20cb
+	LMP Version: 5.2 (0xb)  Subversion: 0x6209
+	Manufacturer: Broadcom Corporation (15)
+
+Controller 43:89:00:00:76:93 (public)
+	Manufacturer: 0x000f (15)
+	Version: 0x0b (11)
+	Name: Google Pixel 6 Pro
+	Alias: Google Pixel 6 Pro
+	Class: 0x006c020c (7078412)
+	Powered: yes
+	PowerState: on
+	Discoverable: no
+	DiscoverableTimeout: 0x000000b4 (180)
+	Pairable: no
+	UUID: A/V Remote Control        (0000110e-0000-1000-8000-00805f9b34fb)
+	UUID: Handsfree Audio Gateway   (0000111f-0000-1000-8000-00805f9b34fb)
+	UUID: PnP Information           (00001200-0000-1000-8000-00805f9b34fb)
+	UUID: Audio Sink                (0000110b-0000-1000-8000-00805f9b34fb)
+	UUID: Headset                   (00001108-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control Target (0000110c-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Access Profile    (00001800-0000-1000-8000-00805f9b34fb)
+	UUID: Audio Source              (0000110a-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Attribute Profile (00001801-0000-1000-8000-00805f9b34fb)
+	UUID: Device Information        (0000180a-0000-1000-8000-00805f9b34fb)
+	Modalias: usb:v1D6Bp0246d0558
+	Discovering: no
+	Roles: central
+	Roles: peripheral
+Advertising Features:
+	ActiveInstances: 0x00 (0)
+	SupportedInstances: 0x10 (16)
+	SupportedIncludes: tx-power
+	SupportedIncludes: appearance
+	SupportedIncludes: local-name
+	SupportedSecondaryChannels: 1M
+	SupportedSecondaryChannels: 2M
+	SupportedSecondaryChannels: Coded
+	SupportedCapabilities.MinTxPower: 0xffffffcb (-53)
+	SupportedCapabilities.MaxTxPower: 0x000c (12)
+	SupportedCapabilities.MaxAdvLen: 0xfb (251)
+	SupportedCapabilities.MaxScnRspLen: 0xfb (251)
+	SupportedFeatures: CanSetTxPower
+	SupportedFeatures: HardwareOffload
+sh: line 21: btmgmt: not found
+=== WLAN & USB ===
+DEVICE         TYPE      STATE                   CONNECTION 
+wlan0          wifi      connected               MINDSTORMS 
+lo             loopback  connected (externally)  lo         
+p2p-dev-wlan0  wifi-p2p  disconnected            --         
+usb0           ethernet  unmanaged               --         
+radiotap0      unknown   unmanaged               --         
+aware_nmi0     wifi      unmanaged               --         
+wlan1          wifi      unmanaged               --         
+4: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP qlen 1000
+    link/ether 00:90:4c:8f:c6:85 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.178.151/24 brd 192.168.178.255 scope global dynamic noprefixroute wlan0
+       valid_lft 863961sec preferred_lft 863961sec

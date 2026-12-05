@@ -308,6 +308,9 @@ install -D -o 0 -g 0 -m 0644 \
 install -D -o 0 -g 0 -m 0644 \
     "$REPO_ROOTFS/etc/modules-load.d/gs101-wifi.conf" \
     "$M2/etc/modules-load.d/gs101-wifi.conf"
+install -D -o 0 -g 0 -m 0644 \
+    "$REPO_ROOTFS/etc/modules-load.d/bluetooth.conf" \
+    "$M2/etc/modules-load.d/bluetooth.conf"
 rm -f "$M2/etc/modprobe.d/99-issue15-no-bcmdhd.conf"
 rm -f "$M2/etc/systemd/system/sys-subsystem-net-devices-wlan0.device.wants/wlan0-up.service"
 install -D -o 0 -g 0 -m 0644 \

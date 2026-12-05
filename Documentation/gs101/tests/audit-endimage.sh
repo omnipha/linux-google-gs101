@@ -60,6 +60,7 @@ echo "Repo rootfs: $REPO_ROOTFS"
 VENDOR_UUIDS=""
 INITRAMFS_NO_KEYWAIT=""
 INITRAMFS_TIMEOUT_60=""
+INITRAMFS_BT_DEFER=""
 if [ -f "$VENDOR_BOOT" ]; then
     VENDOR_UUIDS=$(python3 - "$VENDOR_BOOT" <<'PY'
 import struct, sys, re
@@ -76,7 +77,7 @@ PY
         TMP_VB=$(mktemp -d /tmp/gs101-audit-vb-XXXXXX)
         if unpack_bootimg --boot_img "$VENDOR_BOOT" --out "$TMP_VB" >/dev/null 2>&1 && [ -f "$TMP_VB/vendor_ramdisk00" ]; then
             mkdir -p "$TMP_VB/rd"
-            lz4 -dc "$TMP_VB/vendor_ramdisk00" 2>/dev/null | (cd "$TMP_VB/rd" && cpio -idm --no-absolute-filenames --quiet '*init_functions.sh' 2>/dev/null || true)
+            lz4 -dc "$TMP_VB/vendor_ramdisk00" 2>/dev/null | (cd "$TMP_VB/rd" && cpio -idm --no-absolute-filenames --quiet '*init_functions.sh' 'etc/modprobe.d/99-gs101-bt-defer.conf' 'etc/modules-load.d/bluetooth.conf' 2>/dev/null || true)
             INIT_F=$(find "$TMP_VB/rd" -name init_functions.sh | head -n1 || true)
             if [ -n "$INIT_F" ] && [ -f "$INIT_F" ]; then
                 if grep -q "while ! iskey" "$INIT_F"; then
@@ -89,6 +90,12 @@ PY
                 else
                     INITRAMFS_TIMEOUT_60="false"
                 fi
+            fi
+            if grep -q '^blacklist hci_uart$' "$TMP_VB/rd/etc/modprobe.d/99-gs101-bt-defer.conf" 2>/dev/null && \
+               ! grep -qE '^[[:space:]]*hci_uart([[:space:]]|$)' "$TMP_VB/rd/etc/modules-load.d/bluetooth.conf" 2>/dev/null; then
+                INITRAMFS_BT_DEFER="true"
+            else
+                INITRAMFS_BT_DEFER="false"
             fi
         fi
         rm -rf "$TMP_VB"
@@ -337,7 +344,8 @@ if [ -L "$M2/etc/systemd/system/sysinit.target.wants/systemd-pstore.service" ]; 
 else
     echo "PSTORE_OK=false"
 fi
-if grep -q '^blacklist hci_uart$' "$M2/etc/modprobe.d/99-gs101-bt-defer.conf" 2>/dev/null; then
+if grep -q '^blacklist hci_uart$' "$M2/etc/modprobe.d/99-gs101-bt-defer.conf" 2>/dev/null && \
+   ! grep -qE '^[[:space:]]*hci_uart([[:space:]]|$)' "$M2/etc/modules-load.d/bluetooth.conf" 2>/dev/null; then
     echo "BT_DEFER_OK=true"
 else
     echo "BT_DEFER_OK=false"
@@ -521,7 +529,7 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
     if [ "$(get_val BT_DEFER_OK)" = "true" ]; then
         pass "Bluetooth hci_uart autoload deferred to gs101-bt-init (prevents 0x140c -16 race)"
     else
-        fail "99-gs101-bt-defer.conf missing blacklist hci_uart"
+        fail "99-gs101-bt-defer.conf missing blacklist hci_uart or bluetooth.conf still autoloads hci_uart"
     fi
 
     if [ "$(get_val MOD_DEFER_OK)" = "true" ]; then
@@ -546,6 +554,12 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         pass "initramfs debug shell preserves 60s auto-continue with zero key wait"
     elif [ -n "${INITRAMFS_NO_KEYWAIT:-}" ] || [ -n "${INITRAMFS_TIMEOUT_60:-}" ]; then
         fail "initramfs check failed (no_keywait=${INITRAMFS_NO_KEYWAIT:-unknown}, timeout_60s=${INITRAMFS_TIMEOUT_60:-unknown})"
+    fi
+
+    if [ "${INITRAMFS_BT_DEFER:-}" = "true" ]; then
+        pass "initramfs vendor_ramdisk00 defers hci_uart until rootfs firmware mounts (#31)"
+    elif [ "${INITRAMFS_BT_DEFER:-}" = "false" ]; then
+        fail "initramfs vendor_ramdisk00 missing 99-gs101-bt-defer.conf or autoloads hci_uart"
     fi
 fi
 

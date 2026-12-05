@@ -20,7 +20,7 @@
    - Rebuilt and installed `7.3.0-rc6-gs101` zstd-compressed in-tree modules (including `gs101-drm.ko.zst`, `panel-samsung-s6e3hc3.ko.zst`, `phy-gs101-mipi-dsim.ko.zst`, `snd-soc-cs35l41*.ko.zst`) alongside `extra/` (`bcmdhd.ko`, `pci-exynos.ko`, `hci_uart.ko`, `btbcm.ko`, `s6sy761_*.ko`) with verified matching `vermagic=7.3.0-rc6-gs101 SMP preempt mod_unload aarch64` and zero stale `snd-compress.ko*`.
 3. **Rootfs reliability, BT/DRM deferral, SSH root, Phosh daily-driver settings**:
    - `Documentation/gs101/rootfs/etc/systemd/journald.conf.d/90-mb010-size.conf`: `Storage=persistent`, `SystemMaxUse=128M`, `RuntimeMaxUse=32M` (snapshot `/var/log/journal` = `41 MiB`).
-   - `Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-bt-defer.conf`: defers `hci_uart` autoload so `gs101-bt-init.service` (`After=... systemd-udev-settle.service`) loads patched `btbcm`/`hci_uart` after `/lib/firmware/brcm/BCM.hcd` is mounted (`Opcode 0x140c failed: -16` race mitigation).
+   - `Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-bt-defer.conf` & `Documentation/gs101/rootfs/etc/modules-load.d/bluetooth.conf`: defers `hci_uart` autoload (both in rootfs `systemd-modules-load.service` and inside `vendor_ramdisk00` via `build-cand31-final-boot.sh`, where `kmod` / `mdev.conf` previously probed `hci_uart.ko.zst` before `/lib/firmware/brcm/BCM.hcd` mounted) so `gs101-bt-init.service` (`After=... systemd-udev-settle.service`) loads patched `btbcm`/`hci_uart` cleanly (`Opcode 0x140c failed: -16` race fix).
    - `Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-bcmdhd-defer.conf` + `gs101-wifi-load.service`: keeps `options bcmdhd dhd_msg_level=1` without `blacklist bcmdhd` and enables `gs101-wifi-load.service` so `wlan0` connects cleanly to `MINDSTORMS` (`00:90:4C:8F:C6:85`, `192.168.178.151`).
    - `Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-drm-defer.conf` + `99-gs101-audio-defer.conf`: defer `#27` (`gs101_drm`, `phy_gs101_mipi_dsim`, `panel_samsung_s6e3hc3`) and `#28` (`mailbox_wc`, `snd_soc_cs35l41_spi`) module autoloads so `simpledrm` + Panfrost + Phosh + USB/WLAN SSH stay reachable during incremental bisection over SSH.
    - `drivers/soc/samsung/exynos-pmu.c`: removed `/run/gs101-allow-suspend` bypass so suspend is unconditionally refused (`-EPERM`) in kernel as well as userspace.
@@ -32,8 +32,8 @@
 | Artifact | Path (outside git) | SHA-256 |
 | --- | --- | --- |
 | `boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/boot.img` | `0af02e47020aa60adc16d37d7ac0c79dcd666e2c3bd7961f5471cab2a9f4aeba` |
-| `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `8b270596a6130cc46902ab73ada251b07bffaeb8ca099708ffe6cedada55af05` |
-| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `0156e1fe19958f60c7529fab384a914badacdf62eef209a2805bcb92907ce2b8` |
+| `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `01caf0a083c10accb8c793dbe8fb4ef0f25ed08c390f2b5fed1e09c81503bd96` |
+| `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `fcae5dde5b994254371d637ec93d61a130ac6301891582d540636fcfaef40266` |
 
 `cand30-debug-shell` rescue artifacts remain untouched (`flash-cand30-all.sh --check` PASS; `flash-cand31-final.sh --check` PASS).
 
@@ -41,7 +41,7 @@
 
 `Documentation/gs101/tests/audit-endimage.sh --img /home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img --vendor-boot /home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img`:
 
-- `=== Audit Summary: PASS=24 WARN=0 FAIL=0 ===`
+- `=== Audit Summary: PASS=25 WARN=0 FAIL=0 ===`
 
 ## Daily-Driver Completeness Audit
 

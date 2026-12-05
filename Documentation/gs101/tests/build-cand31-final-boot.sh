@@ -36,14 +36,22 @@ if ! echo "$DIRECT_CMDLINE" | grep -qw "pmos\.debug-shell"; then
     DIRECT_CMDLINE="${DIRECT_CMDLINE} pmos.debug-shell"
 fi
 
-# 2. Extract, patch init_functions.sh, and repack vendor_ramdisk00 under sudo to preserve dev nodes/0:0 perms
-sudo bash -s "$TMP/unpack/vendor_ramdisk00" "$TMP/ramdisk.cpio.lz4" <<'ROOT_INITRD'
+# 2. Extract, patch init_functions.sh, inject BT defer modprobe config, and repack vendor_ramdisk00 under sudo to preserve dev nodes/0:0 perms
+BT_DEFER_SRC="${REPO_ROOT}/Documentation/gs101/rootfs/etc/modprobe.d/99-gs101-bt-defer.conf"
+BT_AUTOLOAD_SRC="${REPO_ROOT}/Documentation/gs101/rootfs/etc/modules-load.d/bluetooth.conf"
+[ -f "$BT_DEFER_SRC" ] || { echo "FATAL: missing $BT_DEFER_SRC" >&2; exit 1; }
+[ -f "$BT_AUTOLOAD_SRC" ] || { echo "FATAL: missing $BT_AUTOLOAD_SRC" >&2; exit 1; }
+sudo bash -s "$TMP/unpack/vendor_ramdisk00" "$TMP/ramdisk.cpio.lz4" "$BT_DEFER_SRC" "$BT_AUTOLOAD_SRC" <<'ROOT_INITRD'
 set -euo pipefail
 IN_RAMDISK="$1"
 OUT_RAMDISK="$2"
+BT_DEFER_SRC="$3"
+BT_AUTOLOAD_SRC="$4"
 WORK=$(dirname "$OUT_RAMDISK")/rootfs
 mkdir -p "$WORK"
 lz4 -dc "$IN_RAMDISK" | (cd "$WORK" && cpio -idm --no-absolute-filenames --quiet)
+install -D -o 0 -g 0 -m 0644 "$BT_DEFER_SRC" "$WORK/etc/modprobe.d/99-gs101-bt-defer.conf"
+install -D -o 0 -g 0 -m 0644 "$BT_AUTOLOAD_SRC" "$WORK/etc/modules-load.d/bluetooth.conf"
 
 python3 - "$WORK/init_functions.sh" <<'PY'
 import sys
@@ -139,9 +147,17 @@ if ! echo "$VERIFY_CMD" | grep -qw "pmos\.debug-shell"; then
     echo "FATAL: pmos.debug-shell missing from cand31-final vendor_boot.img" >&2
     exit 1
 fi
-lz4 -dc "$TMP/verify_vb/vendor_ramdisk00" | (cd "$TMP/verify_rd" && cpio -idm --no-absolute-filenames --quiet '*init_functions.sh')
+lz4 -dc "$TMP/verify_vb/vendor_ramdisk00" | (cd "$TMP/verify_rd" && cpio -idm --no-absolute-filenames --quiet '*init_functions.sh' 'etc/modprobe.d/99-gs101-bt-defer.conf' 'etc/modules-load.d/bluetooth.conf')
 INIT_F=$(find "$TMP/verify_rd" -name init_functions.sh | head -n1)
 [ -f "$INIT_F" ] || { echo "FATAL: init_functions.sh missing in verified ramdisk" >&2; exit 1; }
+grep -q '^blacklist hci_uart$' "$TMP/verify_rd/etc/modprobe.d/99-gs101-bt-defer.conf" || {
+    echo "FATAL: etc/modprobe.d/99-gs101-bt-defer.conf missing blacklist hci_uart in verified ramdisk" >&2
+    exit 1
+}
+if grep -qE '^[[:space:]]*hci_uart([[:space:]]|$)' "$TMP/verify_rd/etc/modules-load.d/bluetooth.conf" 2>/dev/null; then
+    echo "FATAL: etc/modules-load.d/bluetooth.conf still autoloads hci_uart in verified ramdisk" >&2
+    exit 1
+fi
 if grep -q "while ! iskey" "$INIT_F"; then
     echo "FATAL: interactive iskey loop still present in vendor_ramdisk00 init_functions.sh" >&2
     exit 1

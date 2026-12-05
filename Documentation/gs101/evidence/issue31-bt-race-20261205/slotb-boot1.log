@@ -1,0 +1,21 @@
+active_slot=_b
+slot_a: retry=3 successful=1 unbootable=0 active=0 fastboot_ok=1 raw=030a0000
+slot_b: retry=3 successful=0 unbootable=0 active=1 fastboot_ok=1 raw=030c0000
+Waiting up to 180s (5s interval) for slot _b boot -> SSH...
++10s: USB=[Bus 001 Device 075: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] NO_PING SSH_WAIT
++15s: USB=[NO_18D1] NO_PING SSH_WAIT
++20s: USB=[NO_18D1] NO_PING SSH_WAIT
++25s: USB=[NO_18D1] NO_PING SSH_WAIT
++30s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++35s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++40s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++45s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++50s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++55s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++60s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++65s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++70s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++75s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++80s: USB=[Bus 001 Device 076: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++85s: USB=[Bus 001 Device 077: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_WAIT
++90s: USB=[Bus 001 Device 077: ID 18d1:d001 Google Inc. Nexus 4 (fastboot)] PING_OK SSH_OK
