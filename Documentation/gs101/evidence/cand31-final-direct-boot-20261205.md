@@ -7,10 +7,10 @@
 
 ## Changes Staged in `cand31-final`
 
-1. **Permanent `pmos.debug-shell` rescue window (20 s auto-continue) & non-interactive `e2fsck`** (`Documentation/gs101/tests/build-cand31-final-boot.sh`):
+1. **Permanent `pmos.debug-shell` rescue window (60 s auto-continue) & non-interactive `e2fsck`** ([`boot-rescue-decision.md`](../boot-rescue-decision.md), `Documentation/gs101/tests/build-cand31-final-boot.sh`):
    - Preserves `pmos.debug-shell` in `vendor_boot` `vendor_cmdline`:
      `loglevel=4 clk_ignore_unused regulator_ignore_unused loop.max_part=7 console=tty0 fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults pmos.debug-shell`
-   - Shortens `debug_shell()` auto-continue timeout in `vendor_ramdisk00` `init_functions.sh` to **20 s** (unless `pmos_hold_boot` is run), exposing USB NCM (`usb0` `172.16.42.1`), `telnetd` (`172.16.42.1:23`), and USB CDC-ACM (`/dev/ttyACM0`) during the rescue window before transitioning cleanly into userspace `unudhcpd@usb0` + `sshd` + Phosh (`user` and `root` SSH).
+   - Keeps exact **60 s** `debug_shell()` auto-continue timeout in `vendor_ramdisk00` `init_functions.sh` (unless `pmos_hold_boot` is run), exposing USB NCM (`usb0` `172.16.42.1`), `telnetd` (`172.16.42.1:23`), and USB CDC-ACM (`/dev/ttyACM0`) during the rescue window before transitioning cleanly into userspace `unudhcpd@usb0` + `sshd` + Phosh (`user` and `root` SSH).
    - Patches `init_functions.sh:check_filesystem()` inside `vendor_ramdisk00` so ext2/ext4 `e2fsck -p` failures fall back to non-interactive `e2fsck -y "$partition"` and never block in `while ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP`.
    - Clears ext4 `orphan_file` feature via `tune2fs -O ^orphan_file` on `p2` and verifies both `p1` and `p2` clean via `e2fsck -n`.
 2. **Kernel & DTBs** (`7c19d05b4`, `LOCALVERSION=""` -> `7.3.0-rc6-gs101`):
@@ -29,7 +29,7 @@
 | Artifact | Path (outside git) | SHA-256 |
 | --- | --- | --- |
 | `boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/boot.img` | `ad4cac8117fa24c9cb09d31e7d1ada4feae9e35e059a53d2978d10b72e4b2ffb` |
-| `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `e74dfbef8b3e75e2a7c8e64118a05d68be026b9b2d73813b35b8f57b29591bec` |
+| `vendor_boot.img` | `/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img` | `ee87fd57462da9d1bc4d895c65767734f0c2daae6de5be1cddefaf5ec5323a06` |
 | `endimage-cand31-final-4k.img` | `/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img` | `d3aab0aaf0253fcfa406c6e960645b887b6f1f5bbe872b095c3433a5bdf3f4e3` |
 
 `cand30-debug-shell` rescue artifacts remain untouched (`flash-cand30-all.sh --check` PASS; `flash-cand31-final.sh --check` PASS).
@@ -38,13 +38,13 @@
 
 `Documentation/gs101/tests/audit-endimage.sh --img /home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-cand31-final-4k.img --vendor-boot /home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img`:
 
-- `=== Audit Summary: PASS=21 WARN=0 FAIL=0 ===`
+- `=== Audit Summary: PASS=22 WARN=0 FAIL=0 ===`
 
 ## Daily-Driver Completeness Audit
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Initramfs debug-shell rescue + unattended Phosh boot | Staged (`cand31-final`) | `pmos.debug-shell` 20 s auto-continue, auto `e2fsck -y`, zero keywait (`PASS=21 WARN=0 FAIL=0`); needs device flash |
+| Initramfs debug-shell rescue + unattended Phosh boot | Staged (`cand31-final`) | `pmos.debug-shell` 60 s auto-continue, auto `e2fsck -y`, zero keywait (`PASS=22 WARN=0 FAIL=0`); needs device flash |
 | USB & WLAN SSH (`user` + `root` key-only) | Verified + Staged | `60-issue1-key-only.conf` + synced `/root/.ssh/authorized_keys` |
 | Suspend disabled / reliability | Verified (`#24`, `#25`) | Masked sleep targets + `gs101-suspend-gate` + `logind` ignore |
 | Persistent `journald` (128 MiB) & `pstore`/`ramoops` | Verified (`#26`) + Staged | `ramoops` `record-size = 512 KiB`, `systemd-pstore.service` enabled |

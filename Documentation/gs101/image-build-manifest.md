@@ -21,7 +21,7 @@ Measured on the device 2026-12-01 (kernel `7.3.0-rc6-gs101 #17`, `cand26` boot p
 | :--- | :--- | :--- | :--- |
 | **Kernel Image** | `arch/arm64/boot/Image.lz4` | `boot_a` (Android boot v4) | Built with `LLVM=1`, vermagic `7.3.0-rc6-gs101` |
 | **Raven DTB** | `arch/arm64/boot/dts/exynos/google/gs101-raven.dtb` | `vendor_boot_a` (or concatenated) | Source declares `compatible = "samsung,s6sy791"`, `touchscreen-size-x/y = <1440 3120>`; the flashed `cand26`/`cand23` vendor_boot still carries `sec,sec_ts` on the device |
-| **Initramfs** | PostmarketOS / Alpine initramfs | `vendor_boot_a` / `boot_a` | Minimal initramfs with USB CDC-NCM gadget (`g_ether` or `configfs`) |
+| **Initramfs** | PostmarketOS / Alpine initramfs | `vendor_boot_a` / `boot_a` | Permanent rescue path per [`boot-rescue-decision.md`](boot-rescue-decision.md): keep `pmos.debug-shell` in cmdline with exact 60 s auto-continue, non-interactive `e2fsck -y` (no key wait), and USB (`172.16.42.1`) / ACM (`/dev/ttyACM0`) rescue into full boot |
 
 ---
 
@@ -142,6 +142,6 @@ Before declaring the image ready for flashing or distribution, verify against th
    Decompiled DTB must contain `compatible = "samsung,s6sy791"` with valid dimensions `1440` x `3120`.
 3. **Depmod Tables**:
    `/lib/modules/7.3.0-rc6-gs101/modules.dep` must resolve `s6sy761_spi -> s6sy761_core` and `bcmdhd -> cfg80211, rfkill`.
-4. **Offline Rootfs Audit**:
-   `/etc/modprobe.d/` contains no rule blacklisting `s6sy761`; `/etc/systemd/system/touch-bind.service` and its `multi-user.target.wants` symlink exist until a self-binding touch DTB is flashed; `/etc/nftables.d/` contains a rule accepting SSH over `usb0` (required, because the nftables input policy is drop).
+4. **Offline Rootfs & Rescue Audit**:
+   `/etc/modprobe.d/` contains no rule blacklisting `s6sy761`; `/etc/systemd/system/touch-bind.service` and its `multi-user.target.wants` symlink exist until a self-binding touch DTB is flashed; `/etc/nftables.d/` contains rules accepting SSH over `usb0` and `wlan0`; `vendor_boot` cmdline asserts `pmos.debug-shell` present with 60 s auto-continue and zero key-wait (`e2fsck`/debug shell) per [`boot-rescue-decision.md`](boot-rescue-decision.md), verified via `Documentation/gs101/tests/audit-endimage.sh`.
 5. **On-device acceptance** (each after a reboot, no manual step): `systemctl is-system-running` = `running`; `/dev/input/event1` with `s6sy761`; `nmcli` shows `wlan0` connected and the gateway ping succeeds; phoc/phosh running; `hciconfig hci0` shows `UP RUNNING` (currently failing, see the Bluetooth regression issue).

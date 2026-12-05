@@ -2,7 +2,7 @@
 # Documentation/gs101/tests/flash-cand31-final.sh
 # Guarded cand31-final end-image flash script for raven (mb010):
 #   - boot_a:        cand31-final/boot.img
-#   - vendor_boot_a: cand31-final/vendor_boot.img (pmos.debug-shell 20s auto-continue + auto e2fsck -y)
+#   - vendor_boot_a: cand31-final/vendor_boot.img (pmos.debug-shell 60s auto-continue + auto e2fsck -y)
 #   - userdata:      endimage-cand31-final-4k.img (4K GPT pmOS_boot + pmOS_root)
 #
 # Usage:

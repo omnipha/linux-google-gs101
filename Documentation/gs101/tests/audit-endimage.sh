@@ -10,7 +10,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 IMG="${1:-/home/gregor/phone-second-life-data/mb010/image-snapshots/endimage-live-20261202.img}"
-VENDOR_BOOT="${VENDOR_BOOT:-/home/gregor/phone-second-life-data/mb010/cand-images/cand27-vendor_boot.img}"
+if [ -n "${VENDOR_BOOT:-}" ]; then
+    :
+elif [ -f "/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img" ]; then
+    VENDOR_BOOT="/home/gregor/phone-second-life-data/mb010/cand-images/cand31-final/vendor_boot.img"
+else
+    VENDOR_BOOT="/home/gregor/phone-second-life-data/mb010/cand-images/cand27-vendor_boot.img"
+fi
 REPO_ROOTFS="${REPO_ROOTFS:-${REPO_ROOT}/Documentation/gs101/rootfs}"
 THERMAL_LOG="${THERMAL_LOG:-}"
 THERMAL_HOST="${THERMAL_HOST:-}"
@@ -50,8 +56,10 @@ echo "Size:        $(stat -c%s "$IMG") bytes"
 echo "Vendor boot: $VENDOR_BOOT"
 echo "Repo rootfs: $REPO_ROOTFS"
 
-# 1. Inspect raw GPT offsets (512 vs 4096) and vendor_boot cmdline UUIDs
+# 1. Inspect raw GPT offsets (512 vs 4096) and vendor_boot cmdline / initramfs rescue guarantees
 VENDOR_UUIDS=""
+INITRAMFS_NO_KEYWAIT=""
+INITRAMFS_TIMEOUT_60=""
 if [ -f "$VENDOR_BOOT" ]; then
     VENDOR_UUIDS=$(python3 - "$VENDOR_BOOT" <<'PY'
 import struct, sys, re
@@ -64,6 +72,27 @@ dbg = "true" if "pmos.debug-shell" in cmd.split() else "false"
 print((m_b.group(1) if m_b else "") + " " + (m_r.group(1) if m_r else "") + " " + dbg)
 PY
 )
+    if command -v unpack_bootimg >/dev/null 2>&1 && command -v lz4 >/dev/null 2>&1; then
+        TMP_VB=$(mktemp -d /tmp/gs101-audit-vb-XXXXXX)
+        if unpack_bootimg --boot_img "$VENDOR_BOOT" --out "$TMP_VB" >/dev/null 2>&1 && [ -f "$TMP_VB/vendor_ramdisk00" ]; then
+            mkdir -p "$TMP_VB/rd"
+            lz4 -dc "$TMP_VB/vendor_ramdisk00" 2>/dev/null | (cd "$TMP_VB/rd" && cpio -idm --no-absolute-filenames --quiet '*init_functions.sh' 2>/dev/null || true)
+            INIT_F=$(find "$TMP_VB/rd" -name init_functions.sh | head -n1 || true)
+            if [ -n "$INIT_F" ] && [ -f "$INIT_F" ]; then
+                if grep -q "while ! iskey" "$INIT_F"; then
+                    INITRAMFS_NO_KEYWAIT="false"
+                else
+                    INITRAMFS_NO_KEYWAIT="true"
+                fi
+                if grep -q 'debug_wait_start )) -ge 60' "$INIT_F"; then
+                    INITRAMFS_TIMEOUT_60="true"
+                else
+                    INITRAMFS_TIMEOUT_60="false"
+                fi
+            fi
+        fi
+        rm -rf "$TMP_VB"
+    fi
 fi
 EXPECT_BOOT_UUID="${VENDOR_UUIDS%% *}"
 REST_UUIDS="${VENDOR_UUIDS#* }"
@@ -488,9 +517,15 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
     fi
 
     if [ "${VENDOR_DEBUG_SHELL:-}" = "true" ]; then
-        pass "vendor_boot cmdline preserves pmos.debug-shell rescue window"
+        pass "vendor_boot cmdline asserts pmos.debug-shell present (boot-rescue-decision.md)"
     elif [ "${VENDOR_DEBUG_SHELL:-}" = "false" ]; then
-        warn "vendor_boot cmdline omits pmos.debug-shell (no initramfs rescue window)"
+        fail "vendor_boot cmdline missing pmos.debug-shell (violates boot-rescue-decision.md)"
+    fi
+
+    if [ "${INITRAMFS_NO_KEYWAIT:-}" = "true" ] && [ "${INITRAMFS_TIMEOUT_60:-}" = "true" ]; then
+        pass "initramfs debug shell preserves 60s auto-continue with zero key wait"
+    elif [ -n "${INITRAMFS_NO_KEYWAIT:-}" ] || [ -n "${INITRAMFS_TIMEOUT_60:-}" ]; then
+        fail "initramfs check failed (no_keywait=${INITRAMFS_NO_KEYWAIT:-unknown}, timeout_60s=${INITRAMFS_TIMEOUT_60:-unknown})"
     fi
 fi
 

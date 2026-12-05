@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Documentation/gs101/tests/build-cand31-final-boot.sh
 # Builds cand31-final boot.img + vendor_boot.img for raven (mb010):
-#   - Keeps pmos.debug-shell in vendor_cmdline (permanent initramfs USB/telnet/ACM rescue)
-#   - Sets debug_shell auto-continue timeout to 20s (unless pmos_hold_boot is run)
+#   - Keeps pmos.debug-shell in vendor_cmdline with exact 60s auto-continue
+#     (permanent rescue path per Documentation/gs101/boot-rescue-decision.md)
 #   - Patches vendor_ramdisk00 init_functions.sh so ext* e2fsck falls back to
 #     non-interactive `e2fsck -y` and never blocks on `while ! iskey KEY_LEFTSHIFT KEY_VOLUMEUP`
 #   - Embeds freshly built arch/arm64/boot/Image.lz4 and gs101-raven.dtb (dual-FDT region)
@@ -82,14 +82,8 @@ new_wait = """\t\telse
 
 assert old_ext in src, "Expected ext* block not found in init_functions.sh"
 assert old_wait in src, "Expected iskey wait block not found in init_functions.sh"
+assert "debug_wait_start )) -ge 60" in src, "Expected 60s debug_shell auto-continue not found in init_functions.sh"
 src = src.replace(old_ext, new_ext, 1).replace(old_wait, new_wait, 1)
-
-old_tmo_msg = "auto-continues in 60s unless 'pmos_hold_boot' is run"
-new_tmo_msg = "auto-continues in 20s unless 'pmos_hold_boot' is run"
-old_tmo_chk = "\t\t   [ $(( $(get_uptime_seconds) - debug_wait_start )) -ge 60 ]; then\n\t\t\techo \"$LOG_PREFIX debug_shell: 60s timeout reached without /tmp/debug_shell_hold; auto-continuing boot\""
-new_tmo_chk = "\t\t   [ $(( $(get_uptime_seconds) - debug_wait_start )) -ge 20 ]; then\n\t\t\techo \"$LOG_PREFIX debug_shell: 20s timeout reached without /tmp/debug_shell_hold; auto-continuing boot\""
-assert old_tmo_msg in src and old_tmo_chk in src, "Expected 60s debug_shell auto-continue block not found in init_functions.sh"
-src = src.replace(old_tmo_msg, new_tmo_msg, 1).replace(old_tmo_chk, new_tmo_chk, 1)
 with open(p, "w", encoding="utf-8") as f:
     f.write(src)
 PY
@@ -156,12 +150,12 @@ if ! grep -q 'e2fsck -y "\$partition"' "$INIT_F"; then
     echo "FATAL: auto e2fsck -y fallback missing in vendor_ramdisk00 init_functions.sh" >&2
     exit 1
 fi
-if ! grep -q 'debug_wait_start )) -ge 20' "$INIT_F"; then
-    echo "FATAL: 20s debug_shell auto-continue missing in vendor_ramdisk00 init_functions.sh" >&2
+if ! grep -q 'debug_wait_start )) -ge 60' "$INIT_F"; then
+    echo "FATAL: 60s debug_shell auto-continue missing in vendor_ramdisk00 init_functions.sh" >&2
     exit 1
 fi
 
 (cd "$OUT_DIR" && sha256sum boot.img vendor_boot.img > SHA256SUMS)
-echo "Built cand31-final images (with 20s auto-continue pmos.debug-shell) in $OUT_DIR"
+echo "Built cand31-final images (with 60s auto-continue pmos.debug-shell) in $OUT_DIR"
 cat "$OUT_DIR/SHA256SUMS"
 echo "vendor_cmdline: $VERIFY_CMD"
