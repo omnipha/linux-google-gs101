@@ -48,6 +48,8 @@ struct gs101_dsim {
 	void __iomem *phy_regs;
 	void __iomem *phy_bias_regs;
 	void __iomem *ss_regs;
+	struct clk_bulk_data *hw_clks;
+	int num_hw_clks;
 	struct phy *phy;
 	struct pinctrl *pinctrl;
 	struct pinctrl_state *te_on;

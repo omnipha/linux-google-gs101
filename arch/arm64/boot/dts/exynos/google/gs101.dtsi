@@ -2217,14 +2217,6 @@
 			status = "disabled";
 		};
 
-		mipi_phy_dsim0: phy@1c2e0000 {
-			compatible = "samsung,mipi-phy-m4m4";
-			samsung,pmu-syscon = <&pmu_system_controller>;
-			isolation = <0x3eb8>;
-			#phy-cells = <1>;
-			status = "disabled";
-		};
-
 		dsi0: dsi@1c2c0000 {
 			compatible = "samsung,exynos-dsim";
 			reg = <0x1c2c0000 0x300>,
@@ -2234,6 +2226,12 @@
 			dsim,id = <0>;
 			interrupts = <GIC_SPI 345 IRQ_TYPE_LEVEL_HIGH 0>;
 			interrupt-names = "dsim";
+			clocks = <&cmu_dpu CLK_GOUT_DPU_PCLK>,
+				 <&cmu_dpu CLK_GOUT_DPU_CLK_DPU_OSCCLK_CLK>,
+				 <&cmu_dpu CLK_GOUT_DPU_CLK_DPU_BUSD_CLK>,
+				 <&cmu_dpu CLK_GOUT_DPU_CLK_DPU_BUSP_CLK>,
+				 <&cmu_dpu CLK_GOUT_DPU_SYSREG_DPU_PCLK>;
+			clock-names = "pclk", "oscclk", "busd", "busp", "sysreg";
 			phys = <&mipi_phy_dsim0 0>;
 			phy-names = "dsim_dphy";
 			pinctrl-names = "hw_te_on", "hw_te_off";
@@ -2257,8 +2255,13 @@
 				     <GIC_SPI 336 IRQ_TYPE_LEVEL_HIGH 0>;
 			interrupt-names = "frame_start", "frame_done", "extra";
 			clocks = <&cmu_dpu CLK_GOUT_DPU_DPUF_ACLK_DMA>,
-				 <&cmu_dpu CLK_GOUT_DPU_DPUF_ACLK_DPP>;
-			clock-names = "dma", "dpp";
+				 <&cmu_dpu CLK_GOUT_DPU_DPUF_ACLK_DPP>,
+				 <&cmu_dpu CLK_GOUT_DPU_PCLK>,
+				 <&cmu_dpu CLK_GOUT_DPU_CLK_DPU_OSCCLK_CLK>,
+				 <&cmu_dpu CLK_GOUT_DPU_CLK_DPU_BUSD_CLK>,
+				 <&cmu_dpu CLK_GOUT_DPU_CLK_DPU_BUSP_CLK>,
+				 <&cmu_dpu CLK_GOUT_DPU_LHM_AXI_P_DPU_I_CLK>;
+			clock-names = "dma", "dpp", "pclk", "oscclk", "busd", "busp", "axip";
 			status = "disabled";
 		};
 
@@ -2280,6 +2283,14 @@
 				     <GIC_SPI 421 IRQ_TYPE_LEVEL_HIGH 0>,
 				     <GIC_SPI 419 IRQ_TYPE_LEVEL_HIGH 0>;
 		};
+	};
+
+	mipi_phy_dsim0: phy-mipi-dsim0 {
+		compatible = "samsung,mipi-phy-m4m4";
+		samsung,pmu-syscon = <&pmu_system_controller>;
+		isolation = <0x3eb8>;
+		#phy-cells = <1>;
+		status = "disabled";
 	};
 
 	apm_sram: sram@2039000 {

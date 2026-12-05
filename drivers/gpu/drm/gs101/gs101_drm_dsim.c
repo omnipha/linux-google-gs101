@@ -3,11 +3,13 @@
  * Google GS101 MIPI-DSI Host (DSIM v3 / M4M4) DRM Bridge driver
  */
 
+#include <linux/clk.h>
 #include <linux/component.h>
 #include <linux/delay.h>
 #include <linux/interrupt.h>
 #include <linux/iopoll.h>
 #include <linux/of.h>
+#include <linux/of_address.h>
 #include <linux/of_graph.h>
 #include <linux/phy/phy.h>
 #include <linux/pinctrl/consumer.h>
@@ -105,20 +107,31 @@ static int gs101_dsim_power_on(struct gs101_dsim *dsim)
 		return 0;
 	}
 
+	if (dsim->hw_clks && dsim->num_hw_clks > 0) {
+		ret = clk_bulk_prepare_enable(dsim->num_hw_clks, dsim->hw_clks);
+		if (ret) {
+			dev_err(dsim->dev, "clk_bulk_prepare_enable failed: %d\n", ret);
+			mutex_unlock(&dsim->lock);
+			return ret;
+		}
+	}
+
 	if (dsim->pinctrl && !IS_ERR_OR_NULL(dsim->te_on))
 		pinctrl_select_state(dsim->pinctrl, dsim->te_on);
 
 	if (dsim->phy) {
 		ret = phy_power_on(dsim->phy);
 		if (ret) {
+			if (dsim->hw_clks && dsim->num_hw_clks > 0)
+				clk_bulk_disable_unprepare(dsim->num_hw_clks, dsim->hw_clks);
 			mutex_unlock(&dsim->lock);
 			return ret;
 		}
 	}
 
+	dsim->enabled = true;
 	dsim_reg_init(dsim->id, &dsim->config, &dsim->clks, true);
 	dsim_reg_start(dsim->id);
-	dsim->enabled = true;
 	mutex_unlock(&dsim->lock);
 	return 0;
 }
@@ -142,6 +155,9 @@ static void gs101_dsim_power_off(struct gs101_dsim *dsim)
 
 	if (dsim->pinctrl && !IS_ERR_OR_NULL(dsim->te_off))
 		pinctrl_select_state(dsim->pinctrl, dsim->te_off);
+
+	if (dsim->hw_clks && dsim->num_hw_clks > 0)
+		clk_bulk_disable_unprepare(dsim->num_hw_clks, dsim->hw_clks);
 
 	mutex_unlock(&dsim->lock);
 }
@@ -358,8 +374,9 @@ static const struct component_ops gs101_dsim_comp_ops = {
 static int gs101_dsim_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
+	struct device_node *sys_np;
 	struct gs101_dsim *dsim;
-	struct resource *res;
+	struct resource *mem_res, sys_res;
 	int ret;
 
 	dsim = devm_drm_bridge_alloc(dev, struct gs101_dsim, bridge,
@@ -378,30 +395,48 @@ static int gs101_dsim_probe(struct platform_device *pdev)
 	init_completion(&dsim->pl_wr_comp);
 	init_completion(&dsim->rd_comp);
 
-	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "dsi");
-	if (!res)
+	mem_res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "dsi");
+	if (!mem_res)
 		return -EINVAL;
-	dsim->regs = devm_ioremap_resource(dev, res);
+	dsim->regs = devm_ioremap_resource(dev, mem_res);
 	if (IS_ERR(dsim->regs))
 		return PTR_ERR(dsim->regs);
-	dsim_regs_desc_init(dsim->regs, res->start, "dsi", REGS_DSIM_DSI, dsim->id);
+	dsim_regs_desc_init(dsim->regs, mem_res->start, "dsi", REGS_DSIM_DSI, dsim->id);
 
-	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "dphy");
-	if (!res)
+	mem_res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "dphy");
+	if (!mem_res)
 		return -EINVAL;
-	dsim->phy_regs = devm_ioremap_resource(dev, res);
+	dsim->phy_regs = devm_ioremap_resource(dev, mem_res);
 	if (IS_ERR(dsim->phy_regs))
 		return PTR_ERR(dsim->phy_regs);
-	dsim_regs_desc_init(dsim->phy_regs, res->start, "dphy", REGS_DSIM_PHY, dsim->id);
+	dsim_regs_desc_init(dsim->phy_regs, mem_res->start, "dphy", REGS_DSIM_PHY, dsim->id);
 
-	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "dphy-extra");
-	if (!res)
+	mem_res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "dphy-extra");
+	if (!mem_res)
 		return -EINVAL;
-	dsim->phy_bias_regs = devm_ioremap_resource(dev, res);
+	dsim->phy_bias_regs = devm_ioremap_resource(dev, mem_res);
 	if (IS_ERR(dsim->phy_bias_regs))
 		return PTR_ERR(dsim->phy_bias_regs);
-	dsim_regs_desc_init(dsim->phy_bias_regs, res->start, "dphy-extra",
+	dsim_regs_desc_init(dsim->phy_bias_regs, mem_res->start, "dphy-extra",
 			    REGS_DSIM_PHY_BIAS, dsim->id);
+
+	sys_np = of_find_compatible_node(NULL, NULL, "google,gs101-dpu-sysreg");
+	if (!sys_np) {
+		dev_err(dev, "missing google,gs101-dpu-sysreg node\n");
+		return -ENODEV;
+	}
+	ret = of_address_to_resource(sys_np, 0, &sys_res);
+	of_node_put(sys_np);
+	if (ret)
+		return ret;
+	dsim->ss_regs = devm_ioremap(dev, sys_res.start, resource_size(&sys_res));
+	if (!dsim->ss_regs)
+		return -ENOMEM;
+	dsim_regs_desc_init(dsim->ss_regs, sys_res.start, "sys", REGS_DSIM_SYS, dsim->id);
+
+	dsim->num_hw_clks = devm_clk_bulk_get_all(dev, &dsim->hw_clks);
+	if (dsim->num_hw_clks < 0)
+		dsim->num_hw_clks = 0;
 
 	dsim->phy = devm_phy_optional_get(dev, "dsim_dphy");
 	if (IS_ERR(dsim->phy))
@@ -428,6 +463,12 @@ static int gs101_dsim_probe(struct platform_device *pdev)
 		phy_init(dsim->phy);
 
 	dsim->config.data_lane_cnt = 4;
+	dsim->config.dphy_pms.p = 0x2;
+	dsim->config.dphy_pms.m = 0xdb;
+	dsim->config.dphy_pms.s = 0x2;
+	dsim->config.dphy_pms.k = 0x1355;
+	dsim->clks.hs_clk = 1346;
+	dsim->clks.esc_clk = 20;
 	dsim->dsi_host.dev = dev;
 	dsim->dsi_host.ops = &gs101_dsim_host_ops;
 

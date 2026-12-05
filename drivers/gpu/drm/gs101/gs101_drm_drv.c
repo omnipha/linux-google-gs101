@@ -66,6 +66,7 @@ static int gs101_drm_bind(struct device *dev)
 	ret = component_bind_all(dev, drm);
 	if (ret)
 		goto err_mode_cleanup;
+	dev_info(dev, "components bound (dpps=%u)\n", priv->num_dpps);
 
 	ret = drm_vblank_init(drm, drm->mode_config.num_crtc);
 	if (ret)
@@ -77,12 +78,15 @@ static int gs101_drm_bind(struct device *dev)
 	ret = aperture_remove_all_conflicting_devices(gs101_drm_driver.name);
 	if (ret)
 		dev_warn(dev, "Failed to remove simpledrm aperture: %d\n", ret);
+	dev_info(dev, "conflicting aperture cleared\n");
 
 	ret = drm_dev_register(drm, 0);
 	if (ret)
 		goto err_poll_fini;
+	dev_info(dev, "drm device registered, setting up fbdev client\n");
 
 	drm_client_setup(drm, NULL);
+	dev_info(dev, "drm client setup complete\n");
 	return 0;
 
 err_poll_fini:
