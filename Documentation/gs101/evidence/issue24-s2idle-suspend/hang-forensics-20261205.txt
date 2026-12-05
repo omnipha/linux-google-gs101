@@ -1,0 +1,176 @@
+=== UNAME_VERSION ===
+Linux version 7.3.0-rc6-gs101 (gregor@vmware007) (Ubuntu clang version 21.1.8 (6ubuntu1), Ubuntu LLD 21.1.8) #28 SMP PREEMPT Fri Dec  4 23:14:33 CET 2026
+=== CMDLINE ===
+clocksource=arch_sys_counter root=/dev/ram0 firmware_class.path=/vendor/firmware reserve-fimc=0xffffff90f9fe0000 clk_ignore_unused loop.max_part=7 coherent_pool=4M no_console_suspend softlockup_panic=1 loglevel=8 regulator_ignore_unused fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults loglevel=4 clk_ignore_unused regulator_ignore_unused loop.max_part=7 fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults pmos.debug-shell console=null exynos_drm.panel_name=samsung-s6e3hc3 tcpci_max77759.conf_sbu=0 ufs_pixel_fips140.fips_first_lba=30086 ufs_pixel_fips140.fips_last_lba=30597 ufs_pixel_fips140.fips_lu=0 ufs_pixel_fips140.use_hw_keys=true id_aa64mmfr1.vh=0 kvm-arm.mode=nvhe  bootconfig console=tty0
+=== MEM_SLEEP ===
+s2idle [deep]
+=== POWER_SUPPLY ===
+/sys/class/power_supply/max170xx_battery: type=Battery status=Discharging cap=98 online= volt=4283750
+/sys/class/power_supply/max77759-charger: type=USB status=Full cap= online=0 volt=
+/sys/class/power_supply/tcpm-source-psy-1-0025: type=USB status= cap= online=1 volt=5000000
+=== PSTORE ===
+total 0
+drwxr-x---    2 root     root             0 Dec  5 09:37 .
+drwxr-xr-x   10 root     root             0 Jan  1  1970 ..
+=== JOURNAL_BOOTS ===
+ -4 11362678e9eb4d778b3211c9aa236396 Fri 2026-12-04 22:49:25 CET Fri 2026-12-04 22:51:32 CET
+ -3 5c6a41dd3bdb4462b1e607e9f8fce8e0 Fri 2026-12-04 22:53:06 CET Fri 2026-12-04 22:58:05 CET
+ -2 c2e2f30620c74b4e9cff6b8b6f9e0834 Fri 2026-12-04 23:17:15 CET Fri 2026-12-04 23:18:43 CET
+ -1 cc2c411f7a4a4883b3ac10830a348ad9 Fri 2026-12-04 23:20:15 CET Fri 2026-12-04 23:20:33 CET
+  0 dc35d86b278147c0a18424f465b96194 Sat 2026-12-05 09:38:33 CET Sat 2026-12-05 09:38:49 CET
+=== JOURNAL_PREV_TAIL ===
+Dec 04 23:20:25 mb010 kernel: [22:20:25.069396][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:1 event:88 status:0 reason:0 e_idx:43 <REDACTED_MAC>
+Dec 04 23:20:25 mb010 kernel: [22:20:25.069448][cfg80211][wlan] wl_print_event_data : event_type (16), ifidx: 0 bssidx: 0 status:0 reason:0
+Dec 04 23:20:25 mb010 kernel: [22:20:25.069489][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:1 event:16 status:0 reason:0 e_idx:44 <REDACTED_MAC>
+Dec 04 23:20:25 mb010 kernel: [22:20:25.069523][cfg80211][wlan] wl_handle_sta_link_action : assoc_state:ASSOCIATING link action:ASSOC_DONE
+Dec 04 23:20:25 mb010 kernel: [22:20:25.069751][cfg80211][wlan] _wl_cfgscan_cancel_scan : No scan in progress
+Dec 04 23:20:25 mb010 kernel: [22:20:25.075101][cfg80211][wlan] wl_cfg80211_parse_ies : No WPSIE in beacon 
+Dec 04 23:20:25 mb010 kernel: [22:20:25.075137][cfg80211][wlan] wl_get_suite_auth_key_mgmt_type : WPA2, type = 2
+Dec 04 23:20:25 mb010 kernel: [22:20:25.075163][cfg80211][wlan] wl_update_akm_from_assoc_ie : AKM updated from assoc ie in DHD Security profile = 0xFAC02 0x80
+Dec 04 23:20:25 mb010 kernel: [22:20:25.078538][cfg80211][wlan] wl_update_bss_info : Update bssinfo for ASSOCIATED bssid
+Dec 04 23:20:25 mb010 kernel: [22:20:25.080516][cfg80211][wlan] wl_update_bss_info : Found AP in the cache - BSSID <REDACTED_MAC>
+Dec 04 23:20:25 mb010 wpa_supplicant[4842]: wlan0: Associated with <REDACTED_MAC>
+Dec 04 23:20:25 mb010 kernel: [22:20:25.084016][cfg80211][wlan] wl_connected_channel_debuggability : Connected center_freq:5620 flags:a
+Dec 04 23:20:25 mb010 kernel: [22:20:25.084071][cfg80211][wlan] wl_bss_connect_done : [wlan0] Report connect result - connection succeeded
+Dec 04 23:20:25 mb010 kernel: [22:20:25.084106][cfg80211][wlan] wl_post_linkup_ops : [wlan0] vendor oui: 27-00-FF 26-20-00 
+Dec 04 23:20:25 mb010 kernel: [22:20:25.087658][dhd][wlan]dhd_prot_flow_ring_create: Send Flow Create Req flow ID 37 for peer <REDACTED_MAC> prio 3 ifindex 0 items 512
+Dec 04 23:20:25 mb010 wpa_supplicant[4842]: wlan0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+Dec 04 23:20:25 mb010 kernel: [22:20:25.088077][dhd][wlan]dhd_prot_flow_ring_create_response_process: Flow Create Response status = 0 Flow 37
+Dec 04 23:20:25 mb010 NetworkManager[4953]: <info>  [1796422825.0927] device (wlan0): supplicant interface state: associating -> 4way_handshake
+Dec 04 23:20:25 mb010 NetworkManager[4953]: <info>  [1796422825.0928] device (p2p-dev-wlan0): supplicant management interface state: associating -> 4way_handshake
+Dec 04 23:20:25 mb010 kernel: [22:20:25.093339][cfg80211][wlan] wl_add_keyext : key index (0)
+Dec 04 23:20:25 mb010 kernel: [22:20:25.095327][cfg80211][wlan] wl_roam_off_config : roam disabled for wlan0
+Dec 04 23:20:25 mb010 kernel: [22:20:25.095357][cfg80211][wlan] wl_android_rcroam_turn_on : RCROAM mode disable
+Dec 04 23:20:25 mb010 kernel: [22:20:25.099038][cfg80211][wlan] wl_cfgvif_roam_config : fwk roam disable active. don't handle state:2
+Dec 04 23:20:25 mb010 kernel: [22:20:25.099081][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:2 event:7 status:0 reason:0 e_idx:45 <REDACTED_MAC>
+Dec 04 23:20:25 mb010 kernel: [22:20:25.108879][cfg80211][wlan] wl_add_keyext : [wlan0] wsec key set. key_idx:0 cipher:0xfac04, key.iv_initialized 1
+Dec 04 23:20:25 mb010 kernel: [22:20:25.118271][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:2 event:1 status:0 reason:0 e_idx:46 <REDACTED_MAC>
+Dec 04 23:20:25 mb010 kernel: [22:20:25.118498][cfg80211][wlan] wl_handle_assoc_events : [wlan0] Mode BSS. assoc_state:2 event:0 status:0 reason:0 e_idx:47 <REDACTED_MAC>
+Dec 04 23:20:25 mb010 kernel: [22:20:25.121120][cfg80211][wlan] wl_cfg80211_add_key : wsec_key applied. key_idx:1 cipher:0xfac04, key.iv_initialized 1
+Dec 04 23:20:25 mb010 wpa_supplicant[4842]: wlan0: WPA: Key negotiation completed with <REDACTED_MAC> [PTK=CCMP GTK=CCMP]
+Dec 04 23:20:25 mb010 wpa_supplicant[4842]: wlan0: CTRL-EVENT-CONNECTED - Connection to <REDACTED_MAC> completed [id=0 id_str=]
+Dec 04 23:20:25 mb010 kernel: [22:20:25.130356][cfg80211][wlan] wl_cfg80211_change_station : [wlan0] WLC_SCB_AUTHORIZE <REDACTED_MAC>
+Dec 04 23:20:25 mb010 kernel: [22:20:25.134347][cfg80211][wlan] wl_apply_per_sta_conn_suspend_settings : apply sta settings for suspend:0
+Dec 04 23:20:25 mb010 NetworkManager[4953]: <info>  [1796422825.1560] device (wlan0): supplicant interface state: 4way_handshake -> completed
+Dec 04 23:20:25 mb010 NetworkManager[4953]: <info>  [1796422825.1562] device (wlan0): Activation: (wifi) Stage 2 of 5 (Device Configure) successful. Connected to wireless network "MINDSTORMS"
+Dec 04 23:20:25 mb010 NetworkManager[4953]: <info>  [1796422825.1563] device (p2p-dev-wlan0): supplicant management interface state: 4way_handshake -> completed
+Dec 04 23:20:25 mb010 NetworkManager[4953]: <info>  [1796422825.1568] device (wlan0): state change: config -> ip-config (reason 'none', managed-type: 'full')
+Dec 04 23:20:25 mb010 NetworkManager[4953]: <info>  [1796422825.1625] dhcp4 (wlan0): activation: beginning transaction (timeout in 45 seconds)
+Dec 04 23:20:25 mb010 kernel: [22:20:25.171061][dhd][wlan]dhd_prot_flow_ring_create: Send Flow Create Req flow ID 41 for peer <REDACTED_MAC> prio 0 ifindex 0 items 2048
+Dec 04 23:20:25 mb010 kernel: [22:20:25.172051][dhd][wlan]dhd_prot_flow_ring_create_response_process: Flow Create Response status = 0 Flow 41
+Dec 04 23:20:25 mb010 systemd-resolved[3352]: wlan0: Bus client set default route setting: no
+Dec 04 23:20:25 mb010 kernel: Bluetooth: hci0: BCM: Streamed 500 patchram chunks...
+Dec 04 23:20:26 mb010 NetworkManager[4953]: <info>  [1796422826.8557] dhcp6 (wlan0): activation: beginning transaction (timeout in 45 seconds)
+Dec 04 23:20:26 mb010 NetworkManager[4953]: <info>  [1796422826.8650] policy: set 'MINDSTORMS' (wlan0) as default for IPv6 routing and DNS
+Dec 04 23:20:26 mb010 NetworkManager[4953]: <info>  [1796422826.8702] dhcp6 (wlan0): state changed new lease
+Dec 04 23:20:26 mb010 systemd-resolved[3352]: wlan0: Bus client set default route setting: yes
+Dec 04 23:20:26 mb010 systemd-resolved[3352]: wlan0: Bus client set DNS server list to: <REDACTED_IPV6>, <REDACTED_IPV6>
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.1824] dhcp4 (wlan0): state changed new lease, address=192.168.178.151, acd pending
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.3711] dhcp4 (wlan0): state changed new lease, address=192.168.178.151
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.3835] policy: set 'MINDSTORMS' (wlan0) as default for IPv4 routing and DNS
+Dec 04 23:20:27 mb010 systemd-resolved[3352]: wlan0: Bus client set search domain list to: fritz.box
+Dec 04 23:20:27 mb010 systemd-resolved[3352]: wlan0: Bus client set DNS server list to: 192.168.178.1, <REDACTED_IPV6>, <REDACTED_IPV6>
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.3951] device (wlan0): state change: ip-config -> ip-check (reason 'none', managed-type: 'full')
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.4067] device (wlan0): state change: ip-check -> secondaries (reason 'none', managed-type: 'full')
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.4071] device (wlan0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.4090] manager: NetworkManager state is now CONNECTED_SITE
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.4308] device (wlan0): Activation: successful, device activated.
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.4324] manager: NetworkManager state is now CONNECTED_GLOBAL
+Dec 04 23:20:27 mb010 NetworkManager[4953]: <info>  [1796422827.4331] manager: startup complete
+Dec 04 23:20:27 mb010 systemd[1]: Finished Network Manager Wait Online.
+Dec 04 23:20:27 mb010 systemd[1]: Reached target Network is Online.
+Dec 04 23:20:27 mb010 systemd[1]: Starting Google Tensor GS101 NAT and Forwarding Persistence Service...
+Dec 04 23:20:27 mb010 sh[6126]: net.ipv4.ip_forward = 1
+Dec 04 23:20:27 mb010 systemd[1]: Finished Google Tensor GS101 NAT and Forwarding Persistence Service.
+Dec 04 23:20:27 mb010 systemd[1]: Reached target Multi-User System.
+Dec 04 23:20:27 mb010 systemd[1]: Reached target Graphical Interface.
+Dec 04 23:20:27 mb010 systemd[1]: Startup finished in 1min 2.838s (kernel) + 12.079s (userspace) = 1min 14.918s.
+Dec 04 23:20:32 mb010 phosh[5077]: Giving up connecting to PipeWire, not tracking cameras
+Dec 04 23:20:33 mb010 sshd-session.pam[6155]: Accepted publickey for user from 172.16.42.2 port 33444 ssh2: ED25519 SHA256:lIwr0iSGOHJs8R7DI7eNqzXqAW60AmDq1EyVlH75Hiw
+Dec 04 23:20:33 mb010 sshd-session.pam[6155]: pam_unix(sshd:session): session opened for user user(uid=10000) by (uid=0)
+Dec 04 23:20:33 mb010 systemd-logind[4833]: New session 'c3' of user 'user' with class 'user' and type 'tty'.
+Dec 04 23:20:33 mb010 systemd[1]: Started Session c3 of User user.
+Dec 04 23:20:33 mb010 sshd-session.pam[6155]: gkr-pam: couldn't unlock the login keyring.
+Dec 04 23:20:33 mb010 sudo[6168]:     user : PWD=/home/user ; USER=root ; COMMAND=/usr/sbin/sh -c 'sync; rm -f /tmp/rtcwake.out; systemd-run --unit=gs101-rtcwake sh -c "sleep 1; rtcwake -m freeze -s 5 > /tmp/rtcwake.out 2>&1"'
+Dec 04 23:20:33 mb010 kernel: Bluetooth: hci0: BCM: Streamed 1000 patchram chunks...
+Dec 04 23:20:33 mb010 systemd[1]: Started [systemd-run] /usr/sbin/sh -c "sleep 1; rtcwake -m freeze -s 5 > /tmp/rtcwake.out 2>&1".
+Dec 04 23:20:33 mb010 sshd-session.pam[6159]: Received disconnect from 172.16.42.2 port 33444:11: disconnected by user
+Dec 04 23:20:33 mb010 sshd-session.pam[6159]: Disconnected from user user 172.16.42.2 port 33444
+Dec 04 23:20:33 mb010 sshd-session.pam[6155]: pam_unix(sshd:session): session closed for user user
+Dec 04 23:20:33 mb010 systemd[1]: session-c3.scope: Deactivated successfully.
+Dec 04 23:20:33 mb010 systemd-logind[4833]: Removed session c3.
+=== JOURNAL_CUR_EXYNOS_PM ===
+Dec 05 09:38:33 mb010 kernel: Kernel command line: clocksource=arch_sys_counter root=/dev/ram0 firmware_class.path=/vendor/firmware reserve-fimc=0xffffff90f9fe0000 clk_ignore_unused loop.max_part=7 coherent_pool=4M no_console_suspend softlockup_panic=1 loglevel=8 regulator_ignore_unused fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults loglevel=4 clk_ignore_unused regulator_ignore_unused loop.max_part=7 fbcon=font:TER16x32 consoleblank=0 pmos_boot_uuid=dcca49fa-fc71-498e-9f4f-09f2b80edaf1 pmos_root_uuid=0bcaadf4-9a11-4422-9a03-e297f1e97aaf pmos_rootfsopts=defaults pmos.debug-shell console=null exynos_drm.panel_name=samsung-s6e3hc3 tcpci_max77759.conf_sbu=0 ufs_pixel_fips140.fips_first_lba=30086 ufs_pixel_fips140.fips_last_lba=30597 ufs_pixel_fips140.fips_lu=0 ufs_pixel_fips140.use_hw_keys=true id_aa64mmfr1.vh=0 kvm-arm.mode=nvhe  bootconfig console=tty0
+Dec 05 09:38:33 mb010 kernel: exynos-ufshc 14700000.ufs: ufshcd_populate_vreg: Unable to find vdd-hba-supply regulator, assuming enabled
+Dec 05 09:38:33 mb010 kernel: exynos-ufshc 14700000.ufs: ufshcd_populate_vreg: unable to find vcc-max-microamp
+Dec 05 09:38:33 mb010 kernel: exynos-ufshc 14700000.ufs: ufshcd_populate_vreg: Unable to find vccq-supply regulator, assuming enabled
+Dec 05 09:38:33 mb010 kernel: exynos-ufshc 14700000.ufs: ufshcd_populate_vreg: Unable to find vccq2-supply regulator, assuming enabled
+Dec 05 09:38:33 mb010 kernel: scsi host0: ufshcd
+Dec 05 09:38:33 mb010 kernel: exynos-ufshc 14700000.ufs: Power mode changed to : FAST series_B G_4 L_2
+Dec 05 09:38:33 mb010 kernel: exynos-pcie: trimming pinctrl-0 from 20 to 8 bytes to drop overlay anchors
+Dec 05 09:38:33 mb010 kernel: s5m-rtc s2mpg10-rtc: registered as rtc0
+Dec 05 09:38:33 mb010 kernel: s5m-rtc s2mpg10-rtc: setting system clock to 2026-12-05T08:37:30 UTC (1796459850)
+Dec 05 09:38:33 mb010 kernel: s2mpg10-gpio: Failed to locate of_node [id: -1]
+Dec 05 09:38:33 mb010 kernel: exynos-pcie 14520000.pcie: host bridge /soc@0/pcie@14520000 ranges:
+Dec 05 09:38:33 mb010 kernel: exynos-pcie 14520000.pcie:      MEM 0x0060000000..0x0060feffff -> 0x0060000000
+Dec 05 09:38:33 mb010 kernel: exynos-pcie 14520000.pcie: iATU: unroll T, 3 ob, 5 ib, align 4K, limit 4G
+Dec 05 09:38:33 mb010 kernel: exynos-pcie 14520000.pcie: Link UP: LTSSM state L0 (0x11) in 9 loops (~0 ms)
+Dec 05 09:38:33 mb010 kernel: exynos-pcie 14520000.pcie: PCIe Gen.2 x1 link up
+Dec 05 09:38:33 mb010 kernel: exynos-pcie 14520000.pcie: PCI host bridge to bus 0000:00
+Dec 05 09:38:33 mb010 kernel: pci 0000:00:00.0: [144d:a5a5] type 01 class 0x060400 PCIe Root Port
+Dec 05 09:38:33 mb010 kernel: pci 0000:01:00.0: [14e4:4441] type 00 class 0x028000 PCIe Endpoint
+Dec 05 09:38:33 mb010 kernel: pcie_pme 0000:00:00.0:pcie001: probe with driver pcie_pme failed with error -22
+Dec 05 09:38:33 mb010 kernel: aer 0000:00:00.0:pcie002: error -EINVAL: request_irq(139) aer_irq aer_isr aerdrv
+Dec 05 09:38:33 mb010 kernel: pcieport 0000:00:00.0: AER: request AER IRQ 139 failed
+Dec 05 09:38:33 mb010 kernel: aer 0000:00:00.0:pcie002: probe with driver aer failed with error -22
+Dec 05 09:38:33 mb010 kernel: pcie_bwctrl 0000:00:00.0:pcie010: probe with driver pcie_bwctrl failed with error -22
+Dec 05 09:38:35 mb010 kernel: [08:38:35.306268][dhd][wlan]dhdpcie_init: can't find adapter info for this chip
+Dec 05 09:38:35 mb010 kernel: pcieh 0000:01:00.0: enabling device (0000 -> 0002)
+Dec 05 09:38:35 mb010 kernel: [08:38:35.306710][dhd][wlan]dhdpcie_cto_init: ctoctrl(0x8a049fb6) enable/disable 1 for chipid(0x4389)
+Dec 05 09:38:35 mb010 kernel: [08:38:35.316007][dhd][wlan]dhdpcie_bus_attach: making DHD_BUS_DOWN
+Dec 05 09:38:35 mb010 kernel: [08:38:35.316010][dhd][wlan]dhdpcie_chip_support_msi: buscorerev=72 chipid=0x4389
+Dec 05 09:38:35 mb010 kernel: [08:38:35.316016][dhd][wlan]dhdpcie_init: rc_dev from dev->bus->self (144d:a5a5) is 00000000d861b6e3
+Dec 05 09:38:35 mb010 kernel: [08:38:35.316107][dhd][wlan]dhdpcie_init: rc_ep_aspm_cap: 1 rc_ep_l1ss_cap: 1
+Dec 05 09:38:35 mb010 kernel: [08:38:35.571717][dhd][wlan]dhdpcie_cto_init: ctoctrl(0x8a049fb6) enable/disable 1 for chipid(0x4389)
+Dec 05 09:38:35 mb010 kernel: [08:38:35.572772][dhd][wlan]dhd_dump_pcie_slave_wrapper_regs: ##### Dumping PCIe slave wrapper regs #####
+Dec 05 09:38:35 mb010 kernel: [08:38:35.572859][dhd][wlan]dhd_dump_pcie_slave_wrapper_regs: ##### ##### #####
+Dec 05 09:38:35 mb010 kernel: [08:38:35.574419][dhd][wlan]dhdpcie_download_code_file: dhd_tcm_test_enable 0, dhd_tcm_test_status 0, dhd_tcm_test_mode 2
+Dec 05 09:38:35 mb010 kernel: [08:38:35.574435][dhd][wlan]dhdpcie_download_code_file: download firmware fw_bcmdhd.bin
+Dec 05 09:38:35 mb010 kernel: [08:38:35.986615][dhd][wlan]dhdpcie_bus_write_vars: Download, Upload and compare of NVRAM succeeded.
+Dec 05 09:38:35 mb010 kernel: [08:38:35.987388][dhd][wlan]dhdpcie_bus_download_state: Took ARM out of Reset
+Dec 05 09:38:36 mb010 kernel: [08:38:36.550845][dhd][wlan]dhdpcie_readshared: addr=0x3eb1d8 nvram_csm=0xeb3714c8
+Dec 05 09:38:36 mb010 kernel: [08:38:36.550925][dhd][wlan]PCIe shared addr (0x003eb1d8) read took 510000 usec before dongle is ready
+Dec 05 09:38:36 mb010 kernel: [08:38:36.551295][dhd][wlan]dhdpcie_readshared: max H2D queues 40
+Dec 05 09:38:36 mb010 kernel: pcieh 0000:01:00.0: Direct firmware load for filter_ie failed with error -2
+Dec 05 09:38:36 mb010 kernel: [08:38:36.683055][dhd][wlan]dhd_optimised_preinit_ioctls: d3_hostwake_delay IOVAR not present, proceed
+Dec 05 09:38:36 mb010 kernel: pcieh 0000:01:00.0: Direct firmware load for sarconfig.info failed with error -2
+Dec 05 09:38:37 mb010 kernel: pcieh 0000:01:00.0: Direct firmware load for sarconfig.info failed with error -2
+Dec 05 09:38:38 mb010 phoc[5042]: [backend/drm/drm.c:312] Found 1 DRM CRTCs
+Dec 05 09:38:38 mb010 gnome-session-service[5103]: App org.gnome.SettingsDaemon.Smartcard.desktop sets X-GNOME-Autostart-Phase, but gnome-session no longer manages session services
+Dec 05 09:38:40 mb010 systemd[5043]: Starting GNOME keyboard shortcuts service...
+Dec 05 09:38:40 mb010 systemd[5043]: Starting GNOME smartcard service...
+Dec 05 09:38:40 mb010 systemd[5043]: Started GNOME smartcard service.
+Dec 05 09:38:40 mb010 systemd[5043]: Reached target GNOME smartcard target.
+Dec 05 09:38:40 mb010 systemd[5043]: Started GNOME keyboard shortcuts service.
+Dec 05 09:38:40 mb010 systemd[5043]: Reached target GNOME keyboard shortcuts target.
+Dec 05 09:38:41 mb010 kernel: pcieh 0000:01:00.0: Direct firmware load for sarconfig.info failed with error -2
+Dec 05 09:38:49 mb010 sudo[6255]:     user : PWD=/home/user ; USER=root ; COMMAND=/usr/sbin/journalctl -b -g exynos-pmu|wake|rtc|s2mpg10|ufs|dwc3|pcie --no-pager
+=== INTERRUPTS_RTC_KEY ===
+  10:          0          0          0          0          0          0          0          0  GICv3                    785 Level     mct_comp_irq
+  11:       5294          0          0          0          0          0          0          0  GICv3                    789 Level     mct_tick0
+  12:          0       1159          0          0          0          0          0          0  GICv3                    790 Level     mct_tick1
+  13:          0          0       1797          0          0          0          0          0  GICv3                    791 Level     mct_tick2
+  14:          0          0          0        909          0          0          0          0  GICv3                    792 Level     mct_tick3
+  15:          0          0          0          0       5441          0          0          0  GICv3                    793 Level     mct_tick4
+  16:          0          0          0          0          0       5418          0          0  GICv3                    794 Level     mct_tick5
+  17:          0          0          0          0          0          0       1121          0  GICv3                    795 Level     mct_tick6
+  18:          0          0          0          0          0          0          0       1185  GICv3                    796 Level     mct_tick7
+  20:       2497       2022       2195       1934       3104       3187       3306       3563  GICv3                     30 Level     arch_timer
+ 124:        539          0          0          0          0          0          0          0  GICv3                    495 Level     dwc3
+ 125:          0          0          0          0          0          0          0          0  GICv3                     23 Level     arm-pmu, arm-pmu, arm-pmu
+ 132:          0          0          0          0          0          0          0          0  gpa0                       6 Level     s2mpg10
+ 133:          0          0          0          0          0          0          0          0  s2mpg10                    0 Edge      s2mpg10-pmic
+ 134:          0          0          0          0          0          0          0          0  gpa0                       7 Level     s2mpg11
+ 135:          0          0          0          0          0          0          0          0  s2mpg10-pmic              10 Edge      rtc-alarm0
+ 136:          0          0          0          0          0          0          0          0  s2mpg11                    0 Edge      s2mpg11-pmic
+ 143:        617          0          0          0          0          0          0          0  DW-PCI-MSI-0000:01:00.0    0 Edge      dhdpcie:0000:01:00.0
