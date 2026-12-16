@@ -8,6 +8,7 @@
 #include <linux/delay.h>
 #include <linux/interrupt.h>
 #include <linux/iopoll.h>
+#include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
 #include <linux/of_graph.h>
@@ -18,6 +19,7 @@
 #include <drm/drm_atomic_helper.h>
 #include <drm/drm_bridge.h>
 #include <drm/drm_bridge_connector.h>
+#include <drm/drm_encoder.h>
 #include <drm/drm_mipi_dsi.h>
 #include <drm/drm_modes.h>
 #include <drm/drm_of.h>
@@ -27,7 +29,7 @@
 #include "cal/regs-dsim.h"
 #include "gs101_drm_drv.h"
 
-#define GS101_DSIM_XFER_TIMEOUT_MS	50
+#define GS101_DSIM_XFER_TIMEOUT_MS	200
 
 static inline struct gs101_dsim *host_to_dsim(struct mipi_dsi_host *host)
 {
@@ -97,6 +99,11 @@ static void gs101_dsim_configure_default(struct gs101_dsim *dsim,
 	dsim->clks.esc_clk = 20;
 }
 
+static void gs101_dsim_put_axip_clk(void *data)
+{
+	clk_put(data);
+}
+
 static int gs101_dsim_power_on(struct gs101_dsim *dsim)
 {
 	int ret;
@@ -107,10 +114,21 @@ static int gs101_dsim_power_on(struct gs101_dsim *dsim)
 		return 0;
 	}
 
+	if (dsim->axip_clk) {
+		ret = clk_prepare_enable(dsim->axip_clk);
+		if (ret) {
+			dev_err(dsim->dev, "axip_clk prepare_enable failed: %d\n", ret);
+			mutex_unlock(&dsim->lock);
+			return ret;
+		}
+	}
+
 	if (dsim->hw_clks && dsim->num_hw_clks > 0) {
 		ret = clk_bulk_prepare_enable(dsim->num_hw_clks, dsim->hw_clks);
 		if (ret) {
 			dev_err(dsim->dev, "clk_bulk_prepare_enable failed: %d\n", ret);
+			if (dsim->axip_clk)
+				clk_disable_unprepare(dsim->axip_clk);
 			mutex_unlock(&dsim->lock);
 			return ret;
 		}
@@ -124,20 +142,24 @@ static int gs101_dsim_power_on(struct gs101_dsim *dsim)
 		if (ret) {
 			if (dsim->hw_clks && dsim->num_hw_clks > 0)
 				clk_bulk_disable_unprepare(dsim->num_hw_clks, dsim->hw_clks);
+			if (dsim->axip_clk)
+				clk_disable_unprepare(dsim->axip_clk);
 			mutex_unlock(&dsim->lock);
 			return ret;
 		}
 	}
 
-	dsim->enabled = true;
 	dsim_reg_init(dsim->id, &dsim->config, &dsim->clks, true);
 	dsim_reg_start(dsim->id);
+	WRITE_ONCE(dsim->enabled, true);
+	enable_irq(dsim->irq);
 	mutex_unlock(&dsim->lock);
 	return 0;
 }
 
 static void gs101_dsim_power_off(struct gs101_dsim *dsim)
 {
+	unsigned long flags;
 	u32 lanes;
 
 	mutex_lock(&dsim->lock);
@@ -147,8 +169,12 @@ static void gs101_dsim_power_off(struct gs101_dsim *dsim)
 	}
 
 	lanes = (1U << (dsim->config.data_lane_cnt + 1)) - 1;
-	dsim->enabled = false;
 	dsim_reg_stop(dsim->id, lanes);
+	disable_irq(dsim->irq);
+
+	spin_lock_irqsave(&dsim->slock, flags);
+	WRITE_ONCE(dsim->enabled, false);
+	spin_unlock_irqrestore(&dsim->slock, flags);
 
 	if (dsim->phy)
 		phy_power_off(dsim->phy);
@@ -158,6 +184,9 @@ static void gs101_dsim_power_off(struct gs101_dsim *dsim)
 
 	if (dsim->hw_clks && dsim->num_hw_clks > 0)
 		clk_bulk_disable_unprepare(dsim->num_hw_clks, dsim->hw_clks);
+
+	if (dsim->axip_clk)
+		clk_disable_unprepare(dsim->axip_clk);
 
 	mutex_unlock(&dsim->lock);
 }
@@ -172,17 +201,26 @@ static ssize_t gs101_dsim_host_transfer(struct mipi_dsi_host *host,
 	u32 val;
 	int ret;
 
-	if (!dsim->enabled) {
-		ret = gs101_dsim_power_on(dsim);
-		if (ret)
-			return ret;
-	}
-
 	ret = mipi_dsi_create_packet(&packet, msg);
 	if (ret)
 		return ret;
 
 	mutex_lock(&dsim->lock);
+
+	if (dsim->unbinding || !dsim->panel_attached) {
+		mutex_unlock(&dsim->lock);
+		return -ENODEV;
+	}
+
+	if (!dsim->enabled) {
+		mutex_unlock(&dsim->lock);
+		return -ESHUTDOWN;
+	}
+
+	/* Allow any in-flight command-mode frame transfer to finish before DCS */
+	readl_poll_timeout(dsim->regs + DSIM_MIPI_STATUS, val,
+			   !(val & DSIM_MIPI_STATUS_FRM_PROCESSING),
+			   100, 50000);
 
 	dsim_reg_set_cmd_transfer_mode(dsim->id,
 				       !!(msg->flags & MIPI_DSI_MSG_USE_LPM));
@@ -220,6 +258,34 @@ static ssize_t gs101_dsim_host_transfer(struct mipi_dsi_host *host,
 						val & DSIM_FIFOCTRL_EMPTY_PH_SFR,
 						10, 5000);
 		if (ret) {
+			dev_err_ratelimited(dsim->dev,
+					    "dsim%u ph timeout (type=0x%02x len=%zu): ls1=0x%x mipi=0x%x dphy=0x%x cfg=0x%x int=0x%x fifo=0x%x cmd=0x%x\n",
+					    dsim->id, msg->type, msg->tx_len,
+					    readl(dsim->regs + DSIM_LINK_STATUS1),
+					    readl(dsim->regs + DSIM_MIPI_STATUS),
+					    readl(dsim->regs + DSIM_DPHY_STATUS),
+					    readl(dsim->regs + DSIM_CONFIG),
+					    readl(dsim->regs + DSIM_INTSRC),
+					    readl(dsim->regs + DSIM_FIFOCTRL),
+					    readl(dsim->regs + DSIM_CMD_STATUS));
+			mutex_unlock(&dsim->lock);
+			return -ETIMEDOUT;
+		}
+	}
+
+	if (packet.payload_length > 0 &&
+	    !wait_for_completion_timeout(&dsim->pl_wr_comp,
+					 msecs_to_jiffies(GS101_DSIM_XFER_TIMEOUT_MS))) {
+		ret = readl_poll_timeout_atomic(dsim->regs + DSIM_FIFOCTRL, val,
+						val & DSIM_FIFOCTRL_EMPTY_PL_SFR,
+						10, 5000);
+		if (ret) {
+			dev_err_ratelimited(dsim->dev,
+					    "dsim%u pl timeout (type=0x%02x len=%zu): mipi=0x%x fifo=0x%x cmd=0x%x\n",
+					    dsim->id, msg->type, msg->tx_len,
+					    readl(dsim->regs + DSIM_MIPI_STATUS),
+					    readl(dsim->regs + DSIM_FIFOCTRL),
+					    readl(dsim->regs + DSIM_CMD_STATUS));
 			mutex_unlock(&dsim->lock);
 			return -ETIMEDOUT;
 		}
@@ -234,7 +300,9 @@ static int gs101_dsim_host_attach(struct mipi_dsi_host *host,
 {
 	struct gs101_dsim *dsim = host_to_dsim(host);
 
+	mutex_lock(&dsim->lock);
 	dsim->config.data_lane_cnt = device->lanes ?: 4;
+	dsim->config.no_eot_packet = !!(device->mode_flags & MIPI_DSI_MODE_NO_EOT_PACKET);
 	if (device->dsc) {
 		dsim->config.dsc.enabled = true;
 		dsim->config.dsc.dsc_count = 2;
@@ -243,6 +311,8 @@ static int gs101_dsim_host_attach(struct mipi_dsi_host *host,
 		dsim->config.dsc.slice_height = device->dsc->slice_height ?: 52;
 		dsim->config.dsc.cfg = device->dsc;
 	}
+	dsim->panel_attached = true;
+	mutex_unlock(&dsim->lock);
 
 	return 0;
 }
@@ -250,6 +320,12 @@ static int gs101_dsim_host_attach(struct mipi_dsi_host *host,
 static int gs101_dsim_host_detach(struct mipi_dsi_host *host,
 				  struct mipi_dsi_device *device)
 {
+	struct gs101_dsim *dsim = host_to_dsim(host);
+
+	mutex_lock(&dsim->lock);
+	dsim->panel_attached = false;
+	mutex_unlock(&dsim->lock);
+
 	return 0;
 }
 
@@ -306,14 +382,26 @@ static const struct drm_bridge_funcs gs101_dsim_bridge_funcs = {
 	.atomic_post_disable = gs101_dsim_bridge_post_disable,
 };
 
+static const struct drm_encoder_funcs gs101_dsim_encoder_funcs = {
+	.destroy = drm_encoder_cleanup,
+};
+
 static int gs101_dsim_bind(struct device *dev, struct device *master, void *data)
 {
 	struct gs101_dsim *dsim = dev_get_drvdata(dev);
 	struct drm_device *drm = data;
 	struct gs101_drm_priv *priv = container_of(drm, struct gs101_drm_priv, drm);
 	struct drm_connector *connector;
-	struct drm_panel *panel;
+	struct drm_panel *panel = NULL;
+	struct module *panel_owner = NULL;
 	int ret;
+
+	mutex_lock(&dsim->lock);
+	dsim->unbinding = false;
+	mutex_unlock(&dsim->lock);
+	dsim->panel = NULL;
+	dsim->panel_owner = NULL;
+	dsim->panel_bridge = NULL;
 
 	ret = drm_of_find_panel_or_bridge(dev->of_node, 1, 0, &panel,
 					  &dsim->panel_bridge);
@@ -325,45 +413,101 @@ static int gs101_dsim_bind(struct device *dev, struct device *master, void *data
 			panel = of_drm_find_panel(child);
 			if (!IS_ERR(panel)) {
 				of_node_put(child);
-				dsim->panel_bridge = devm_drm_panel_bridge_add(dev, panel);
-				ret = PTR_ERR_OR_ZERO(dsim->panel_bridge);
+				ret = 0;
 				break;
 			}
+			ret = PTR_ERR(panel);
+			panel = NULL;
 		}
 		if (ret)
 			return ret;
-	} else if (panel) {
+	}
+
+	if (panel) {
+		if (panel->dev && panel->dev->driver && panel->dev->driver->owner) {
+			panel_owner = panel->dev->driver->owner;
+			if (!try_module_get(panel_owner)) {
+				drm_panel_put(panel);
+				return -ENODEV;
+			}
+		}
+
 		dsim->panel_bridge = devm_drm_panel_bridge_add(dev, panel);
-		if (IS_ERR(dsim->panel_bridge))
-			return PTR_ERR(dsim->panel_bridge);
+		if (IS_ERR(dsim->panel_bridge)) {
+			ret = PTR_ERR(dsim->panel_bridge);
+			dsim->panel_bridge = NULL;
+			if (panel_owner)
+				module_put(panel_owner);
+			drm_panel_put(panel);
+			return ret;
+		}
+
+		/*
+		 * Keep an explicit drm_panel reference across the DSIM bind
+		 * lifetime and release the lookup reference from of_drm_find_panel().
+		 */
+		dsim->panel = drm_panel_get(panel);
+		dsim->panel_owner = panel_owner;
+		drm_panel_put(panel);
 	}
 
 	dsim->encoder.possible_crtcs = BIT(0);
-	ret = drm_encoder_init(drm, &dsim->encoder, NULL, DRM_MODE_ENCODER_DSI,
-			       "gs101-dsi-%u", dsim->id);
+	ret = drm_encoder_init(drm, &dsim->encoder, &gs101_dsim_encoder_funcs,
+			       DRM_MODE_ENCODER_DSI, "gs101-dsi-%u", dsim->id);
 	if (ret)
-		return ret;
+		goto err_put_panel;
 
 	ret = drm_bridge_attach(&dsim->encoder, &dsim->bridge, NULL,
 				DRM_BRIDGE_ATTACH_NO_CONNECTOR);
 	if (ret)
-		return ret;
+		goto err_encoder_cleanup;
 
 	connector = drm_bridge_connector_init(drm, &dsim->encoder);
-	if (IS_ERR(connector))
-		return PTR_ERR(connector);
+	if (IS_ERR(connector)) {
+		ret = PTR_ERR(connector);
+		goto err_encoder_cleanup;
+	}
 
 	drm_connector_attach_encoder(connector, &dsim->encoder);
 	priv->dsim = dsim;
 
 	return 0;
+
+err_encoder_cleanup:
+	drm_encoder_cleanup(&dsim->encoder);
+err_put_panel:
+	if (dsim->panel) {
+		drm_panel_put(dsim->panel);
+		dsim->panel = NULL;
+	}
+	if (dsim->panel_owner) {
+		module_put(dsim->panel_owner);
+		dsim->panel_owner = NULL;
+	}
+	return ret;
 }
 
 static void gs101_dsim_unbind(struct device *dev, struct device *master, void *data)
 {
 	struct gs101_dsim *dsim = dev_get_drvdata(dev);
+	struct drm_device *drm = data;
+	struct gs101_drm_priv *priv = container_of(drm, struct gs101_drm_priv, drm);
+
+	mutex_lock(&dsim->lock);
+	dsim->unbinding = true;
+	mutex_unlock(&dsim->lock);
 
 	gs101_dsim_power_off(dsim);
+	priv->dsim = NULL;
+
+	if (dsim->panel) {
+		drm_panel_put(dsim->panel);
+		dsim->panel = NULL;
+	}
+	if (dsim->panel_owner) {
+		module_put(dsim->panel_owner);
+		dsim->panel_owner = NULL;
+	}
 }
 
 static const struct component_ops gs101_dsim_comp_ops = {
@@ -438,6 +582,29 @@ static int gs101_dsim_probe(struct platform_device *pdev)
 	if (dsim->num_hw_clks < 0)
 		dsim->num_hw_clks = 0;
 
+	/*
+	 * Ensure DPU APB bridge clock stays active through post_disable()
+	 * even if booting with an older DTB where dsi0 omits the "axip" clock.
+	 */
+	if (of_property_match_string(dev->of_node, "clock-names", "axip") < 0) {
+		struct device_node *decon_np =
+			of_find_compatible_node(NULL, NULL, "samsung,exynos-decon");
+
+		if (decon_np) {
+			struct clk *axip = of_clk_get_by_name(decon_np, "axip");
+
+			of_node_put(decon_np);
+			if (!IS_ERR(axip)) {
+				ret = devm_add_action_or_reset(dev,
+							       gs101_dsim_put_axip_clk,
+							       axip);
+				if (ret)
+					return ret;
+				dsim->axip_clk = axip;
+			}
+		}
+	}
+
 	dsim->phy = devm_phy_optional_get(dev, "dsim_dphy");
 	if (IS_ERR(dsim->phy))
 		return PTR_ERR(dsim->phy);
@@ -454,7 +621,7 @@ static int gs101_dsim_probe(struct platform_device *pdev)
 	if (dsim->irq < 0)
 		return dsim->irq;
 
-	ret = devm_request_irq(dev, dsim->irq, gs101_dsim_irq, 0,
+	ret = devm_request_irq(dev, dsim->irq, gs101_dsim_irq, IRQF_NO_AUTOEN,
 			       dev_name(dev), dsim);
 	if (ret)
 		return ret;
@@ -499,6 +666,8 @@ static void gs101_dsim_remove(struct platform_device *pdev)
 
 	component_del(&pdev->dev, &gs101_dsim_comp_ops);
 	mipi_dsi_host_unregister(&dsim->dsi_host);
+	if (dsim->phy)
+		phy_exit(dsim->phy);
 }
 
 static const struct of_device_id gs101_dsim_of_match[] = {

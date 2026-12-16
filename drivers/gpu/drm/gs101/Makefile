@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-ccflags-y += -I$(srctree)/$(src)/cal
+ccflags-y += -I$(src)/cal
 
 gs101-drm-y := \
 	cal/decon_reg.o \

@@ -2231,8 +2231,9 @@
 				 <&cmu_dpu CLK_GOUT_DPU_CLK_DPU_OSCCLK_CLK>,
 				 <&cmu_dpu CLK_GOUT_DPU_CLK_DPU_BUSD_CLK>,
 				 <&cmu_dpu CLK_GOUT_DPU_CLK_DPU_BUSP_CLK>,
-				 <&cmu_dpu CLK_GOUT_DPU_SYSREG_DPU_PCLK>;
-			clock-names = "pclk", "oscclk", "busd", "busp", "sysreg";
+				 <&cmu_dpu CLK_GOUT_DPU_SYSREG_DPU_PCLK>,
+				 <&cmu_dpu CLK_GOUT_DPU_LHM_AXI_P_DPU_I_CLK>;
+			clock-names = "pclk", "oscclk", "busd", "busp", "sysreg", "axip";
 			phys = <&mipi_phy_dsim0 0>;
 			phy-names = "dsim_dphy";
 			pinctrl-names = "hw_te_on", "hw_te_off";

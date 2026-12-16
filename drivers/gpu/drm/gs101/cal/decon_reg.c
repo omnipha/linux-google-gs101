@@ -713,7 +713,7 @@ static void dsc_reg_set_pps_44_57_rc_buf_thresh(u32 id, u32 dsc_id,
 
 		if (!val)
 			continue;
-		offset += i;
+		offset = i;
 		dsc_write(id, DSC_PPS44_47(dsc_id) + offset, val);
 	}
 
@@ -1470,7 +1470,7 @@ static int decon_reg_stop_perframe_dsi(u32 id, struct decon_config *config,
 {
 	int ret = 0;
 	/* timeout_us : 1000000us / fps + 50% margin */
-	const int timeout_us = DIV_ROUND_UP(USEC_PER_SEC * 15, fps * 10);
+	const int timeout_us = DIV_ROUND_UP(USEC_PER_SEC * 15, (fps ?: 60) * 10);
 
 	cal_log_debug(id, "%s +\n", __func__);
 
@@ -1509,7 +1509,7 @@ static int decon_reg_stop_perframe_dp(u32 id, u32 fps)
 static int decon_reg_stop_inst_dsi(u32 id, struct decon_config *config, u32 fps)
 {
 	int ret = 0;
-	const int timeout_us = DIV_ROUND_UP(USEC_PER_SEC * 15, fps * 10);
+	const int timeout_us = DIV_ROUND_UP(USEC_PER_SEC * 15, (fps ?: 60) * 10);
 
 	cal_log_debug(id, "%s +\n", __func__);
 
@@ -1934,7 +1934,7 @@ int decon_reg_stop(u32 id, struct decon_config *config, bool rst, u32 fps)
 		}
 	}
 
-	/* assert reset when stopped normally or requested */
+	/* Assert reset only after DECON has stopped cleanly to avoid AXI/DMA stalls */
 	if (!ret && rst)
 		decon_reg_reset(id);
 

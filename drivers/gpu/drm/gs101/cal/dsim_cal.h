@@ -191,6 +191,7 @@ struct dsim_reg_config {
 	unsigned int		mres_mode;
 	unsigned int		cmd_underrun_cnt[MAX_RES_NUMBER];
 	unsigned int		bpp;
+	bool			no_eot_packet;
 	unsigned int num_dphy_diags;
 	struct dsim_dphy_diag *dphy_diags;
 	bool			dual_dsi;

@@ -16,6 +16,7 @@
 #include <drm/drm_fbdev_dma.h>
 #include <drm/drm_gem_dma_helper.h>
 #include <drm/drm_gem_framebuffer_helper.h>
+#include <drm/drm_modeset_helper_vtables.h>
 #include <drm/drm_probe_helper.h>
 #include <drm/drm_vblank.h>
 
@@ -27,6 +28,10 @@ static const struct drm_mode_config_funcs gs101_mode_config_funcs = {
 	.fb_create = drm_gem_fb_create,
 	.atomic_check = drm_atomic_helper_check,
 	.atomic_commit = drm_atomic_helper_commit,
+};
+
+static const struct drm_mode_config_helper_funcs gs101_mode_config_helpers = {
+	.atomic_commit_tail = drm_atomic_helper_commit_tail_rpm,
 };
 
 DEFINE_DRM_GEM_DMA_FOPS(gs101_drm_fops);
@@ -66,7 +71,9 @@ static int gs101_drm_bind(struct device *dev)
 	drm->mode_config.min_height = 64;
 	drm->mode_config.max_width = 4096;
 	drm->mode_config.max_height = 4096;
+	drm->mode_config.preferred_depth = 16;
 	drm->mode_config.funcs = &gs101_mode_config_funcs;
+	drm->mode_config.helper_private = &gs101_mode_config_helpers;
 
 	/* Bind DPPs first, then DSIM, then DECON CRTC cleanly */
 	ret = component_bind_all(dev, drm);
@@ -85,6 +92,9 @@ static int gs101_drm_bind(struct device *dev)
 	if (ret)
 		dev_warn(dev, "Failed to remove simpledrm aperture: %d\n", ret);
 	dev_info(dev, "conflicting aperture cleared\n");
+
+	if (priv->decon)
+		gs101_decon_quiesce_bootloader(priv->decon);
 
 	ret = drm_dev_register(drm, 0);
 	if (ret)
@@ -111,8 +121,10 @@ static void gs101_drm_unbind(struct device *dev)
 
 	drm_dev_unregister(drm);
 	drm_kms_helper_poll_fini(drm);
+	drm_atomic_helper_shutdown(drm);
 	component_unbind_all(dev, drm);
 	drm_mode_config_cleanup(drm);
+	dev_set_drvdata(dev, NULL);
 }
 
 static const struct component_master_ops gs101_drm_master_ops = {
@@ -161,9 +173,18 @@ static void gs101_drm_platform_remove(struct platform_device *pdev)
 	component_master_del(&pdev->dev, &gs101_drm_master_ops);
 }
 
+static void gs101_drm_platform_shutdown(struct platform_device *pdev)
+{
+	struct gs101_drm_priv *priv = dev_get_drvdata(&pdev->dev);
+
+	if (priv)
+		drm_atomic_helper_shutdown(&priv->drm);
+}
+
 static struct platform_driver gs101_drm_platform_driver = {
 	.probe = gs101_drm_platform_probe,
 	.remove = gs101_drm_platform_remove,
+	.shutdown = gs101_drm_platform_shutdown,
 	.driver = {
 		.name = "gs101-drm",
 	},

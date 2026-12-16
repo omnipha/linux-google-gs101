@@ -42,7 +42,11 @@ struct gs101_dsim {
 	struct mipi_dsi_host dsi_host;
 	struct drm_bridge bridge;
 	struct drm_bridge *panel_bridge;
+	struct drm_panel *panel;
+	struct module *panel_owner;
 	struct drm_encoder encoder;
+	bool panel_attached;
+	bool unbinding;
 
 	void __iomem *regs;
 	void __iomem *phy_regs;
@@ -50,6 +54,7 @@ struct gs101_dsim {
 	void __iomem *ss_regs;
 	struct clk_bulk_data *hw_clks;
 	int num_hw_clks;
+	struct clk *axip_clk;
 	struct phy *phy;
 	struct pinctrl *pinctrl;
 	struct pinctrl_state *te_on;
@@ -112,5 +117,6 @@ void gs101_dpp_update_plane(struct gs101_dpp *dpp,
 			    const struct drm_plane_state *state,
 			    const struct drm_display_mode *mode);
 void gs101_dpp_disable_plane(struct gs101_dpp *dpp);
+void gs101_decon_quiesce_bootloader(struct gs101_decon *decon);
 
 #endif /* __GS101_DRM_DRV_H__ */

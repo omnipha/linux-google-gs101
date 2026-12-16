@@ -44,6 +44,17 @@
 	};
 };
 
+&reserved_memory {
+	linux,cma {
+		compatible = "shared-dma-pool";
+		reusable;
+		alloc-ranges = <0x0 0x80000000 0x70000000>;
+		size = <0x04000000>;
+		alignment = <0x200000>;
+		linux,cma-default;
+	};
+};
+
 &{/chosen} {
 	/*
 	 * The bootloader parses and rewrites this property: it strips

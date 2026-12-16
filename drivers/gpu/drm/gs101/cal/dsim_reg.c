@@ -1552,8 +1552,9 @@ static void dsim_reg_set_config(u32 id, struct dsim_reg_config *config,
 	u32 num_of_transfer;
 	int idx;
 
-	/* shadow read disable */
-	dsim_reg_enable_shadow_read(id, 1);
+	/* Keep shadow gating disabled during static bringup so all SFRs take effect immediately */
+	dsim_reg_enable_shadow(id, 0);
+	dsim_reg_enable_shadow_read(id, 0);
 
 	if (config->mode == DSIM_VIDEO_MODE)
 		dsim_reg_enable_clocklane(id, 0);
@@ -1602,12 +1603,9 @@ static void dsim_reg_set_config(u32 id, struct dsim_reg_config *config,
 	}
 
 	/* set number of lanes, eotp enable, per_frame_read, pixformat, vc_id */
-	dsim_reg_set_config_options(id, config->data_lane_cnt - 1, 1, 0,
-			DSIM_PIXEL_FORMAT_RGB24, 0);
+	dsim_reg_set_config_options(id, config->data_lane_cnt - 1,
+			!config->no_eot_packet, 0, DSIM_PIXEL_FORMAT_RGB24, 0);
 
-	/* CPSR & VIDEO MODE can be set when shadow enable on */
-	/* shadow enable */
-	dsim_reg_enable_shadow(id, 1);
 	if (config->mode == DSIM_VIDEO_MODE) {
 		dsim_reg_set_video_mode(id, DSIM_CONFIG_VIDEO_MODE);
 		dsim_reg_set_hperiod(id, config, clks);
@@ -2100,6 +2098,9 @@ void dsim_reg_init(u32 id, struct dsim_reg_config *config,
 
 #if !defined(CONFIG_BOARD_EMULATOR)
 	mutex_lock(&dphy_lock);
+	/* Stop any inherited bootloader PLL before DPHY reset so clocks/timings reconfigure cleanly */
+	if (dsim_reg_is_pll_stable(id))
+		dsim_reg_enable_pll(id, 0);
 	/* Enable DPHY reset : DPHY reset start */
 	dpu_sysreg_dphy_reset(id, 0);
 #endif

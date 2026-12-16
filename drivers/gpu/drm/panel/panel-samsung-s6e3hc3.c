@@ -34,6 +34,7 @@ struct s6e3hc3 {
 	struct regulator *vci;
 	struct regulator *vddd;
 	const struct drm_display_mode *mode;
+	bool prepared;
 	bool enabled;
 };
 
@@ -206,6 +207,7 @@ static int s6e3hc3_prepare(struct drm_panel *panel)
 	if (ret)
 		goto err_vddd;
 
+	ctx->prepared = true;
 	return 0;
 
 err_vddd:
@@ -222,6 +224,9 @@ static int s6e3hc3_enable(struct drm_panel *panel)
 	struct s6e3hc3 *ctx = to_s6e3hc3(panel);
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
 
+	if (!ctx->prepared || !ctx->dsi)
+		return -ENODEV;
+
 	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
 	if (dsi_ctx.accum_err)
 		return dsi_ctx.accum_err;
@@ -236,21 +241,39 @@ static int s6e3hc3_enable(struct drm_panel *panel)
 static int s6e3hc3_disable(struct drm_panel *panel)
 {
 	struct s6e3hc3 *ctx = to_s6e3hc3(panel);
-	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
+	int ret;
 
 	ctx->enabled = false;
-	mipi_dsi_dcs_set_display_off_multi(&dsi_ctx);
-	mipi_dsi_msleep(&dsi_ctx, 20);
-	mipi_dsi_dcs_enter_sleep_mode_multi(&dsi_ctx);
-	mipi_dsi_msleep(&dsi_ctx, 100);
+	if (!ctx->dsi || !ctx->prepared)
+		return 0;
 
-	return dsi_ctx.accum_err;
+	ret = mipi_dsi_dcs_set_display_off(ctx->dsi);
+	if (ret == -ENODEV || ret == -ESHUTDOWN)
+		return 0;
+	if (ret < 0) {
+		dev_err(&ctx->dsi->dev, "sending DCS SET_DISPLAY_OFF failed: %d\n", ret);
+		return ret;
+	}
+
+	msleep(20);
+
+	ret = mipi_dsi_dcs_enter_sleep_mode(ctx->dsi);
+	if (ret == -ENODEV || ret == -ESHUTDOWN)
+		return 0;
+	if (ret < 0) {
+		dev_err(&ctx->dsi->dev, "sending DCS ENTER_SLEEP_MODE failed: %d\n", ret);
+		return ret;
+	}
+
+	msleep(100);
+	return 0;
 }
 
 static int s6e3hc3_unprepare(struct drm_panel *panel)
 {
 	struct s6e3hc3 *ctx = to_s6e3hc3(panel);
 
+	ctx->prepared = false;
 	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
 	if (ctx->vddd)
 		regulator_disable(ctx->vddd);
@@ -294,11 +317,17 @@ static int s6e3hc3_bl_update_status(struct backlight_device *bl)
 {
 	struct s6e3hc3 *ctx = bl_get_data(bl);
 	u16 brightness = backlight_get_brightness(bl);
+	int ret;
 
-	if (!ctx->enabled)
+	if (!ctx->enabled || !ctx->prepared || !ctx->dsi ||
+	    backlight_is_blank(bl))
 		return 0;
 
-	return mipi_dsi_dcs_set_display_brightness_large(ctx->dsi, brightness);
+	ret = mipi_dsi_dcs_set_display_brightness_large(ctx->dsi, brightness);
+	if (ret == -ENODEV || ret == -ESHUTDOWN)
+		return 0;
+
+	return ret;
 }
 
 static const struct backlight_ops s6e3hc3_bl_ops = {
@@ -352,12 +381,19 @@ static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 	dsi->dsc = &ctx->dsc;
 	ctx->dsc.dsc_version_major = 1;
 	ctx->dsc.dsc_version_minor = 1;
+	ctx->dsc.line_buf_depth = 9;
 	ctx->dsc.slice_height = 52;
 	ctx->dsc.slice_width = 720;
 	ctx->dsc.slice_count = 2;
 	ctx->dsc.bits_per_component = 8;
 	ctx->dsc.bits_per_pixel = 8 << 4;
 	ctx->dsc.block_pred_enable = true;
+	ctx->dsc.convert_rgb = true;
+	drm_dsc_set_const_params(&ctx->dsc);
+	drm_dsc_set_rc_buf_thresh(&ctx->dsc);
+	drm_dsc_setup_rc_params(&ctx->dsc, DRM_DSC_1_1_PRE_SCR);
+	ctx->dsc.initial_scale_value = drm_dsc_initial_scale_value(&ctx->dsc);
+	drm_dsc_compute_rc_parameters(&ctx->dsc);
 
 	ctx->panel.prepare_prev_first = true;
 	ctx->panel.backlight = devm_backlight_device_register(
@@ -370,6 +406,7 @@ static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 
 	ret = mipi_dsi_attach(dsi);
 	if (ret) {
+		WRITE_ONCE(ctx->panel.funcs, NULL);
 		drm_panel_remove(&ctx->panel);
 		return dev_err_probe(dev, ret,
 				     "Failed to attach to DSI host\n");
@@ -383,9 +420,20 @@ static void s6e3hc3_remove(struct mipi_dsi_device *dsi)
 	struct s6e3hc3 *ctx = mipi_dsi_get_drvdata(dsi);
 	int ret;
 
+	ctx->enabled = false;
+	ctx->prepared = false;
+
 	ret = mipi_dsi_detach(dsi);
 	if (ret)
 		dev_err(&dsi->dev, "Failed to detach from DSI host: %d\n", ret);
+
+	/*
+	 * Clear funcs before removing so any live bridge/connector holding a
+	 * drm_panel reference cannot call into the driver after removal.
+	 */
+	WRITE_ONCE(ctx->panel.funcs, NULL);
+	smp_wmb();
+	ctx->dsi = NULL;
 
 	drm_panel_remove(&ctx->panel);
 }

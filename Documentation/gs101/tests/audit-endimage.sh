@@ -77,15 +77,18 @@ PY
         TMP_VB=$(mktemp -d /tmp/gs101-audit-vb-XXXXXX)
         if unpack_bootimg --boot_img "$VENDOR_BOOT" --out "$TMP_VB" >/dev/null 2>&1 && [ -f "$TMP_VB/vendor_ramdisk00" ]; then
             mkdir -p "$TMP_VB/rd"
-            lz4 -dc "$TMP_VB/vendor_ramdisk00" 2>/dev/null | (cd "$TMP_VB/rd" && cpio -idm --no-absolute-filenames --quiet '*init_functions.sh' 'etc/modprobe.d/99-gs101-bt-defer.conf' 'etc/modules-load.d/bluetooth.conf' 2>/dev/null || true)
+            lz4 -dc "$TMP_VB/vendor_ramdisk00" 2>/dev/null | (cd "$TMP_VB/rd" && if cpio --help 2>&1 | grep -q no-absolute-filenames; then cpio -idm --no-absolute-filenames --quiet '*init_functions.sh' '*init_2nd.sh' 'etc/modprobe.d/99-gs101-bt-defer.conf' 'etc/modules-load.d/bluetooth.conf'; else cpio -idmu '*init_functions.sh' '*init_2nd.sh' 'etc/modprobe.d/99-gs101-bt-defer.conf' 'etc/modules-load.d/bluetooth.conf'; fi 2>/dev/null || true)
             INIT_F=$(find "$TMP_VB/rd" -name init_functions.sh | head -n1 || true)
+            INIT_2ND=$(find "$TMP_VB/rd" -name init_2nd.sh | head -n1 || true)
             if [ -n "$INIT_F" ] && [ -f "$INIT_F" ]; then
-                if grep -q "while ! iskey" "$INIT_F"; then
+                if grep -q "while ! iskey" "$INIT_F" || grep -q "Looping forever" "$INIT_F"; then
                     INITRAMFS_NO_KEYWAIT="false"
                 else
                     INITRAMFS_NO_KEYWAIT="true"
                 fi
-                if grep -q 'debug_wait_start )) -ge 60' "$INIT_F"; then
+                if grep -q 'debug_wait_start )) -ge 60' "$INIT_F" && \
+                   grep -q 'e2fsck -f -y "\$partition"' "$INIT_F" && \
+                   [ -n "$INIT_2ND" ] && grep -q 'check_filesystem "\$_pmos_boot_dev"' "$INIT_2ND"; then
                     INITRAMFS_TIMEOUT_60="true"
                 else
                     INITRAMFS_TIMEOUT_60="false"
