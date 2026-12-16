@@ -401,6 +401,14 @@ else
     echo "SUSPEND_LOCKDOWN_OK=false"
 fi
 
+if [ -x "$M2/usr/local/bin/gs101-thermal-log.sh" ] && \
+   [ -f "$M2/etc/systemd/system/gs101-thermal-log.service" ] && \
+   [ "$(readlink "$M2/etc/systemd/system/multi-user.target.wants/gs101-thermal-log.service" 2>/dev/null)" = "/etc/systemd/system/gs101-thermal-log.service" ]; then
+    echo "THERMAL_LOG_SVC_OK=true"
+else
+    echo "THERMAL_LOG_SVC_OK=false"
+fi
+
 # Journal size
 J_MB=$(du -sm "$M2/var/log/journal" 2>/dev/null | awk '{print $1}' || echo 0)
 echo "JOURNAL_MB=$J_MB"
@@ -500,6 +508,12 @@ if [ "$(get_val SUBPARTS_OK)" = "true" ]; then
         pass "Issue #24 gs101-suspend-gate/allow-flag removed and /sys/power/state read-only lockdown present"
     else
         fail "Issue #24 suspend-gate still present or /sys/power/state read-only lockdown missing"
+    fi
+
+    if [ "$(get_val THERMAL_LOG_SVC_OK)" = "true" ]; then
+        pass "Issue #33 gs101-thermal-log.service and 1 Hz logger script enabled"
+    else
+        fail "Issue #33 gs101-thermal-log.service or logger script missing"
     fi
 
     JMB=$(get_val JOURNAL_MB)

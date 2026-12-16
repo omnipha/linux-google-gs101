@@ -46,7 +46,7 @@ struct acpm_tmu_rx {
 	u8 type;
 	s8 ret;
 	u8 tzid;
-	s8 temp;
+	u8 temp;
 	u8 rsvd;
 	u8 data[ACPM_TMU_RX_DATA_LEN];
 } __packed;

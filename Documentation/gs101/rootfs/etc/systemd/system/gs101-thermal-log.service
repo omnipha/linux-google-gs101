@@ -1,0 +1,15 @@
+[Unit]
+Description=GS101 Persistent 1 Hz Thermal & Cooling-State Logger
+After=local-fs.target systemd-journald.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/gs101-thermal-log.sh
+CPUAffinity=0-3
+Nice=10
+Restart=always
+RestartSec=2
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target
