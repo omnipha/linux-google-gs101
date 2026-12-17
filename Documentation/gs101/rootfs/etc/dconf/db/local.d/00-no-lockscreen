@@ -10,7 +10,7 @@ picture-uri-dark='file:///usr/share/backgrounds/gs101-wallpaper.svg'
 picture-options='zoom'
 
 [org/gnome/desktop/session]
-idle-delay=uint32 0
+idle-delay=uint32 300
 
 [org/gnome/desktop/lockdown]
 disable-lock-screen=true

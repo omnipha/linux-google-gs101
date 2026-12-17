@@ -385,6 +385,8 @@ if [ -f "$M2/etc/polkit-1/rules.d/50-gs101-phosh-inhibit.rules" ] && \
    [ "$(readlink "$M2/etc/systemd/system/sysinit.target.wants/gs101-power-state-ro.service" 2>/dev/null)" = "/etc/systemd/system/gs101-power-state-ro.service" ] && \
    [ -f "$M2/usr/share/backgrounds/gs101-wallpaper.svg" ] && \
    grep -q "sleep-inactive-ac-type='nothing'" "$M2/etc/dconf/db/local.d/00-no-lockscreen" 2>/dev/null && \
+   grep -q '^idle-delay=uint32 300$' "$M2/etc/dconf/db/local.d/00-no-lockscreen" 2>/dev/null && \
+   ! grep -q '^/org/gnome/desktop/session/idle-delay$' "$M2/etc/dconf/db/local.d/locks/00-no-lockscreen" 2>/dev/null && \
    grep -q 'pam_systemd\.so' "$M2/etc/pam.d/phosh" 2>/dev/null && \
    [ -L "$M2/etc/systemd/system/graphical.target.wants/gs101-phosh.service" ] && \
    [ ! -e "$M2/home/user/.config/systemd/user/default.target.wants/phosh-session.service" ]; then

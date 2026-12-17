@@ -21,7 +21,7 @@ idle-activation-enabled=false
 lock-delay=uint32 0
 
 [org/gnome/desktop/session]
-idle-delay=uint32 0
+idle-delay=uint32 300
 
 [org/gnome/desktop/lockdown]
 disable-lock-screen=true
@@ -45,7 +45,6 @@ cat > /etc/dconf/db/local.d/locks/00-no-lockscreen << 'EOF'
 /org/gnome/desktop/screensaver/lock-enabled
 /org/gnome/desktop/screensaver/idle-activation-enabled
 /org/gnome/desktop/screensaver/lock-delay
-/org/gnome/desktop/session/idle-delay
 /org/gnome/desktop/lockdown/disable-lock-screen
 /mobi/phosh/shell/lockscreen/require-unlock
 /mobi/phosh/shell/enable-suspend

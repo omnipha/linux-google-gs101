@@ -109,3 +109,5 @@ After system reboot, dconf and gsettings report:
 - Device remained unattended for 300+ seconds.
 - Simpledrm connector `Unknown-1` stayed active (`connected`, no blanking).
 - Screenshot captured without session termination or lock screen re-engagement.
+
+> **2026-12-05 Policy Update (Issue #25):** Screen blanking after 5 minutes (`idle-delay=uint32 300`) was restored to protect the OLED while keeping the device awake, unlocked (`disable-lock-screen=true`, `require-unlock=false`), and non-suspending (`enable-suspend=false`, `sleep-inactive-*-type='nothing'`); `/org/gnome/desktop/session/idle-delay` was removed from `locks/00-no-lockscreen`, and `Documentation/gs101/rootfs/etc/dconf/db/local` was recompiled.
