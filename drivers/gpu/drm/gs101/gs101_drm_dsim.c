@@ -43,6 +43,19 @@ static bool te_defer;
 module_param(te_defer, bool, 0644);
 MODULE_PARM_DESC(te_defer, "Mux the panel TE pin only once DECON starts (diagnostic, default: N)");
 
+/*
+ * #27 run 3: the bootloader leaves the primary TE pin (gpp0-3) at function 0x2 and the
+ * panel TE toggles at 60 Hz there; after our modeset with the DT hw_te_on state (EINT,
+ * 0xf) the pin showed no edges. te_func >= 0 overrides the TE-on mux of gpp0-3 with a
+ * raw GPIO CON function value (e.g. 2) written directly to the gs101 PERIC0 pinctrl
+ * block, since the DT is part of the boot image. Diagnostic only, default -1 (use DT).
+ */
+#define GS101_PERIC0_GPP0_CON	0x10840000
+#define GS101_TE_PRI_PIN	3
+static int te_func = -1;
+module_param(te_func, int, 0444);
+MODULE_PARM_DESC(te_func, "Raw gpp0-3 function for TE on (diagnostic, -1 = DT hw_te_on state)");
+
 bool gs101_dsim_dbg;
 module_param_named(dsim_dbg, gs101_dsim_dbg, bool, 0644);
 MODULE_PARM_DESC(dsim_dbg, "Log DSIM link/lock state around every DSI transfer (default: N)");
@@ -102,8 +115,21 @@ static void gs101_dsim_select_te(struct gs101_dsim *dsim, bool on)
 {
 	struct pinctrl_state *st = on ? dsim->te_on : dsim->te_off;
 
-	if (dsim->pinctrl && !IS_ERR_OR_NULL(st))
+	if (on && te_func >= 0 && te_func <= 0xf) {
+		void __iomem *con = ioremap(GS101_PERIC0_GPP0_CON, 4);
+		u32 old, val, sh = GS101_TE_PRI_PIN * 4;
+
+		if (con) {
+			old = readl(con);
+			val = (old & ~(0xfU << sh)) | ((u32)te_func << sh);
+			writel(val, con);
+			dev_info(dsim->dev, "te_func: gpp0 CON %#x -> %#x (gpp0-3 func %#x)\n",
+				 old, readl(con), te_func);
+			iounmap(con);
+		}
+	} else if (dsim->pinctrl && !IS_ERR_OR_NULL(st)) {
 		pinctrl_select_state(dsim->pinctrl, st);
+	}
 	dsim->te_active = on;
 }
 

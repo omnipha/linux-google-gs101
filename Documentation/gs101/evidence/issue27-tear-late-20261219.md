@@ -187,3 +187,55 @@ Next candidates (not run): (i) `disp_te_pri_on` with pin function `0x2` (bootloa
 run 1 configuration without `rd_diag`. (ii) Fix BTA/turnaround in the DSIM (check the lane
 stop state after the read, timeouts) and test it on the bootloader panel *before* any reset,
 for example by reading `0x0A` with the panel still showing the bootloader image.
+
+## 6. Run 3 prepared: TE pin `gpp0-3` at function `0x2` (no `rd_diag`)
+
+Route: **driver-side**, not a dtbo/dtb rebuild. On this device the DT (with the dsim
+`hw_te_on` -> `disp_te_pri_on` reference in `gs101.dtsi`) is part of the slot_a boot image, so a
+DT change means reflashing the boot partition with a new, untested image. For a single
+diagnostic run a module-only change is lower risk and keeps the boot image, slot_b and the
+debug shell untouched. The DT state stays as is until the result is known.
+
+`gs101-drm` gets a diagnostic parameter `te_func` (int, default `-1` = DT `hw_te_on` state, as
+before). With `te_func=N` (0..0xf) the TE-on step of `gs101_dsim_select_te()` (DSIM power on,
+before `phy_power_on`/`dsim_reg_init`) does not select the pinctrl state. Instead it
+read-modify-writes the `gpp0-3` field (bits 15:12) of the PERIC0 `gpp0` CON register
+(`0x10840000 + 0x0`, bank layout from `gs101_pin_peric0[]`) and logs
+`te_func: gpp0 CON <old> -> <new>`. TE off still uses `hw_te_off` (input).
+
+Caveat from the run 1/2 data: `te-pin-probe.sh` uses gpiomon, which samples the pad as an
+input. It saw 360 edges at boot and 0 after the modeset, so the mux alone probably does not
+explain the silent panel. Run 3 tests whether the panel keeps TE when the host mux matches the
+bootloader. Besides the gpiomon edges, it also shows whether `MIPI_STATUS.TE` (`te[te_enable]`
+with `dsim_dbg=1`) sees TE once the pin uses function `0x2`. The before-modules probe leaves
+the pin at CON=0 (gpiomon), so `te_func=2` sets `0x2` explicitly.
+
+| Item | Value |
+| --- | --- |
+| Source | `drivers/gpu/drm/gs101/gs101_drm_dsim.c` (`te_func`) |
+| Build | `cp -a gs101-build-cand27d gs101-build-cand27e`, then the section 4 `make` with `O=/home/user/gs101-build-cand27e`, clang 21, 0 warnings, only `gs101_drm_dsim.o` recompiled |
+| `gs101-drm.ko` | `ad773a0e37ca050c45f5ef9142ef5649ce9502cc5ab012b8b8522f7388d07d04` (staged `/home/user/cand27e-tefunc/`), vermagic `7.3.0-rc6-gs101 SMP preempt mod_unload aarch64` |
+| `panel-samsung-s6e3hc3.ko` | `fe4897fea0af4906db159821b117acd2fb4839a40ec21d30988c5081501f91c2`, bit-identical to cand27d (`rd_diag` default N, not set) |
+| `drm_dma_helper.ko` | bit-identical to cand27b `b411c46d...` |
+| phy | staging `82f8edf5...` |
+
+Launcher (checks the clean state and hashes, arms the harness, then starts the run detached):
+[run3-tefunc2.sh](../tests/run3-tefunc2.sh), which amounts to:
+
+```
+OUT=/home/user/wdt-proof/live-slota-tefunc2-20261219
+sudo -n mkdir -m 700 $OUT
+sudo -n sh -c "setsid nohup python3 Documentation/gs101/tests/wdt-harness.py $OUT --timeout 120 >$OUT.out 2>&1 </dev/null &"
+sudo -n sh -c "TE_PROBE=1 PANEL_KO=/home/user/cand27e-tefunc/panel-samsung-s6e3hc3.ko \
+  PANEL_ARGS='tear_on_late=1' DRM_ARGS='dsim_dbg=1 te_func=2' setsid nohup \
+  Documentation/gs101/tests/live-tedefer-run.sh $OUT /home/user/cand27e-tefunc/gs101-drm.ko \
+  >$OUT/run.out 2>&1 </dev/null &"
+```
+
+What to read: `te-probe.txt` [before-modules] `gpp0-3 CON` (expected `0x2`) and its edges;
+`dmesg-delta-gs101-drm.txt` `te_func:` line (pin change) and `te[te_enable]`; `te-probe.txt`
+[after-modeset] CON and gpiomon edges (success = >0; run 2 at boot: 360 edges per 3 s = 60 Hz rising+falling); `run.log` bl writes.
+
+State at preparation (08:50): run 2 modules still loaded (stuck commit) and the run 2 harness
+still running. Rollback = reboot. `gs101-bootctrl status`: `active_slot=_a`, slot_a
+successful=1, slot_b `unbootable=0`.
