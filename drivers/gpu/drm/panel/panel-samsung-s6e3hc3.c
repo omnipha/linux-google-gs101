@@ -26,6 +26,16 @@
 #define S6E3HC3_DEFAULT_BRIGHTNESS	1023
 #define S6E3HC3_WRCTRLD_BCTRL		0x20
 
+/*
+ * #27 (under test): on gs101 the DSIM raised LINK_STATUS1.CMD_LOCK right after
+ * set_tear_on was transmitted (with the TE pin muxed off), and every later DCS packet of
+ * the init sequence then timed out. tear_on_late moves set_tear_on behind display_on in
+ * enable(), so that the whole init sequence is sent before it.
+ */
+static bool tear_on_late;
+module_param(tear_on_late, bool, 0644);
+MODULE_PARM_DESC(tear_on_late, "Send set_tear_on after display_on instead of during init (default: N)");
+
 struct s6e3hc3 {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
@@ -155,7 +165,8 @@ static int s6e3hc3_init_sequence(struct s6e3hc3 *ctx)
 	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
 	mipi_dsi_msleep(&dsi_ctx, 120);
 
-	mipi_dsi_dcs_set_tear_on_multi(&dsi_ctx, MIPI_DSI_DCS_TEAR_MODE_VBLANK);
+	if (!tear_on_late)
+		mipi_dsi_dcs_set_tear_on_multi(&dsi_ctx, MIPI_DSI_DCS_TEAR_MODE_VBLANK);
 
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xf0, 0x5a, 0x5a);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xb0, 0x00, 0x06, 0xb9);
@@ -228,6 +239,8 @@ static int s6e3hc3_enable(struct drm_panel *panel)
 		return -ENODEV;
 
 	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
+	if (tear_on_late)
+		mipi_dsi_dcs_set_tear_on_multi(&dsi_ctx, MIPI_DSI_DCS_TEAR_MODE_VBLANK);
 	if (dsi_ctx.accum_err)
 		return dsi_ctx.accum_err;
 
