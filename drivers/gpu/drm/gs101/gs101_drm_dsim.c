@@ -289,6 +289,74 @@ static void gs101_dsim_power_off(struct gs101_dsim *dsim)
 	mutex_unlock(&dsim->lock);
 }
 
+/*
+ * Read the peripheral response after a BTA (#27: verify that the panel acts on the command
+ * stream). Called with dsim->lock held once the read request header has left the PH FIFO.
+ * RX FIFO word: [7:0] data ID, [15:8] data0 / WC low, [23:16] data1 / WC high.
+ */
+static ssize_t gs101_dsim_read_rx(struct gs101_dsim *dsim, const struct mipi_dsi_msg *msg)
+{
+	u8 *buf = msg->rx_buf;
+	size_t n = 0, wc;
+	u32 hdr, val;
+	u8 type;
+
+	if (!wait_for_completion_timeout(&dsim->rd_comp,
+					 msecs_to_jiffies(GS101_DSIM_XFER_TIMEOUT_MS)) &&
+	    dsim_reg_rx_fifo_is_empty(dsim->id)) {
+		dev_err_ratelimited(dsim->dev,
+				    "rx timeout (cmd=%#04x): ls1=%#x int=%#x fifo=%#x\n",
+				    msg->tx_len ? ((const u8 *)msg->tx_buf)[0] : 0,
+				    readl(dsim->regs + DSIM_LINK_STATUS1),
+				    readl(dsim->regs + DSIM_INTSRC),
+				    readl(dsim->regs + DSIM_FIFOCTRL));
+		return -ETIMEDOUT;
+	}
+
+	hdr = dsim_reg_get_rx_fifo(dsim->id);
+	type = hdr & 0xff;
+	switch (type) {
+	case MIPI_DSI_RX_ACKNOWLEDGE_AND_ERROR_REPORT:
+		dev_err(dsim->dev, "rx ack+error report %#06x\n", (hdr >> 8) & 0xffff);
+		return -EIO;
+	case MIPI_DSI_RX_DCS_SHORT_READ_RESPONSE_1BYTE:
+	case MIPI_DSI_RX_GENERIC_SHORT_READ_RESPONSE_1BYTE:
+		wc = 1;
+		break;
+	case MIPI_DSI_RX_DCS_SHORT_READ_RESPONSE_2BYTE:
+	case MIPI_DSI_RX_GENERIC_SHORT_READ_RESPONSE_2BYTE:
+		wc = 2;
+		break;
+	case MIPI_DSI_RX_DCS_LONG_READ_RESPONSE:
+	case MIPI_DSI_RX_GENERIC_LONG_READ_RESPONSE:
+		wc = (hdr >> 8) & 0xffff;
+		while (n < wc && !dsim_reg_rx_fifo_is_empty(dsim->id)) {
+			val = dsim_reg_get_rx_fifo(dsim->id);
+			for (int i = 0; i < 4 && n < wc; i++, n++)
+				if (n < msg->rx_len)
+					buf[n] = val >> (8 * i);
+		}
+		goto out;
+	default:
+		dev_err(dsim->dev, "rx unknown data type %#04x (word %#x)\n", type, hdr);
+		return -EPROTO;
+	}
+
+	for (n = 0; n < wc; n++)
+		if (n < msg->rx_len)
+			buf[n] = hdr >> (8 * (n + 1));
+out:
+	/* drop anything left (e.g. a trailing ack) */
+	for (int i = 0; i < 64 && !dsim_reg_rx_fifo_is_empty(dsim->id); i++)
+		dsim_reg_get_rx_fifo(dsim->id);
+
+	if (gs101_dsim_dbg)
+		dev_info(dsim->dev, "rx cmd=%#04x type=%#04x wc=%zu data0=%#04x\n",
+			 msg->tx_len ? ((const u8 *)msg->tx_buf)[0] : 0, type, wc,
+			 msg->rx_len ? buf[0] : 0);
+	return min(n, msg->rx_len);
+}
+
 static ssize_t gs101_dsim_host_transfer(struct mipi_dsi_host *host,
 					const struct mipi_dsi_msg *msg)
 {
@@ -330,6 +398,10 @@ static ssize_t gs101_dsim_host_transfer(struct mipi_dsi_host *host,
 
 	reinit_completion(&dsim->ph_wr_comp);
 	reinit_completion(&dsim->pl_wr_comp);
+	reinit_completion(&dsim->rd_comp);
+	if (msg->rx_len)
+		while (!dsim_reg_rx_fifo_is_empty(dsim->id))
+			dsim_reg_get_rx_fifo(dsim->id);
 
 	p = packet.payload;
 	remain = packet.payload_length;
@@ -410,8 +482,15 @@ static ssize_t gs101_dsim_host_transfer(struct mipi_dsi_host *host,
 			 readl(dsim->regs + DSIM_FIFOCTRL),
 			 readl(dsim->regs + DSIM_INTSRC));
 
+	if (msg->rx_len && msg->rx_buf) {
+		ssize_t rx = gs101_dsim_read_rx(dsim, msg);
+
+		mutex_unlock(&dsim->lock);
+		return rx;
+	}
+
 	mutex_unlock(&dsim->lock);
-	return msg->rx_len ? msg->rx_len : msg->tx_len;
+	return msg->tx_len;
 }
 
 static int gs101_dsim_host_attach(struct mipi_dsi_host *host,

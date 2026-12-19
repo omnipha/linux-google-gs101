@@ -36,6 +36,16 @@ static bool tear_on_late;
 module_param(tear_on_late, bool, 0644);
 MODULE_PARM_DESC(tear_on_late, "Send set_tear_on after display_on instead of during init (default: N)");
 
+/*
+ * #27: with tear_on_late=1 the whole init and display_on went out, yet the TE line (gpp0-3)
+ * never toggled. rd_diag reads the DCS power mode / signal mode (log only, errors ignored)
+ * after reset, after sleep out and after display_on to see whether the panel acts on the
+ * command stream at all.
+ */
+static bool rd_diag;
+module_param(rd_diag, bool, 0644);
+MODULE_PARM_DESC(rd_diag, "Read and log DCS power/signal mode during power on (diagnostic, default: N)");
+
 struct s6e3hc3 {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
@@ -150,6 +160,19 @@ static void s6e3hc3_reset(struct s6e3hc3 *ctx)
 	usleep_range(10000, 10100);
 }
 
+static void s6e3hc3_rd_diag(struct s6e3hc3 *ctx, const char *tag)
+{
+	u8 pm = 0, sm = 0;
+	int r1, r2;
+
+	if (!rd_diag)
+		return;
+	r1 = mipi_dsi_dcs_get_power_mode(ctx->dsi, &pm);
+	r2 = mipi_dsi_dcs_read(ctx->dsi, MIPI_DCS_GET_SIGNAL_MODE, &sm, 1);
+	dev_info(&ctx->dsi->dev, "rd_diag[%s] power_mode=%#04x (ret %d) signal_mode=%#04x (ret %d)\n",
+		 tag, pm, r1, sm, r2);
+}
+
 static int s6e3hc3_init_sequence(struct s6e3hc3 *ctx)
 {
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
@@ -164,6 +187,8 @@ static int s6e3hc3_init_sequence(struct s6e3hc3 *ctx)
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x9d, 0x01); /* PPS_DSC_EN */
 	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
 	mipi_dsi_msleep(&dsi_ctx, 120);
+	if (!dsi_ctx.accum_err)
+		s6e3hc3_rd_diag(ctx, "sleep_out");
 
 	if (!tear_on_late)
 		mipi_dsi_dcs_set_tear_on_multi(&dsi_ctx, MIPI_DSI_DCS_TEAR_MODE_VBLANK);
@@ -213,6 +238,7 @@ static int s6e3hc3_prepare(struct drm_panel *panel)
 	}
 
 	s6e3hc3_reset(ctx);
+	s6e3hc3_rd_diag(ctx, "reset");
 
 	ret = s6e3hc3_init_sequence(ctx);
 	if (ret)
@@ -239,6 +265,8 @@ static int s6e3hc3_enable(struct drm_panel *panel)
 		return -ENODEV;
 
 	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
+	if (!dsi_ctx.accum_err)
+		s6e3hc3_rd_diag(ctx, "display_on");
 	if (tear_on_late)
 		mipi_dsi_dcs_set_tear_on_multi(&dsi_ctx, MIPI_DSI_DCS_TEAR_MODE_VBLANK);
 	if (dsi_ctx.accum_err)
