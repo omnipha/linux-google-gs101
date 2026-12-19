@@ -65,6 +65,53 @@ static const char *gs101_dsim_te_state(struct gs101_dsim *dsim)
 	return dsim->te_active ? "on" : "off";
 }
 
+/*
+ * #27 run 5: run 4 suggests that HS DCS packets do not reach the panel while LP ones do,
+ * although downstream sends everything in HS. dsim_regsnap=1 dumps the DSIM link SFRs and
+ * the D-PHY bias/PLL/MC/MD ranges that the downstream SFR dump reads, at DSIM power on,
+ * right after the clocks are enabled and before phy_power_on/dsim_reg_init (i.e. the
+ * bootloader configuration on the first power on), and again after dsim_reg_start, so
+ * the HS PLL/timing setup can be diffed against the bootloader's. Read-only.
+ */
+static bool dsim_regsnap;
+module_param(dsim_regsnap, bool, 0444);
+MODULE_PARM_DESC(dsim_regsnap, "Dump raw DSIM/D-PHY registers before and after DSIM init (diagnostic, default: N)");
+
+static void gs101_dsim_regsnap_block(struct gs101_dsim *dsim, const char *tag,
+				     const char *blk, void __iomem *base, u32 start, u32 size)
+{
+	u32 off, end = start + size;
+
+	if (IS_ERR_OR_NULL(base))
+		return;
+	for (off = start; off < end; off += 16)
+		dev_info(dsim->dev, "regsnap[%s] %s+%03x: %08x %08x %08x %08x\n",
+			 tag, blk, off, readl(base + off),
+			 off + 4 < end ? readl(base + off + 4) : 0,
+			 off + 8 < end ? readl(base + off + 8) : 0,
+			 off + 12 < end ? readl(base + off + 12) : 0);
+}
+
+/* ranges as in the downstream __dsim_dump()/__dphy_dump() (cal/dsim_reg.c) */
+static const struct { u16 start, size; } gs101_dphy_snap[] = {
+	{ 0x000, 0x44 }, { 0x200, 0x48 }, { 0x2e0, 0x10 },
+	{ 0x300, 0x70 }, { 0x3e0, 0x40 }, { 0x400, 0x70 }, { 0x4c0, 0x40 },
+	{ 0x500, 0x70 }, { 0x5c0, 0x40 }, { 0x600, 0x48 }, { 0x6c0, 0x20 },
+};
+
+static void gs101_dsim_regsnap(struct gs101_dsim *dsim, const char *tag)
+{
+	unsigned int i;
+
+	if (!dsim_regsnap)
+		return;
+	gs101_dsim_regsnap_block(dsim, tag, "dsi", dsim->regs, 0, 0x124);
+	gs101_dsim_regsnap_block(dsim, tag, "bias", dsim->phy_bias_regs, 0, 0x14);
+	for (i = 0; i < ARRAY_SIZE(gs101_dphy_snap); i++)
+		gs101_dsim_regsnap_block(dsim, tag, "dphy", dsim->phy_regs,
+					 gs101_dphy_snap[i].start, gs101_dphy_snap[i].size);
+}
+
 static void gs101_dsim_dump(struct gs101_dsim *dsim, const char *tag)
 {
 	void __iomem *r = dsim->regs;
@@ -258,6 +305,7 @@ static int gs101_dsim_power_on(struct gs101_dsim *dsim)
 		}
 	}
 
+	gs101_dsim_regsnap(dsim, "pre_init");
 	gs101_dsim_select_te(dsim, !te_defer);
 
 	if (dsim->phy) {
@@ -274,6 +322,7 @@ static int gs101_dsim_power_on(struct gs101_dsim *dsim)
 
 	dsim_reg_init(dsim->id, &dsim->config, &dsim->clks, true);
 	dsim_reg_start(dsim->id);
+	gs101_dsim_regsnap(dsim, "post_init");
 	WRITE_ONCE(dsim->enabled, true);
 	enable_irq(dsim->irq);
 	if (gs101_dsim_dbg)

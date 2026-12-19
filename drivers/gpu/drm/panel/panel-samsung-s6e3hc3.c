@@ -65,6 +65,16 @@ static bool link_probe;
 module_param(link_probe, bool, 0444);
 MODULE_PARM_DESC(link_probe, "Keep the bootloader panel state: no reset, no init, no DCS (diagnostic, default: N)");
 
+/*
+ * #27 run 5: in run 4 a DCS sleep out sent in LP (escape mode) woke the bootloader panel
+ * (TE edges, DECON frames) while the same command in HS did nothing. init_lpm=1 sets
+ * MIPI_DSI_MODE_LPM so that every panel DCS (PPS, init, display_on, tear_on, backlight)
+ * goes out in LP. Frame data still goes out in HS.
+ */
+static bool init_lpm;
+module_param(init_lpm, bool, 0444);
+MODULE_PARM_DESC(init_lpm, "Send all panel DCS in LP/escape mode (diagnostic, default: N)");
+
 static DEFINE_MUTEX(s6e3hc3_probe_lock);
 static struct s6e3hc3 *s6e3hc3_probe_ctx;
 static char s6e3hc3_probe_last[64] = "none";
@@ -521,6 +531,8 @@ static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 	dsi->format = MIPI_DSI_FMT_RGB888;
 	dsi->mode_flags = MIPI_DSI_CLOCK_NON_CONTINUOUS |
 			  MIPI_DSI_MODE_NO_EOT_PACKET;
+	if (init_lpm)
+		dsi->mode_flags |= MIPI_DSI_MODE_LPM;
 
 	dsi->dsc = &ctx->dsc;
 	ctx->dsc.dsc_version_major = 1;

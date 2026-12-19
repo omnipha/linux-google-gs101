@@ -370,3 +370,106 @@ DSIM-to-panel link is broken in both modes.
 
 Launcher: [run4-linkprobe.sh](../tests/run4-linkprobe.sh) (the same checks and harness arming as
 run 3, with `PANEL_ARGS='link_probe=1'` and `POST_MODESET=link-probe-steps.sh`).
+
+## 9. Run 4 result (09:41-09:46): DECON runs frames on the bootloader panel's TE; LP sleep out reaches the panel, HS does not
+
+[run4-linkprobe.sh](../tests/run4-linkprobe.sh) was run unchanged at `6a26663fb`, starting from the clean
+state in section 8. The harness armed at 09:41:14 (`SETTIMEOUT(120)` rejected, `GETTIMEOUT=87`).
+Every insmod returned rc=0. There was no freeze and no reset. The input SHA-256 values matched section 8
+(panel `911ee5f4...` with `link_probe=1`, `gs101-drm.ko ad773a0e...` with `dsim_dbg=1 te_func=2`,
+phy `82f8edf5...`, dma `b411c46d...`). Raw logs:
+[issue27-linkprobe-20261219.log](issue27-linkprobe-20261219.log). Harness streams (not committed):
+`kmsg-stream.log` `9c96398fd8cd93cf52488a23033e98bcd3d84a65e47c0aa8f25c16991b60800f`,
+`dmesg-snap.txt` `0a9b6dba621047eee186c420b9d694e60dad73ac08ca2d96a1d4c1202707c316`.
+
+**Confounder:** someone pressed the power key during the run (`systemd-logind: Power key pressed
+short` at 09:43:29 and twice at 09:43:34). phosh crashed at 09:43:32 and `gs101-phosh.service`
+restarted phoc/phosh on our DRM device at 09:43:35. That restart is what produced the 60 Hz
+commit burst below.
+
+### 9.1 Timeline (kernel time; insmod gs101-drm at 1026.67 = 09:42:27)
+
+| t | Event |
+|---|---|
+| 1036.86 | DSIM power on (`te_func` 0x2), `link_probe: prepare/enable` without reset/init/DCS, first DECON flush (`fcnt=0`) |
+| 1092.6 | next flush (phoc restart) shows **`fcnt=308`** |
+| 1092.6-1097.63 | 141 flushes, `fcnt` 308 -\> 610 (about 60 frames/s), every commit completes |
+| 1098.65 | first `vblank wait timed out`: no frame after 1097.63 |
+| 09:44:57 | after-modeset probe: `gpp0-3` still `CON(0x2)`, **0 edges** in 3 s |
+| 1194-1215 | `dcs_probe` matrix, see 9.2 |
+| 1203.94/1203.96 | **two more frames** (`fcnt` 611, 612), 0.24 s after the LP sleep out |
+
+At the end of the run, `decon-fs`, `decon-fd`, `1c0b0000.dpp` and `1c2c0000.dsi` show **610 IRQs each**.
+In runs 1-3 they were 0.
+
+### 9.2 DCS -\> TE matrix (`link-probe.txt`)
+
+| Step | `dcs_probe` rc / DSIM | TE edges / 2 s |
+|---|---|---|
+| baseline (09:45:13) | - | 0 (TE already dead since about 1097.6) |
+| `0x10` HS, `0x11` HS, +2 s | `ret=1`, `ls1=0x0` | 0, 0, 0 |
+| `0x10` LP | `ret=1` | 0 |
+| **`0x11` LP** | `ret=1` | **4** (two pulses; DECON completed 2 frames), then 0 at +2 s |
+| `0x34` HS, `0x34` LP | `ret=1` | 0, 0 |
+| `0x35` HS, `0x35` LP | `ret=1`, **no `CMD_LOCK`** (`ls1=0x0`) | 0, 0 |
+
+### 9.3 Findings
+
+1. **The DECON/DSIM frame path works when the panel provides TE.** Without our reset/init, the
+   bootloader panel kept TE on `gpp0-3` (pin function `0x2` from `te_func=2`). DECON (`HW_TRIG`)
+   then started and completed frames, about 60 per second during the phoc burst, and 610
+   frame-done IRQs fired on DECON, DPP and DSIM. In runs 1-3 there was no TE and DECON never
+   started a single frame. **The vblank/flush blocker of #27 is therefore a consequence of the
+   missing TE, not a separate DPU bug** (to be confirmed with a panel that our own init brings up).
+2. **TE stops after a few hundred frames without any DCS from us** (0 `tx` lines between 1036.86 and
+   1194). After the LP sleep out it stopped again after 2 frames. Two readings fit the data: the panel
+   drops out when it receives our HS frame data (for example a DSC/PPS mismatch with what the bootloader
+   programmed, or a broken HS link that the panel's error handling reacts to), or the panel was
+   disturbed by the phosh restart and the power key. The `fcnt=308` that had accumulated by 1092.6
+   with only one flush is not explained yet (the frame-done IRQs carry no timestamps).
+3. **LP reaches the panel, HS does not (single trial).** The sequence `0x10`/`0x11` in HS left
+   the dead TE dead. The same pair in LP produced TE pulses and 2 frames. All our init commands so
+   far went out in HS, which fits every run 1-3 symptom: after reset the panel stays in its
+   post-reset state (sleep in, TE off) and no BTA response comes back. Downstream sends commands in HS
+   (`dsim_reg_set_cmd_transfer_mode(id, 0)`, no `MIPI_DSI_MODE_LPM` for s6e3hc3), so HS should
+   work and our HS setup (PLL/PMSK, D-PHY timings, clock lane) is the suspect.
+4. `0x35` did **not** raise `CMD_LOCK` here (`ls1=0x0` after both tear-on writes), unlike runs 1-3.
+   The lock therefore depends on DSIM/DECON state (DECON running with `te_func=2`, or DECON
+   already started), not on the opcode alone.
+
+State after the run: the run itself sent no disable. At 1406-1427, after the run, phosh blanked the
+display (3 x `flip_done timed out`, then `0x28`/`0x10` and unprepare). The panel reset `gpp24-1` is now
+low (`DAT(0x0)`), so the panel is held in reset. The modules stay loaded (no rmmod). The
+harness exits by itself after `--max 3600` s (about 10:41). **The rollback is a reboot.**
+`gs101-bootctrl` is unchanged: `active_slot=_a`, slot_a successful=1, slot_b `unbootable=0`.
+Nothing was flashed, relocked or erased.
+
+## 10. Run 5 prepared: our full init with every DCS in LP, plus DSIM/D-PHY register snapshot
+
+Run 5 asks one question: **does our own reset + init bring TE up when the commands go out in LP?**
+At the same time it captures the data for the HS fix.
+
+* Panel `init_lpm=1`: `MIPI_DSI_MODE_LPM`, so PPS, the init, `display_on`, tear on and backlight
+  all go out in LP (escape mode). Frame data stays HS. `tear_on_late=1` keeps the whole init in front
+  of `0x35`, so the init completes even if TE stays dead.
+* gs101-drm `dsim_regsnap=1`: at DSIM power on, right after the clocks are enabled and before
+  `phy_power_on`/`dsim_reg_init`, it dumps the DSIM link SFRs (0x000-0x123) and the D-PHY bias, PLL,
+  MC and MD0-3 ranges. These are exactly the ranges that the downstream `__dsim_dump()`/`__dphy_dump()`
+  reads, and at that point they still hold the **bootloader's** HS setup. The same dump runs again
+  after `dsim_reg_start`. The diff of the two snapshots gives the PLL/PMSK/timing values that the
+  bootloader uses for the HS link that works.
+* `te_func=2`, `dsim_dbg=1`, `TE_PROBE=1` as before.
+
+Success criteria: after-modeset `gpp0-3` edges \> 0, DECON frame IRQs \> 0, backlight `0x51`
+without `ph timeout`. If TE stays dead even with LP, the regsnap diff is the next lead.
+
+| Item | Value |
+| --- | --- |
+| Source | `panel-samsung-s6e3hc3.c` (`init_lpm`), `gs101_drm_dsim.c` (`dsim_regsnap`) |
+| Build | `cp -a gs101-build-cand27f gs101-build-cand27g`, section 4 `make` with `O=/home/user/gs101-build-cand27g`, clang 21, 0 warnings |
+| `gs101-drm.ko` | `38edc4ef4928b98bb494b6302042fb5e01ea47b46ebf0a770cbb642525f86a2b` (staged `/home/user/cand27g-lpm/`) |
+| `panel-samsung-s6e3hc3.ko` | `1bdb95251b4306bb7846fbe878d25cae54e78d8dcef3d389b4eecbe3634ed8dc` (same) |
+| `drm_dma_helper.ko` / phy | cand27b `b411c46d...` / staging `82f8edf5...` |
+
+Launcher: [run5-initlpm.sh](../tests/run5-initlpm.sh). It needs a clean boot first; the run 4
+modules are still loaded.
