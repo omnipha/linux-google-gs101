@@ -239,3 +239,79 @@ What to read: `te-probe.txt` [before-modules] `gpp0-3 CON` (expected `0x2`) and 
 State at preparation (08:50): run 2 modules still loaded (stuck commit) and the run 2 harness
 still running. Rollback = reboot. `gs101-bootctrl status`: `active_slot=_a`, slot_a
 successful=1, slot_b `unbootable=0`.
+
+## 7. Run 3 result (08:57-09:02): pin function `0x2` does not bring TE back
+
+Clean boot on slot_a (up since about 08:48 after the run 2 rollback reboot, kernel `#39`,
+`CmaTotal: 98304 kB`, no display modules, no stray harness, `gs101-bootctrl`: `active_slot=_a`,
+slot_a successful=1, slot_b `unbootable=0`). [run3-tefunc2.sh](../tests/run3-tefunc2.sh) was run
+unchanged from the repo root at `adee43da8`. The harness armed at 08:57:33 in
+`/home/user/wdt-proof/live-slota-tefunc2-20261219/` (`SETTIMEOUT(120)` rejected, `GETTIMEOUT=87`).
+Every insmod returned rc=0. No freeze, no reset. Input SHA-256 values matched section 6
+(`gs101-drm.ko ad773a0e...`, panel `fe4897fe...` with `tear_on_late=1`, phy `82f8edf5...`,
+dma `b411c46d...`). Raw logs: [issue27-tefunc2-20261219.log](issue27-tefunc2-20261219.log).
+Harness streams (not committed): `kmsg-stream.log`
+`0c1aa569dc510dc80be04a88e5844d5fff2ed336270bb309106aaf2759617709`, `dmesg-snap.txt` (09:04
+snapshot) `a1d5f4480e36ab2a6daab5742f44a1574cb95964496eaf808cd27b89909716a6`.
+
+### 7.1 TE pin
+
+| Point | `gpp0-3` function | TE |
+|---|---|---|
+| before-modules (08:57:34, bootloader panel + DECON) | **`CON(0x2)`**, pinmux unclaimed | DAT x1000: 496 x `0x0` / 504 x `0x1`; gpiomon 3 s: **360 edges** (60 Hz) |
+| after the probe (gpiomon released the line) | `CON(0x0)` | - |
+| our pin change at DSIM power on (`622.931`) | `te_func: gpp0 CON 0x10 -> 0x2010 (gpp0-3 func 0x2)` | - |
+| DSIM after `0x35` (`623.35`, `623.63`) | `0x2` | `te[ph_timeout] 50 ms: te_edges=0 te_high=0/2500 cmd_lock=2500/2500`, `MIPI_STATUS=0x0` |
+| after-modeset probe (09:01:16) | **`CON(0x2)`** (raw write, so pinmux shows unclaimed) | DAT x1000: **1000 x `0x0`**; gpiomon 3 s: **0 edges** |
+
+The mux now matches the bootloader exactly, and the pad still stays low. The DAT samples were
+taken while the pin was at `0x2`, which is the same condition where the bootloader panel showed
+a toggling DAT. So the host side reads the pad correctly and the panel drives no TE.
+
+### 7.2 DSI / backlight
+
+```
+622.932 dump[power_on] te=on ls1=0x0 dphy=0x40f fifo=0x5507
+622.958 PPS 0x0a len 128 -> done (dphy now 0x10f), 0x9d, exit_sleep 0x11, f0 5a 5a, b0/b9/f2/c3/bd/60/f7 ..., 0x53, display_on 0x29 -> all done
+623.083 0x15 0x35 (tear_on, late) -> done, ls1=0x6000000 (command lock waits for TE)
+623.083 0x39 0x51 -> ph timeout (x2), "failed to enable backlight: -110"
+623.626 decon flush: start ret=0 gcon=0x133 trig=0x3061 fcnt=0
+624.657 [CRTC:61:gs101-decon0] vblank wait timed out (WARNING)
+778-794 bl-test: 4 x 0x51 -> ph timeout each, sysfs write "Operation timed out"
+```
+
+* The full init went out without errors (no BTA this time; `dsi_-110: 0`). This is the run 1
+  pattern: everything works until `0x35`. After `0x35` the DSIM holds the command path until a TE
+  edge arrives (`ls1=0x6000000`, `cmd_lock=2500/2500`), none arrives, and every later write ends
+  in a header-FIFO timeout.
+* Summary: `ph_timeout: 2`, `vblank_timeouts: 1`, `flip_done_timeouts: 0`. DECON/DPP IRQs all
+  0, `1c2c0000.dsi` 38 after the modeset and 42 at run end.
+* **Backlight control does not respond.** The sysfs `brightness`/`actual_brightness` values
+  follow the writes (200, 2047, 600, 1023), but each write returns `ETIMEDOUT` and 0 of the 4
+  `0x51` writes reached the panel (`ph timeout`).
+
+### 7.3 Findings
+
+1. **The hypothesis is refuted: the `gpp0-3` mux is not the cause.** With function `0x2` (the
+   bootloader value) set before `phy_power_on`/`dsim_reg_init` and still in place after the
+   modeset, the panel drives no TE (0 edges in gpiomon, 0 edges in the DSIM sampler, DAT stuck
+   low). The run 2 finding 2 (`0xf` vs `0x2`) can still matter for DECON `HW_TRIG` routing later.
+   It does not explain the silent panel.
+2. Candidate (a) from section 3 is now the main open question: after our reset/prepare and init
+   (all writes acknowledged by the host FIFO, `display_on` sent), the panel does not start
+   scanning or producing TE. Things to check next, without `rd_diag`:
+   - Compare our init sequence and timings (reset pulse, power rails, delays between `0x11`
+     and the first command, PPS vs `0x9d` order) with the downstream s6e3hc3 driver.
+   - Skip the panel reset/prepare entirely and send only `0x35` to the bootloader-initialised
+     panel (where TE is live). This shows whether the DSIM link itself can reach the panel.
+   - Do not send `0x35` (or use `tear_on_late=0` with the command lock disabled) so that the
+     later writes (`0x51`) do not depend on TE, and check whether the backlight reacts. That
+     shows whether the panel receives commands at all.
+3. Here the D-PHY status also goes from `0x40f` to `0x10f` after the first transfer (PPS),
+   with no BTA. Bit 10 clearing is therefore normal after the first transfer. Of the run 2
+   change (`0x40f` -> `0x10e`), only bit 0 (`0x10f` vs `0x10e`) can be blamed on the read.
+
+Rollback: the modules stay loaded with a stuck commit (no rmmod). The harness keeps petting the
+watchdog and exits by itself after `--max 3600` s (about 09:57). The rollback is a reboot under
+the harness. State after the run (09:05): `gs101-bootctrl` unchanged (`active_slot=_a`, slot_a
+successful=1, slot_b `unbootable=0`). Nothing was flashed, relocked or erased.

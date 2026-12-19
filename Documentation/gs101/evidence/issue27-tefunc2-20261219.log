@@ -1,0 +1,447 @@
+===== harness.log
+08:57:33 start pid=9175 timeout=120 pet=10 snap=5 max=3600
+08:57:33 systemd RuntimeWatchdogUSec -> 0: t 0
+08:57:33 opened /dev/watchdog0 identity='S3C2410 Watchdog'
+08:57:33 SETTIMEOUT(120) rejected (EINVAL); driver maximum accepted = 87
+08:57:33 GETTIMEOUT=87
+08:57:33 ARMED timeout=87 pet_every=10
+===== run.out
+sh: write error: Operation timed out
+sh: write error: Operation timed out
+sh: write error: Operation timed out
+sh: write error: Operation timed out
+===== run.log
+08:57:34 sha256 /home/user/wdt-proof/live-slota-tefunc2-20261219/phy-gs101-mipi-dsim.ko 82f8edf5475acd37891660f4dd0e3af5a40ab2192cd0d65b8ec9f4b154981b97
+08:57:34 panel (built) fe4897fea0af4906db159821b117acd2fb4839a40ec21d30988c5081501f91c2 args='tear_on_late=1'
+08:57:34 sha256 /home/user/wdt-proof/live-slota-tefunc2-20261219/drm_dma_helper.ko b411c46d6e5f0cdb0ed575faf820ba2ab6b7869f91926ad670ee960ead311f20
+08:57:34 gs101-drm.ko ad773a0e37ca050c45f5ef9142ef5649ce9502cc5ab012b8b8522f7388d07d04 7.3.0-rc6-gs101 SMP preempt mod_unload aarch64
+--- irqs before
+CmaTotal:          98304 kB
+CmaFree:           85912 kB
+08:57:50 te-probe before-modules: --- gpiomon gpp0-3 3 s: 360 edges --- gpiomon gpp0-4 3 s: 1 edges 
+--- irqs after modeset
+ 147: 0 0 0 0 0 0 0 0 GICv3 386 Level 1c0b0000.dpp
+ 148: 0 0 0 0 0 0 0 0 GICv3 393 Level 1c0b0000.dpp
+ 149: 0 0 0 0 0 0 0 0 GICv3 387 Level 1c0b1000.dpp
+ 150: 0 0 0 0 0 0 0 0 GICv3 394 Level 1c0b1000.dpp
+ 151: 0 0 0 0 0 0 0 0 GICv3 388 Level 1c0b2000.dpp
+ 152: 0 0 0 0 0 0 0 0 GICv3 395 Level 1c0b2000.dpp
+ 153: 0 0 0 0 0 0 0 0 GICv3 389 Level 1c0b3000.dpp
+ 154: 0 0 0 0 0 0 0 0 GICv3 396 Level 1c0b3000.dpp
+ 155: 0 0 0 0 0 0 0 0 GICv3 390 Level 1c0b4000.dpp
+ 156: 0 0 0 0 0 0 0 0 GICv3 397 Level 1c0b4000.dpp
+ 157: 0 0 0 0 0 0 0 0 GICv3 391 Level 1c0b5000.dpp
+ 158: 0 0 0 0 0 0 0 0 GICv3 398 Level 1c0b5000.dpp
+ 159: 38 0 0 0 0 0 0 0 GICv3 377 Level 1c2c0000.dsi
+ 160: 0 0 0 0 0 0 0 0 GICv3 370 Level decon-fs
+ 161: 0 0 0 0 0 0 0 0 GICv3 369 Level decon-fd
+ 162: 0 0 0 0 0 0 0 0 GICv3 368 Level decon-ext
+--- summary
+dsi_-110: 0
+ph_timeout: 2
+vblank_timeouts: 1
+flip_done_timeouts: 0
+--- te/flush lines
+[  622.932241] gs101-drm-dsim 1c2c0000.dsi: dump[power_on] te=on ls0=0x0 ls1=0x0 ls2=0x220 ls3=0x0 mipi=0x0 dphy=0x40f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x5507 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  623.291559] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x15107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  623.354396] gs101-drm-dsim 1c2c0000.dsi: te[ph_timeout] te=on 50 ms: te_edges=0 te_high=0/2500 cmd_lock=2500/2500
+[  623.354528] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout+50ms] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x15107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  623.563554] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x25107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  623.625665] gs101-drm-dsim 1c2c0000.dsi: te[ph_timeout] te=on 50 ms: te_edges=0 te_high=0/2500 cmd_lock=2500/2500
+[  623.625755] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout+50ms] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x25107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  623.626387] gs101-drm-decon 1c300000.display-controller: flush: start ret=0 gcon=0x133 trig=0x3061 shd=0x80100000 pend=0x0 fcnt=0
+--- drm state
+/sys/kernel/debug/dri/2/state
+plane[37]: gs101-win0
+	crtc=gs101-decon0
+	fb=62
+plane[41]: gs101-win1
+	crtc=(null)
+	fb=0
+plane[45]: gs101-win2
+	crtc=(null)
+	fb=0
+plane[49]: gs101-win3
+	crtc=(null)
+	fb=0
+plane[53]: gs101-win4
+	crtc=(null)
+	fb=0
+plane[57]: gs101-win5
+	crtc=(null)
+	fb=0
+crtc[61]: gs101-decon0
+	enable=1
+	active=1
+	self_refresh_active=0
+connector[36]: DSI-1
+	crtc=gs101-decon0
+/sys/kernel/debug/dri/gs101-drm/state
+plane[37]: gs101-win0
+	crtc=gs101-decon0
+	fb=62
+plane[41]: gs101-win1
+	crtc=(null)
+	fb=0
+plane[45]: gs101-win2
+	crtc=(null)
+	fb=0
+plane[49]: gs101-win3
+	crtc=(null)
+	fb=0
+plane[53]: gs101-win4
+	crtc=(null)
+	fb=0
+plane[57]: gs101-win5
+	crtc=(null)
+	fb=0
+crtc[61]: gs101-decon0
+	enable=1
+	active=1
+	self_refresh_active=0
+connector[36]: DSI-1
+	crtc=gs101-decon0
+--- backlight
+/sys/class/backlight/panel-s6e3hc3 brightness=1023 actual=1023 max=2047
+09:01:31 te-probe after-modeset: --- gpiomon gpp0-3 3 s: 0 edges --- gpiomon gpp0-4 3 s: 0 edges 
+09:01:31 bl write 200 rc=1 brightness=200 actual=200
+09:01:37 bl write 2047 rc=1 brightness=2047 actual=2047
+09:01:42 bl write 600 rc=1 brightness=600 actual=600
+09:01:47 bl write 1023 rc=1 brightness=1023 actual=1023
+09:01:52 bl dmesg delta lines: 21, -110: 0
+--- irqs end
+ 147: 0 0 0 0 0 0 0 0 GICv3 386 Level 1c0b0000.dpp
+ 148: 0 0 0 0 0 0 0 0 GICv3 393 Level 1c0b0000.dpp
+ 149: 0 0 0 0 0 0 0 0 GICv3 387 Level 1c0b1000.dpp
+ 150: 0 0 0 0 0 0 0 0 GICv3 394 Level 1c0b1000.dpp
+ 151: 0 0 0 0 0 0 0 0 GICv3 388 Level 1c0b2000.dpp
+ 152: 0 0 0 0 0 0 0 0 GICv3 395 Level 1c0b2000.dpp
+ 153: 0 0 0 0 0 0 0 0 GICv3 389 Level 1c0b3000.dpp
+ 154: 0 0 0 0 0 0 0 0 GICv3 396 Level 1c0b3000.dpp
+ 155: 0 0 0 0 0 0 0 0 GICv3 390 Level 1c0b4000.dpp
+ 156: 0 0 0 0 0 0 0 0 GICv3 397 Level 1c0b4000.dpp
+ 157: 0 0 0 0 0 0 0 0 GICv3 391 Level 1c0b5000.dpp
+ 158: 0 0 0 0 0 0 0 0 GICv3 398 Level 1c0b5000.dpp
+ 159: 42 0 0 0 0 0 0 0 GICv3 377 Level 1c2c0000.dsi
+ 160: 0 0 0 0 0 0 0 0 GICv3 370 Level decon-fs
+ 161: 0 0 0 0 0 0 0 0 GICv3 369 Level decon-fd
+ 162: 0 0 0 0 0 0 0 0 GICv3 368 Level decon-ext
+09:01:52 run done (modules left loaded; rollback = reboot)
+===== te-probe.txt
+=== te-pin-probe [before-modules] 08:57:34
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pins:pin 3 (gpp0-3) 3:gpp0  CON(0x2) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pins:pin 4 (gpp0-4) 4:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pinmux-pins:pin 3 (gpp0-3): (MUX UNCLAIMED) (GPIO UNCLAIMED)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pinmux-pins:pin 4 (gpp0-4): (MUX UNCLAIMED) (GPIO UNCLAIMED)
+--- gpp0-3 DAT samples x1000
+    496 DAT=0x0
+    504 DAT=0x1
+--- gpp0-4 DAT samples x1000
+   1000 DAT=0x0
+--- gpiomon gpp0-3 3 s: 360 edges
+550.386501907	falling	gpiochip0 3
+550.392152560	rising	gpiochip0 3
+550.400603476	falling	gpiochip0 3
+550.408807942	rising	gpiochip0 3
+--- gpiomon gpp0-4 3 s: 1 edges
+553.436308972	falling	gpiochip0 4
+Terminated
+pin 3 (gpp0-3) 3:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+pin 4 (gpp0-4) 4:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+=== te-pin-probe [after-modeset] 09:01:16
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pins:pin 3 (gpp0-3) 3:gpp0  CON(0x2) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pins:pin 4 (gpp0-4) 4:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pinmux-pins:pin 3 (gpp0-3): (MUX UNCLAIMED) (GPIO UNCLAIMED)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pinmux-pins:pin 4 (gpp0-4): (MUX UNCLAIMED) (GPIO UNCLAIMED)
+--- gpp0-3 DAT samples x1000
+   1000 DAT=0x0
+--- gpp0-4 DAT samples x1000
+   1000 DAT=0x0
+--- gpiomon gpp0-3 3 s: 0 edges
+Terminated
+--- gpiomon gpp0-4 3 s: 0 edges
+Terminated
+pin 3 (gpp0-3) 3:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+pin 4 (gpp0-4) 4:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+===== step-phy-gs101-mipi-dsim.log
+08:57:50 module /home/user/wdt-proof/live-slota-tefunc2-20261219/phy-gs101-mipi-dsim.ko sha256 82f8edf5475acd37891660f4dd0e3af5a40ab2192cd0d65b8ec9f4b154981b97
+08:57:50 deadline +120s armed; insmod /home/user/wdt-proof/live-slota-tefunc2-20261219/phy-gs101-mipi-dsim.ko 
+08:57:50 insmod rc=0
+08:57:55 alive +5s
+08:58:00 alive +10s
+08:58:05 alive +15s
+08:58:10 alive +20s
+08:58:10 dmesg delta lines: 1
+08:58:10 bad markers: 0
+--- lsmod
+phy_gs101_mipi_dsim    12288  0
+--- backlight
+--- drm
+card0
+card1
+card1-Unknown-1
+renderD128
+version
+/sys/class/drm/card1-Unknown-1 status=connected enabled=disabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+08:58:10 deadline cleared; step done rc=0
+===== step-panel-samsung-s6e3hc3.log
+08:58:10 module /home/user/wdt-proof/live-slota-tefunc2-20261219/panel-samsung-s6e3hc3.ko sha256 fe4897fea0af4906db159821b117acd2fb4839a40ec21d30988c5081501f91c2
+08:58:10 deadline +120s armed; insmod /home/user/wdt-proof/live-slota-tefunc2-20261219/panel-samsung-s6e3hc3.ko tear_on_late=1
+08:58:10 insmod rc=0
+08:58:15 alive +5s
+08:58:20 alive +10s
+08:58:25 alive +15s
+08:58:30 alive +20s
+08:58:30 dmesg delta lines: 1
+08:58:30 bad markers: 0
+--- lsmod
+panel_samsung_s6e3hc3    16384  0
+phy_gs101_mipi_dsim    12288  0
+--- backlight
+--- drm
+card0
+card1
+card1-Unknown-1
+renderD128
+version
+/sys/class/drm/card1-Unknown-1 status=connected enabled=disabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+08:58:30 deadline cleared; step done rc=0
+===== step-drm_dma_helper.log
+08:58:30 module /home/user/wdt-proof/live-slota-tefunc2-20261219/drm_dma_helper.ko sha256 b411c46d6e5f0cdb0ed575faf820ba2ab6b7869f91926ad670ee960ead311f20
+08:58:30 deadline +120s armed; insmod /home/user/wdt-proof/live-slota-tefunc2-20261219/drm_dma_helper.ko 
+08:58:30 insmod rc=0
+08:58:35 alive +5s
+08:58:40 alive +10s
+08:58:45 alive +15s
+08:58:45 dmesg delta lines: 1
+08:58:45 bad markers: 0
+--- lsmod
+drm_dma_helper         24576  0
+panel_samsung_s6e3hc3    16384  0
+phy_gs101_mipi_dsim    12288  0
+--- backlight
+--- drm
+card0
+card1
+card1-Unknown-1
+renderD128
+version
+/sys/class/drm/card1-Unknown-1 status=connected enabled=disabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+08:58:45 deadline cleared; step done rc=0
+===== step-gs101-drm.log
+08:58:46 module /home/user/wdt-proof/live-slota-tefunc2-20261219/gs101-drm.ko sha256 ad773a0e37ca050c45f5ef9142ef5649ce9502cc5ab012b8b8522f7388d07d04
+08:58:46 deadline +300s armed; insmod /home/user/wdt-proof/live-slota-tefunc2-20261219/gs101-drm.ko dsim_dbg=1 te_func=2
+08:58:46 insmod rc=0
+08:58:51 alive +5s
+08:58:56 alive +10s
+08:59:01 alive +15s
+08:59:06 alive +20s
+08:59:11 alive +25s
+08:59:16 alive +30s
+08:59:21 alive +35s
+08:59:26 alive +40s
+08:59:31 alive +45s
+08:59:36 alive +50s
+08:59:41 alive +55s
+08:59:46 alive +60s
+08:59:51 alive +65s
+08:59:56 alive +70s
+09:00:01 alive +75s
+09:00:06 alive +80s
+09:00:11 alive +85s
+09:00:16 alive +90s
+09:00:21 alive +95s
+09:00:26 alive +100s
+09:00:31 alive +105s
+09:00:36 alive +110s
+09:00:41 alive +115s
+09:00:46 alive +120s
+09:00:51 alive +125s
+09:00:56 alive +130s
+09:01:01 alive +135s
+09:01:06 alive +140s
+09:01:11 alive +145s
+09:01:16 alive +150s
+09:01:16 dmesg delta lines: 113
+09:01:16 bad markers: 4
+--- lsmod
+gs101_drm             200704  0
+drm_dma_helper         24576  2 gs101_drm
+panel_samsung_s6e3hc3    16384  1
+phy_gs101_mipi_dsim    12288  1
+--- backlight
+/sys/class/backlight/panel-s6e3hc3 brightness=1023 max=2047 bl_power=0
+--- drm
+card0
+card2
+card2-DSI-1
+renderD128
+version
+/sys/class/drm/card2-DSI-1 status=connected enabled=enabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+09:01:16 deadline cleared; step done rc=0
+===== dmesg-delta-phy-gs101-mipi-dsim.txt
+[  556.896233] live-insmod-step: insmod phy-gs101-mipi-dsim 
+===== dmesg-delta-panel-samsung-s6e3hc3.txt
+[  577.113814] live-insmod-step: insmod panel-samsung-s6e3hc3 tear_on_late=1
+===== dmesg-delta-drm_dma_helper.txt
+[  597.356492] live-insmod-step: insmod drm_dma_helper 
+===== dmesg-delta-gs101-drm.txt
+[  612.746103] live-insmod-step: insmod gs101-drm dsim_dbg=1 te_func=2
+[  612.757089] gs101-drm gs101-drm: bound 1c0b0000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  612.757131] gs101-drm gs101-drm: bound 1c0b1000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  612.757158] gs101-drm gs101-drm: bound 1c0b2000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  612.757185] gs101-drm gs101-drm: bound 1c0b3000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  612.757211] gs101-drm gs101-drm: bound 1c0b4000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  612.757237] gs101-drm gs101-drm: bound 1c0b5000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  612.757296] gs101-drm gs101-drm: bound 1c2c0000.dsi (ops gs101_dsim_comp_ops [gs101_drm])
+[  612.757381] gs101-drm gs101-drm: bound 1c300000.display-controller (ops gs101_decon_comp_ops [gs101_drm])
+[  612.757408] gs101-drm gs101-drm: components bound (dpps=6)
+[  612.776825] Console: switching to colour dummy device 80x25
+[  612.781506] gs101-drm gs101-drm: conflicting aperture cleared
+[  612.781899] gs101-drm-decon 1c300000.display-controller: quiesced active bootloader DECON0 (ret=0)
+[  612.782213] [drm] Initialized gs101-drm 1.0.0 for gs101-drm on minor 2
+[  612.782221] gs101-drm gs101-drm: drm device registered, setting up fbdev client
+[  612.790107] Console: switching to colour frame buffer device 90x97
+[  612.790146] gs101-drm gs101-drm: [drm] fb0: gs101-drmdrmfb frame buffer device
+[  612.790155] gs101-drm gs101-drm: drm client setup complete
+[  622.931499] gs101-drm-dsim 1c2c0000.dsi: te_func: gpp0 CON 0x10 -> 0x2010 (gpp0-3 func 0x2)
+[  622.932241] gs101-drm-dsim 1c2c0000.dsi: dump[power_on] te=on ls0=0x0 ls1=0x0 ls2=0x220 ls3=0x0 mipi=0x0 dphy=0x40f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x5507 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  622.957740] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x0a len=128 d0=0x11 te=on ls1=0x6000000 mipi=0x0 dphy=0x40f fifo=0x5407 int=0x0
+[  622.958899] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x0a ls1=0x0 fifo=0x5507 int=0x0
+[  622.958982] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x15 len=2 d0=0x9d te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  622.959057] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x15 ls1=0x0 fifo=0x5507 int=0x0
+[  622.959132] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x05 len=1 d0=0x11 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  622.959201] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x05 ls1=0x0 fifo=0x5507 int=0x0
+[  623.080564] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0xf0 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.080708] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x39 ls1=0x0 fifo=0x5507 int=0x0
+[  623.080777] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=4 d0=0xb0 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.080855] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x39 ls1=0x0 fifo=0x5507 int=0x0
+[  623.080927] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=7 d0=0xb9 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.080990] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x39 ls1=0x0 fifo=0x5507 int=0x0
+[  623.081056] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=4 d0=0xb0 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.081118] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x39 ls1=0x0 fifo=0x5507 int=0x0
+[  623.081184] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0xb9 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.081233] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x39 ls1=0x0 fifo=0x5507 int=0x0
+[  623.081300] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=4 d0=0xb0 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.081354] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x39 ls1=0x0 fifo=0x5507 int=0x0
+[  623.081415] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x15 len=2 d0=0xf2 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.081476] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x15 ls1=0x0 fifo=0x5507 int=0x0
+[  623.081537] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x15 len=2 d0=0xc3 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.081587] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x15 ls1=0x0 fifo=0x5507 int=0x0
+[  623.081646] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x15 len=2 d0=0xbd te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.081696] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x15 ls1=0x0 fifo=0x5507 int=0x0
+[  623.081759] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x15 len=2 d0=0x60 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.081810] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x15 ls1=0x0 fifo=0x5507 int=0x0
+[  623.081868] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x15 len=2 d0=0xf7 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.081918] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x15 ls1=0x0 fifo=0x5507 int=0x0
+[  623.081980] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0xf0 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.082033] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x39 ls1=0x0 fifo=0x5507 int=0x0
+[  623.082106] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=5 d0=0x2a te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.082158] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x39 ls1=0x0 fifo=0x5507 int=0x0
+[  623.082228] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=5 d0=0x2b te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.082281] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x39 ls1=0x0 fifo=0x5507 int=0x0
+[  623.082337] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x15 len=2 d0=0x53 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.082388] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x15 ls1=0x0 fifo=0x5507 int=0x0
+[  623.082527] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x05 len=1 d0=0x29 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.082578] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x05 ls1=0x0 fifo=0x5507 int=0x0
+[  623.082640] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x15 len=2 d0=0x35 te=on ls1=0x0 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.082691] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x15 ls1=0x6000000 fifo=0x5507 int=0x0
+[  623.082771] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0x51 te=on ls1=0x6000000 mipi=0x0 dphy=0x10f fifo=0x5507 int=0x0
+[  623.291559] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x15107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  623.354396] gs101-drm-dsim 1c2c0000.dsi: te[ph_timeout] te=on 50 ms: te_edges=0 te_high=0/2500 cmd_lock=2500/2500
+[  623.354528] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout+50ms] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x15107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  623.354601] gs101-drm-dsim 1c2c0000.dsi: dsim0 ph timeout (type=0x39 len=3): ls1=0x6000000 mipi=0x0 dphy=0x10f cfg=0x4887c7f int=0x0 fifo=0x15107 cmd=0x0
+[  623.354792] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0x51 te=on ls1=0x6000000 mipi=0x0 dphy=0x10f fifo=0x15107 int=0x0
+[  623.563554] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x25107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  623.625665] gs101-drm-dsim 1c2c0000.dsi: te[ph_timeout] te=on 50 ms: te_edges=0 te_high=0/2500 cmd_lock=2500/2500
+[  623.625755] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout+50ms] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x25107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  623.625840] gs101-drm-dsim 1c2c0000.dsi: dsim0 ph timeout (type=0x39 len=3): ls1=0x6000000 mipi=0x0 dphy=0x10f cfg=0x4887c7f int=0x0 fifo=0x25107 cmd=0x0
+[  623.625984] panel-samsung-s6e3hc3 1c2c0000.dsi.0: [drm:drm_panel_enable] failed to enable backlight: -110
+[  623.626387] gs101-drm-decon 1c300000.display-controller: flush: start ret=0 gcon=0x133 trig=0x3061 shd=0x80100000 pend=0x0 fcnt=0
+[  624.656868] ------------[ cut here ]------------
+[  624.656968] [CRTC:61:gs101-decon0] vblank wait timed out
+[  624.657044] WARNING: drivers/gpu/drm/drm_atomic_helper.c:1928 at drm_atomic_helper_wait_for_vblanks+0x1e8/0x234, CPU#0: kworker/0:2/1915
+[  624.657067] Modules linked in: gs101_drm drm_dma_helper panel_samsung_s6e3hc3 phy_gs101_mipi_dsim rfcomm algif_hash algif_skcipher af_alg hci_uart btqca btbcm bluetooth ecdh_generic ecc bcmdhd(O) nft_masq nft_chain_nat nf_nat nft_reject_inet nft_reject nf_reject_ipv6 nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables cfg80211 fuse rfkill uhid usb_f_acm u_serial usb_f_ncm u_ether panfrost s6sy761_spi clk_acpm s6sy761_core max17042_battery tcpci_maxim gpu_sched exynos_mailbox pci_exynos at24 evdev arm_dsu_pmu libcomposite
+[  624.657238] CPU: 0 UID: 0 PID: 1915 Comm: kworker/0:2 Tainted: G           O        7.3.0-rc6-gs101 #39 PREEMPT 
+[  624.657249] Tainted: [O]=OOT_MODULE
+[  624.657253] Hardware name: Raven DVT (DT)
+[  624.657258] Workqueue: events output_poll_execute
+[  624.657272] pstate: 60400005 (nZCv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  624.657279] pc : drm_atomic_helper_wait_for_vblanks+0x1e8/0x234
+[  624.657285] lr : drm_atomic_helper_wait_for_vblanks+0x1e8/0x234
+[  624.657291] sp : ffff80008169b990
+[  624.657297] x29: ffff80008169b9c0 x28: 0000000000000003 x27: 0000000000000001
+[  624.657309] x26: 0000000000000038 x25: 0000000000000000 x24: 0000000000000001
+[  624.657321] x23: 0000000000000000 x22: ffff0008019a9c88 x21: ffff000801163890
+[  624.657332] x20: ffffbf7a4208653a x19: ffff0008264f6780 x18: ffff8000814a5080
+[  624.657343] x17: 00000000c006287d x16: 00000000c006287d x15: 0000000000000003
+[  624.657354] x14: ffffbf7a4242e820 x13: 0000000000000fff x12: 0000000000000003
+[  624.657365] x11: 0000000000000003 x10: 0000000000000001 x9 : a8dd423ef6423d00
+[  624.657375] x8 : a8dd423ef6423d00 x7 : 642d31303173673a x6 : 31363a435452435b
+[  624.657387] x5 : ffffbf7a42646c1d x4 : ffffbf7a42640364 x3 : 0000000000000000
+[  624.657398] x2 : 0000000000000000 x1 : ffff80008169b760 x0 : 000000000000002c
+[  624.657410] Call trace:
+[  624.657415]  drm_atomic_helper_wait_for_vblanks+0x1e8/0x234 (P)
+[  624.657424]  drm_atomic_helper_commit_tail_rpm+0xe8/0x17c
+[  624.657432]  commit_tail+0xcc/0x194
+[  624.657440]  drm_atomic_helper_commit+0x2b0/0x2d0
+[  624.657447]  drm_atomic_commit+0xd0/0x104
+[  624.657459]  drm_client_modeset_commit_atomic+0x280/0x35c
+[  624.657470]  drm_client_modeset_commit_locked+0x5c/0x1ac
+[  624.657478]  drm_client_modeset_commit+0x38/0x68
+[  624.657486]  __drm_fb_helper_restore_fbdev_mode_unlocked+0x64/0xdc
+[  624.657494]  drm_fb_helper_hotplug_event+0xec/0x104
+[  624.657500]  drm_fbdev_client_hotplug+0x34/0xdc
+[  624.657510]  drm_client_dev_hotplug+0xd0/0x15c
+[  624.657517]  output_poll_execute+0x298/0x2f8
+[  624.657526]  process_scheduled_works+0x1c8/0x4f4
+[  624.657538]  worker_thread+0x268/0x3e4
+[  624.657546]  kthread+0x128/0x158
+[  624.657555]  ret_from_fork+0x10/0x20
+[  624.657568] ---[ end trace 0000000000000000 ]---
+===== dmesg-delta-backlight.txt
+[  778.374187] bl-test: start
+[  778.374287] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0x51 te=on ls1=0x6000000 mipi=0x0 dphy=0x10f fifo=0x25107 int=0x20000000
+[  778.580990] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x35107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  778.635105] gs101-drm-dsim 1c2c0000.dsi: te[ph_timeout] te=on 50 ms: te_edges=0 te_high=0/2500 cmd_lock=2500/2500
+[  778.635125] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout+50ms] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x35107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  778.635167] gs101-drm-dsim 1c2c0000.dsi: dsim0 ph timeout (type=0x39 len=3): ls1=0x6000000 mipi=0x0 dphy=0x10f cfg=0x4887c7f int=0x0 fifo=0x35107 cmd=0x0
+[  783.650037] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0x51 te=on ls1=0x6000000 mipi=0x0 dphy=0x10f fifo=0x35107 int=0x20000000
+[  783.857259] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x45107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  783.911154] gs101-drm-dsim 1c2c0000.dsi: te[ph_timeout] te=on 50 ms: te_edges=0 te_high=0/2500 cmd_lock=2500/2500
+[  783.911171] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout+50ms] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x45107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  783.911189] gs101-drm-dsim 1c2c0000.dsi: dsim0 ph timeout (type=0x39 len=3): ls1=0x6000000 mipi=0x0 dphy=0x10f cfg=0x4887c7f int=0x0 fifo=0x45107 cmd=0x0
+[  788.928018] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0x51 te=on ls1=0x6000000 mipi=0x0 dphy=0x10f fifo=0x45107 int=0x20000000
+[  789.137004] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x55107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  789.190101] gs101-drm-dsim 1c2c0000.dsi: te[ph_timeout] te=on 50 ms: te_edges=0 te_high=0/2500 cmd_lock=2500/2500
+[  789.190117] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout+50ms] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x55107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  789.190134] gs101-drm-dsim 1c2c0000.dsi: dsim0 ph timeout (type=0x39 len=3): ls1=0x6000000 mipi=0x0 dphy=0x10f cfg=0x4887c7f int=0x0 fifo=0x55107 cmd=0x0
+[  794.201359] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0x51 te=on ls1=0x6000000 mipi=0x0 dphy=0x10f fifo=0x55107 int=0x20000000
+[  794.409354] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x65107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  794.463447] gs101-drm-dsim 1c2c0000.dsi: te[ph_timeout] te=on 50 ms: te_edges=0 te_high=0/2500 cmd_lock=2500/2500
+[  794.463463] gs101-drm-dsim 1c2c0000.dsi: dump[ph_timeout+50ms] te=on ls0=0x0 ls1=0x6000000 ls2=0x0 ls3=0x0 mipi=0x0 dphy=0x10f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x65107 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  794.463482] gs101-drm-dsim 1c2c0000.dsi: dsim0 ph timeout (type=0x39 len=3): ls1=0x6000000 mipi=0x0 dphy=0x10f cfg=0x4887c7f int=0x0 fifo=0x65107 cmd=0x0
