@@ -1,7 +1,9 @@
 #!/bin/sh
 # Documentation/gs101/tests/live-insmod-step.sh - one guarded module load (issue #27).
 #
-# Usage (root): live-insmod-step.sh OUTDIR MODULE(.ko|.ko.zst) [SETTLE_S=90] [DEADLINE_S=240]
+# Usage (root): [INSMOD_ARGS="p=v ..."] live-insmod-step.sh OUTDIR MODULE(.ko|.ko.zst) [SETTLE_S=90] [DEADLINE_S=240]
+#
+# INSMOD_ARGS (optional) is passed to insmod as module parameters, e.g. dsim_dbg=1.
 #
 # Requires wdt-harness.py to be ARMED in OUTDIR. Sets OUTDIR/DEADLINE so that a load or
 # probe that hangs with the scheduler still alive also ends in a hardware reset, runs
@@ -21,9 +23,11 @@ esac
 say "module $MOD sha256 $(sha256sum "$KO" | cut -d' ' -f1)"
 n0=$(dmesg | wc -l)
 echo $(( $(date +%s) + DL )) >"$OUT/DEADLINE"; sync
-say "deadline +${DL}s armed; insmod $KO"
-echo "<5>live-insmod-step: insmod $name" >/dev/kmsg
-insmod "$KO" >>"$L" 2>&1; rc=$?
+ARGS=${INSMOD_ARGS:-}
+say "deadline +${DL}s armed; insmod $KO $ARGS"
+echo "<5>live-insmod-step: insmod $name $ARGS" >/dev/kmsg
+# shellcheck disable=SC2086 # ARGS is a list of module parameters
+insmod "$KO" $ARGS >>"$L" 2>&1; rc=$?
 say "insmod rc=$rc"
 i=0
 while [ $i -lt "$SETTLE" ]; do sleep 5; i=$((i+5)); say "alive +${i}s"; done
