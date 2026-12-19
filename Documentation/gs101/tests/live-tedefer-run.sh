@@ -8,6 +8,7 @@
 # PANEL_ARGS / DRM_ARGS are module parameters (DRM_ARGS default: dsim_dbg=1).
 # TE_PROBE=1 runs te-pin-probe.sh (TE line level/edges) before the first module load
 # (bootloader-initialised panel) and after the modeset, into OUTDIR/te-probe.txt.
+# POST_MODESET=script runs "script OUTDIR" after that, before the backlight test.
 #
 # Requires wdt-harness.py ARMED in OUTDIR. Loads, one guarded live-insmod-step.sh each:
 #   phy-gs101-mipi-dsim (staging) -> panel-samsung-s6e3hc3 (staging) -> drm_dma_helper
@@ -87,6 +88,12 @@ sync
 if [ "${TE_PROBE:-0}" = 1 ]; then
 	"$HERE/te-pin-probe.sh" "$OUT/te-probe.txt" after-modeset
 	say "te-probe after-modeset: $(grep -E 'gpiomon' "$OUT/te-probe.txt" | tail -n 2 | tr '\n' ' ')"
+fi
+
+# optional extra stage after the modeset (e.g. link-probe-steps.sh), given OUTDIR
+if [ -n "${POST_MODESET:-}" ]; then
+	say "post-modeset hook $POST_MODESET"
+	"$POST_MODESET" "$OUT"; say "post-modeset hook rc=$?"
 fi
 
 # backlight write test, guarded by a deadline (a DCS write can hang the DSI host)

@@ -10,8 +10,11 @@
 #include <linux/delay.h>
 #include <linux/gpio/consumer.h>
 #include <linux/module.h>
+#include <linux/moduleparam.h>
+#include <linux/mutex.h>
 #include <linux/of.h>
 #include <linux/regulator/consumer.h>
+#include <linux/sysfs.h>
 
 #include <drm/display/drm_dsc.h>
 #include <drm/display/drm_dsc_helper.h>
@@ -45,6 +48,26 @@ MODULE_PARM_DESC(tear_on_late, "Send set_tear_on after display_on instead of dur
 static bool rd_diag;
 module_param(rd_diag, bool, 0644);
 MODULE_PARM_DESC(rd_diag, "Read and log DCS power/signal mode during power on (diagnostic, default: N)");
+
+/*
+ * #27 run 4: does the panel receive our DSI packets at all? The bootloader-initialised
+ * panel drives a 60 Hz TE on gpp0-3; after our reset + init it never does. link_probe=1
+ * leaves the panel exactly as the bootloader left it: prepare() only takes the regulator
+ * references (already on) and neither toggles reset nor sends the init sequence; enable()
+ * sends nothing and the backlight sends no DCS. Single DCS short writes are then injected
+ * from user space through dcs_probe (value = command, bit 8 set = LP mode, otherwise HS):
+ *   echo 0x10 > /sys/module/panel_samsung_s6e3hc3/parameters/dcs_probe   (sleep in, HS)
+ *   echo 0x111 > ...                                                      (sleep out, LP)
+ * and the TE line shows whether the panel reacted (sleep in / tear off stop TE). Only
+ * 0x10 0x11 0x28 0x29 0x34 0x35 are accepted, and only with link_probe=1.
+ */
+static bool link_probe;
+module_param(link_probe, bool, 0444);
+MODULE_PARM_DESC(link_probe, "Keep the bootloader panel state: no reset, no init, no DCS (diagnostic, default: N)");
+
+static DEFINE_MUTEX(s6e3hc3_probe_lock);
+static struct s6e3hc3 *s6e3hc3_probe_ctx;
+static char s6e3hc3_probe_last[64] = "none";
 
 struct s6e3hc3 {
 	struct drm_panel panel;
@@ -229,6 +252,18 @@ static int s6e3hc3_prepare(struct drm_panel *panel)
 	if (ret)
 		return ret;
 
+	if (link_probe) {
+		/* bootloader left vddd at the normal voltage; only take the reference */
+		if (ctx->vddd) {
+			ret = regulator_enable(ctx->vddd);
+			if (ret)
+				goto err_vci;
+		}
+		dev_info(&ctx->dsi->dev, "link_probe: prepare without reset/init (bootloader state kept)\n");
+		ctx->prepared = true;
+		return 0;
+	}
+
 	if (ctx->vddd) {
 		regulator_set_voltage(ctx->vddd, S6E3HC3_VDDD_NORMAL_UV,
 				      S6E3HC3_VDDD_NORMAL_UV);
@@ -263,6 +298,12 @@ static int s6e3hc3_enable(struct drm_panel *panel)
 
 	if (!ctx->prepared || !ctx->dsi)
 		return -ENODEV;
+
+	if (link_probe) {
+		dev_info(&ctx->dsi->dev, "link_probe: enable without DCS\n");
+		ctx->enabled = true;
+		return 0;
+	}
 
 	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
 	if (!dsi_ctx.accum_err)
@@ -361,7 +402,7 @@ static int s6e3hc3_bl_update_status(struct backlight_device *bl)
 	int ret;
 
 	if (!ctx->enabled || !ctx->prepared || !ctx->dsi ||
-	    backlight_is_blank(bl))
+	    backlight_is_blank(bl) || link_probe)
 		return 0;
 
 	ret = mipi_dsi_dcs_set_display_brightness_large(ctx->dsi, brightness);
@@ -374,6 +415,68 @@ static int s6e3hc3_bl_update_status(struct backlight_device *bl)
 static const struct backlight_ops s6e3hc3_bl_ops = {
 	.update_status = s6e3hc3_bl_update_status,
 };
+
+static int s6e3hc3_dcs_probe_set(const char *val, const struct kernel_param *kp)
+{
+	struct mipi_dsi_msg msg = { .type = MIPI_DSI_DCS_SHORT_WRITE, .tx_len = 1 };
+	struct s6e3hc3 *ctx;
+	unsigned int v;
+	ssize_t ret;
+	u8 cmd;
+
+	if (kstrtouint(val, 0, &v) || v > 0x1ff)
+		return -EINVAL;
+	cmd = v & 0xff;
+	switch (cmd) {
+	case MIPI_DCS_ENTER_SLEEP_MODE:
+	case MIPI_DCS_EXIT_SLEEP_MODE:
+	case MIPI_DCS_SET_DISPLAY_OFF:
+	case MIPI_DCS_SET_DISPLAY_ON:
+	case MIPI_DCS_SET_TEAR_OFF:
+	case MIPI_DCS_SET_TEAR_ON:
+		break;
+	default:
+		return -EPERM;
+	}
+	if (!link_probe)
+		return -EPERM;
+
+	mutex_lock(&s6e3hc3_probe_lock);
+	ctx = s6e3hc3_probe_ctx;
+	if (!ctx || !ctx->dsi || !ctx->prepared || !ctx->dsi->host ||
+	    !ctx->dsi->host->ops || !ctx->dsi->host->ops->transfer) {
+		mutex_unlock(&s6e3hc3_probe_lock);
+		return -ENODEV;
+	}
+	msg.channel = ctx->dsi->channel;
+	msg.tx_buf = &cmd;
+	if (v & 0x100)
+		msg.flags = MIPI_DSI_MSG_USE_LPM;
+	ret = ctx->dsi->host->ops->transfer(ctx->dsi->host, &msg);
+	scnprintf(s6e3hc3_probe_last, sizeof(s6e3hc3_probe_last), "cmd=%#04x %s ret=%zd",
+		  cmd, (v & 0x100) ? "lp" : "hs", ret);
+	dev_info(&ctx->dsi->dev, "dcs_probe: %s\n", s6e3hc3_probe_last);
+	mutex_unlock(&s6e3hc3_probe_lock);
+
+	return ret < 0 ? ret : 0;
+}
+
+static int s6e3hc3_dcs_probe_get(char *buf, const struct kernel_param *kp)
+{
+	int n;
+
+	mutex_lock(&s6e3hc3_probe_lock);
+	n = sysfs_emit(buf, "%s\n", s6e3hc3_probe_last);
+	mutex_unlock(&s6e3hc3_probe_lock);
+	return n;
+}
+
+static const struct kernel_param_ops s6e3hc3_dcs_probe_ops = {
+	.set = s6e3hc3_dcs_probe_set,
+	.get = s6e3hc3_dcs_probe_get,
+};
+module_param_cb(dcs_probe, &s6e3hc3_dcs_probe_ops, NULL, 0644);
+MODULE_PARM_DESC(dcs_probe, "link_probe only: send one DCS short write (0x10/0x11/0x28/0x29/0x34/0x35, | 0x100 = LP)");
 
 static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 {
@@ -453,6 +556,10 @@ static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 				     "Failed to attach to DSI host\n");
 	}
 
+	mutex_lock(&s6e3hc3_probe_lock);
+	s6e3hc3_probe_ctx = ctx;
+	mutex_unlock(&s6e3hc3_probe_lock);
+
 	return 0;
 }
 
@@ -461,8 +568,12 @@ static void s6e3hc3_remove(struct mipi_dsi_device *dsi)
 	struct s6e3hc3 *ctx = mipi_dsi_get_drvdata(dsi);
 	int ret;
 
+	mutex_lock(&s6e3hc3_probe_lock);
+	if (s6e3hc3_probe_ctx == ctx)
+		s6e3hc3_probe_ctx = NULL;
 	ctx->enabled = false;
 	ctx->prepared = false;
+	mutex_unlock(&s6e3hc3_probe_lock);
 
 	ret = mipi_dsi_detach(dsi);
 	if (ret)

@@ -315,3 +315,58 @@ Rollback: the modules stay loaded with a stuck commit (no rmmod). The harness ke
 watchdog and exits by itself after `--max 3600` s (about 09:57). The rollback is a reboot under
 the harness. State after the run (09:05): `gs101-bootctrl` unchanged (`active_slot=_a`, slot_a
 successful=1, slot_b `unbootable=0`). Nothing was flashed, relocked or erased.
+
+## 8. Run 4 prepared: does the panel receive our packets at all? (link probe)
+
+Post-reboot state (09:36, boot `72f2d6b6`, up since 09:26 after the supervisor's run 3 rollback
+reboot): no `gs101_drm`/`panel_samsung_s6e3hc3`/`phy_gs101_mipi_dsim`/`drm_dma_helper` loaded,
+kernel `#39`, `CmaTotal: 98304 kB`, `gs101-bootctrl`: `active_slot=_a`, slot_a successful=1,
+slot_b `unbootable=0`, no `wdt-harness` process, `/dev/watchdog0` held only by systemd (runtime
+watchdog 30 s, which the harness disables while armed). `journalctl --list-boots` shows a
+single boot after the 09:24 reboot, so there is no boot loop.
+
+**Why this step and not another init variant.** Our init byte stream already matches the
+downstream raven driver (`google-modules/display` `samsung/panel/panel-samsung-s6e3hc3.c`,
+`s6e3hc3_enable()` and `s6e3hc3_init_cmds`). The order there is reset (same 5/5/10 ms pulse),
+PPS, `9d 01`, `11` + 120 ms, `35`, `f0 5a 5a`, `b0 00 06 b9` / `b9 0c 44 0c 44 00 1c`, the TSP
+sync pairs, `2a`/`2b`, then `53`, frequency and `29`. The one difference that matters is that
+downstream sends `0x35` straight after sleep out, which is the run 1 position (`tear_on_late=0`).
+Everything the panel does after our init fits a panel that is still in its post-reset state
+(sleep in, TE off): no TE, no BTA response. The DSIM reports every packet as sent, but nothing
+shows that the panel received one. All our packets go out in **HS** (the panel sets no
+`MIPI_DSI_MODE_LPM`). So the next question to answer is the link, not the init.
+
+**Method.** The bootloader panel is the only panel state with a known-good observable (60 Hz
+TE on `gpp0-3`), and run 4 keeps that state. The panel gets `link_probe=1`: `prepare()` takes only
+the (already enabled) regulator references and neither toggles reset nor sends the init,
+`enable()` sends nothing, and the backlight sends no DCS. After the modeset,
+[link-probe-steps.sh](../tests/link-probe-steps.sh) injects single DCS short writes through the
+new writable parameter `dcs_probe` (value = DCS command, `| 0x100` = LP/escape mode; only
+`10 11 28 29 34 35` are allowed, and only with `link_probe=1`). After each write it counts TE
+edges on `gpp0-3` with gpiomon for 2 s:
+
+| Step | Expect if the panel receives it |
+|---|---|
+| baseline (after modeset, no DCS) | about 240 edges / 2 s (TE survives the DSIM/DECON init) |
+| `0x10` HS (sleep in) -\> `0x11` HS (+2 s) | 0 edges -\> TE back |
+| `0x110` LP -\> `0x111` LP (+2 s) | 0 edges -\> TE back |
+| `0x34` HS, `0x134` LP (tear off) | 0 edges |
+| `0x35` HS, `0x135` LP (tear on, last because of CMD_LOCK) | TE back; `dsim_dbg` shows whether `ls1` locks |
+
+How to read it: if baseline is dead, the DSIM/DECON/PHY bring-up itself knocks the panel
+out, and the next step is the host power-on path. If HS sleep in stops TE, the HS link works
+and the fault is in our reset/init path (the `prepare` order: regulators, reset, PPS before
+DSC is enabled). If only LP works, the HS configuration (PLL/timings/lane setup) is broken
+and the init must go out in LP, or the D-PHY settings must be fixed. If neither works, the
+DSIM-to-panel link is broken in both modes.
+
+| Item | Value |
+| --- | --- |
+| Source | `panel-samsung-s6e3hc3.c` (`link_probe`, `dcs_probe`), `live-tedefer-run.sh` (`POST_MODESET` hook) |
+| Build | `cp -a gs101-build-cand27e gs101-build-cand27f`, then the section 4 `make` with `O=/home/user/gs101-build-cand27f`, clang 21, 0 warnings, only the panel module recompiled |
+| `panel-samsung-s6e3hc3.ko` | `911ee5f48a2770a6e5b9c72cc1922b326671d46e7b2b5c20578ff78b197ce36a` (staged `/home/user/cand27f-linkprobe/`), vermagic `7.3.0-rc6-gs101 SMP preempt mod_unload aarch64` |
+| `gs101-drm.ko` | bit-identical to cand27e `ad773a0e...` (run with `dsim_dbg=1 te_func=2`) |
+| `drm_dma_helper.ko` / phy | cand27b `b411c46d...` / staging `82f8edf5...` |
+
+Launcher: [run4-linkprobe.sh](../tests/run4-linkprobe.sh) (the same checks and harness arming as
+run 3, with `PANEL_ARGS='link_probe=1'` and `POST_MODESET=link-probe-steps.sh`).
