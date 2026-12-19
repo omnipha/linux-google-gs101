@@ -6,6 +6,8 @@
 #
 # PANEL_KO replaces the staging panel module (its SHA-256 is then only recorded);
 # PANEL_ARGS / DRM_ARGS are module parameters (DRM_ARGS default: dsim_dbg=1).
+# TE_PROBE=1 runs te-pin-probe.sh (TE line level/edges) before the first module load
+# (bootloader-initialised panel) and after the modeset, into OUTDIR/te-probe.txt.
 #
 # Requires wdt-harness.py ARMED in OUTDIR. Loads, one guarded live-insmod-step.sh each:
 #   phy-gs101-mipi-dsim (staging) -> panel-samsung-s6e3hc3 (staging) -> drm_dma_helper
@@ -53,6 +55,11 @@ say "gs101-drm.ko $(sha256sum "$OUT/gs101-drm.ko" | cut -d' ' -f1) $(modinfo -F 
 
 { echo "--- irqs before"; irqs; grep -E 'Cma(Total|Free)' /proc/meminfo; } >>"$L"
 
+if [ "${TE_PROBE:-0}" = 1 ]; then
+	"$HERE/te-pin-probe.sh" "$OUT/te-probe.txt" before-modules
+	say "te-probe before-modules: $(grep -E 'gpiomon' "$OUT/te-probe.txt" | tr '\n' ' ')"
+fi
+
 "$STEP" "$OUT" "$OUT/phy-gs101-mipi-dsim.ko" 20 120 || { say "phy step rc=$?"; exit 5; }
 INSMOD_ARGS="${PANEL_ARGS:-}" "$STEP" "$OUT" "$OUT/panel-samsung-s6e3hc3.ko" 20 120 || { say "panel step rc=$?"; exit 5; }
 "$STEP" "$OUT" "$OUT/drm_dma_helper.ko" 15 120 || { say "dma step rc=$?"; exit 5; }
@@ -66,7 +73,7 @@ D="$OUT/dmesg-delta-gs101-drm.txt"
 	echo "ph_timeout: $(grep -c 'ph timeout' "$D")"
 	echo "vblank_timeouts: $(grep -c 'vblank wait timed out' "$D")"
 	echo "flip_done_timeouts: $(grep -c 'flip_done timed out' "$D")"
-	echo "--- te/flush lines"; grep -E 'te\[|dump\[|flush:' "$D"
+	echo "--- te/flush lines"; grep -E 'te\[|dump\[|flush:|rx |rd_diag' "$D"
 	echo "--- drm state"
 	for s in /sys/kernel/debug/dri/*/state; do
 		n=$(dirname "$s")/name
@@ -76,6 +83,11 @@ D="$OUT/dmesg-delta-gs101-drm.txt"
 	for b in /sys/class/backlight/*; do echo "$b brightness=$(cat "$b/brightness") actual=$(cat "$b/actual_brightness") max=$(cat "$b/max_brightness")"; done
 } >>"$L" 2>&1
 sync
+
+if [ "${TE_PROBE:-0}" = 1 ]; then
+	"$HERE/te-pin-probe.sh" "$OUT/te-probe.txt" after-modeset
+	say "te-probe after-modeset: $(grep -E 'gpiomon' "$OUT/te-probe.txt" | tail -n 2 | tr '\n' ' ')"
+fi
 
 # backlight write test, guarded by a deadline (a DCS write can hang the DSI host)
 BL=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1)

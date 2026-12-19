@@ -78,3 +78,38 @@ Measurements taken after `display_on` and the late `set_tear_on`:
 
 Rollback: the current boot keeps the stuck commit and the modules stay loaded (no rmmod).
 Reboot under the harness.
+
+## 4. Run 2 (prepared): TE at boot + DCS read-back
+
+One narrow question: **does the panel act on our command stream at all?** It is
+answered two ways in a single guarded run:
+
+* `TE_PROBE=1` ([te-pin-probe.sh](../tests/te-pin-probe.sh)) records the `gpp0-3`/`gpp0-4` mux,
+  level samples and gpiomon edges **before any display module loads**, while the
+  bootloader-initialised panel and DECON are still running, and again after the modeset. If
+  TE toggles at boot, the wiring and pin are right and our init does not start the panel. If
+  TE is silent at boot too, TE comes from a different source or pin function.
+* DCS read support in the DSIM host (BTA, `RX_DATA_DONE`, RX FIFO parsing of short/long
+  read responses and ack+error reports) plus the panel parameter `rd_diag` (log only). It
+  reads `get_power_mode` (0x0A) and `get_signal_mode` (0x0E) after reset, after sleep out and
+  after `display_on`, i.e. before the late `0x35`. Expected for a live panel: about `0x08` -> `0x98` -> `0x9c`.
+
+| Item | Value |
+|---|---|
+| Source | `7e04c2b90` + the rd_diag/RX change (committed next) |
+| Build | `cp -a gs101-build-cand27b gs101-build-cand27d`, then `make O=/home/user/gs101-build-cand27d LLVM=1 LOCALVERSION= W=1 -j4 drivers/gpu/drm/drm_dma_helper.ko drivers/gpu/drm/gs101/gs101-drm.ko drivers/gpu/drm/panel/panel-samsung-s6e3hc3.ko`, clang 21 (`PATH=/usr/lib/llvm21/bin`), 0 warnings |
+| `gs101-drm.ko` | `c77ce9d78d445e4fd5a4e29bd7f100b86ff398cadbd47560df35c90d120c7acf` (staged `/home/user/cand27d-rddiag/`) |
+| `panel-samsung-s6e3hc3.ko` | `fe4897fea0af4906db159821b117acd2fb4839a40ec21d30988c5081501f91c2` (same) |
+| `drm_dma_helper.ko` | rebuilt bit-identical to cand27b `b411c46d...`, the cand27b copy is used |
+
+Run after a reboot into a clean slot_a:
+
+```
+OUT=/home/user/wdt-proof/live-slota-rddiag-20261219
+sudo -n mkdir -m 700 $OUT
+sudo -n sh -c "setsid nohup python3 Documentation/gs101/tests/wdt-harness.py $OUT --timeout 120 >$OUT.out 2>&1 </dev/null &"
+sudo -n sh -c "TE_PROBE=1 PANEL_KO=/home/user/cand27d-rddiag/panel-samsung-s6e3hc3.ko \
+  PANEL_ARGS='tear_on_late=1 rd_diag=1' DRM_ARGS=dsim_dbg=1 setsid nohup \
+  Documentation/gs101/tests/live-tedefer-run.sh $OUT /home/user/cand27d-rddiag/gs101-drm.ko \
+  >$OUT/run.out 2>&1 </dev/null &"
+```
