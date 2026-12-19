@@ -80,4 +80,9 @@ the component bind happens at the last step. On a reset: read `harness.log`,
 
 ## 5. Results
 
-(pending)
+Harness armed 06:03:49 (pid 13633, `GETTIMEOUT=87`, `pet_every=10`, `--max 2400`), output in
+`/home/user/wdt-proof/live-20261219/`.
+
+| Step | Time | insmod rc | Settle | dmesg delta | Bad markers | State after | Verdict |
+|---|---|---|---|---|---|---|---|
+| `drm_dma_helper` | 06:03:53 | 0 | 30 s alive | 1 line (own marker) | 0 | loaded, refcount 0; drm/phy sysfs unchanged, no deferred devices | **PASS** |
