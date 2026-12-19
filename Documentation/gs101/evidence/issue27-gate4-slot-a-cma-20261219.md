@@ -7,7 +7,7 @@ display pipeline enough CMA (see
 [issue27-live-module-test-20261219.md](issue27-live-module-test-20261219.md) section 6)
 and then do the first real DSI mode-set under the watchdog harness.
 
-## 1. Backups (before any write, 06:40)
+## 1. Backups (before any write, 06:34)
 
 Appended to `/home/user/backup-parts-20261219/SHA256SUMS`:
 
@@ -49,7 +49,7 @@ So the flip is: `bBootLunEn 2 -> 1` (proven route from 2026-12-05) **and** devin
   `4f439933aa9b20dbb35a9ad3832d7ce9cde6c32576a70219e6c7d9d1eab4cece`, vermagic
   `7.3.0-rc6-gs101 SMP preempt mod_unload aarch64`, all undefined symbols exported by `#39`.
   The compiled call site checks `0x8e619c98`, the same KCFI tag as on 2026-12-05.
-  Read-only run 06:44: `ufshcd_query_attr kcfi@-4=0x8e619c98 expect=0x8e619c98`,
+  Read-only run 06:36 (dmesg 3032 s): `ufshcd_query_attr kcfi@-4=0x8e619c98 expect=0x8e619c98`,
   `READ bBootLunEn ret=0 val=0x00000002`.
 - [`gs101-bootctrl`](../rootfs/usr/local/bin/gs101-bootctrl) `set-active _a|_b RETRY`
   (new; `status` and `mark-successful` unchanged): writes only `0x30..0x37`, keeps
@@ -71,7 +71,7 @@ that hangs, the boot-armed watchdog (`tmr_atboot=1`, core pets it until
 pass 3 flips back to slot_b (`bBootLunEn=2`) and resets. If slot_a reaches userspace,
 `gs101-mark-boot-successful.service` marks it successful.
 
-## 6. Flip executed (06:45 CET, boot `9a2a5c1d`)
+## 6. Flip executed (06:37 CET, dmesg 3080 s, boot `9a2a5c1d`)
 
 ```
 gs101_bootlun: ufshcd_query_attr=... kcfi@-4=0x8e619c98 expect=0x8e619c98
