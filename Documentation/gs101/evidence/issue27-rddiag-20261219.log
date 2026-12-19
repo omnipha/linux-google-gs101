@@ -1,0 +1,389 @@
+===== harness.log
+08:20:38 start pid=9208 timeout=120 pet=10 snap=5 max=3600
+08:20:38 systemd RuntimeWatchdogUSec -> 0: t 0
+08:20:38 opened /dev/watchdog0 identity='S3C2410 Watchdog'
+08:20:38 SETTIMEOUT(120) rejected (EINVAL); driver maximum accepted = 87
+08:20:38 GETTIMEOUT=87
+08:20:38 ARMED timeout=87 pet_every=10
+===== run.out
+===== run.log
+08:20:47 sha256 /home/user/wdt-proof/live-slota-rddiag-20261219/phy-gs101-mipi-dsim.ko 82f8edf5475acd37891660f4dd0e3af5a40ab2192cd0d65b8ec9f4b154981b97
+08:20:47 panel (built) fe4897fea0af4906db159821b117acd2fb4839a40ec21d30988c5081501f91c2 args='tear_on_late=1 rd_diag=1'
+08:20:47 sha256 /home/user/wdt-proof/live-slota-rddiag-20261219/drm_dma_helper.ko b411c46d6e5f0cdb0ed575faf820ba2ab6b7869f91926ad670ee960ead311f20
+08:20:47 gs101-drm.ko c77ce9d78d445e4fd5a4e29bd7f100b86ff398cadbd47560df35c90d120c7acf 7.3.0-rc6-gs101 SMP preempt mod_unload aarch64
+--- irqs before
+CmaTotal:          98304 kB
+CmaFree:           85912 kB
+08:21:02 te-probe before-modules: --- gpiomon gpp0-3 3 s: 360 edges --- gpiomon gpp0-4 3 s: 0 edges 
+--- irqs after modeset
+ 147: 0 0 0 0 0 0 0 0 GICv3 386 Level 1c0b0000.dpp
+ 148: 0 0 0 0 0 0 0 0 GICv3 393 Level 1c0b0000.dpp
+ 149: 0 0 0 0 0 0 0 0 GICv3 387 Level 1c0b1000.dpp
+ 150: 0 0 0 0 0 0 0 0 GICv3 394 Level 1c0b1000.dpp
+ 151: 0 0 0 0 0 0 0 0 GICv3 388 Level 1c0b2000.dpp
+ 152: 0 0 0 0 0 0 0 0 GICv3 395 Level 1c0b2000.dpp
+ 153: 0 0 0 0 0 0 0 0 GICv3 389 Level 1c0b3000.dpp
+ 154: 0 0 0 0 0 0 0 0 GICv3 396 Level 1c0b3000.dpp
+ 155: 0 0 0 0 0 0 0 0 GICv3 390 Level 1c0b4000.dpp
+ 156: 0 0 0 0 0 0 0 0 GICv3 397 Level 1c0b4000.dpp
+ 157: 0 0 0 0 0 0 0 0 GICv3 391 Level 1c0b5000.dpp
+ 158: 0 0 0 0 0 0 0 0 GICv3 398 Level 1c0b5000.dpp
+ 159: 10 0 0 0 0 0 0 0 GICv3 377 Level 1c2c0000.dsi
+ 160: 0 0 0 0 0 0 0 0 GICv3 370 Level decon-fs
+ 161: 0 0 0 0 0 0 0 0 GICv3 369 Level decon-fd
+ 162: 0 0 0 0 0 0 0 0 GICv3 368 Level decon-ext
+--- summary
+dsi_-110: 1
+ph_timeout: 0
+vblank_timeouts: 1
+flip_done_timeouts: 0
+--- te/flush lines
+[  681.486577] gs101-drm-dsim 1c2c0000.dsi: dump[power_on] te=on ls0=0x0 ls1=0x0 ls2=0x220 ls3=0x0 mipi=0x0 dphy=0x40f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x5507 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  681.709892] gs101-drm-dsim 1c2c0000.dsi: rx timeout (cmd=0x0a): ls1=0x0 int=0x0 fifo=0x5507
+[  681.913895] gs101-drm-dsim 1c2c0000.dsi: rx timeout (cmd=0x0e): ls1=0x0 int=0x0 fifo=0x5507
+[  681.913917] panel-samsung-s6e3hc3 1c2c0000.dsi.0: rd_diag[reset] power_mode=0x00 (ret -110) signal_mode=0x00 (ret -110)
+[  682.241919] gs101-drm-dsim 1c2c0000.dsi: rx timeout (cmd=0x0a): ls1=0x0 int=0x0 fifo=0x5407
+[  682.445766] gs101-drm-dsim 1c2c0000.dsi: rx timeout (cmd=0x0e): ls1=0x0 int=0x0 fifo=0x5407
+[  682.445789] panel-samsung-s6e3hc3 1c2c0000.dsi.0: rd_diag[sleep_out] power_mode=0x00 (ret -110) signal_mode=0x00 (ret -110)
+[  682.655646] gs101-drm-decon 1c300000.display-controller: flush: start ret=0 gcon=0x133 trig=0x3061 shd=0x80100000 pend=0x0 fcnt=0
+--- drm state
+/sys/kernel/debug/dri/2/state
+plane[37]: gs101-win0
+	crtc=gs101-decon0
+	fb=62
+plane[41]: gs101-win1
+	crtc=(null)
+	fb=0
+plane[45]: gs101-win2
+	crtc=(null)
+	fb=0
+plane[49]: gs101-win3
+	crtc=(null)
+	fb=0
+plane[53]: gs101-win4
+	crtc=(null)
+	fb=0
+plane[57]: gs101-win5
+	crtc=(null)
+	fb=0
+crtc[61]: gs101-decon0
+	enable=1
+	active=1
+	self_refresh_active=0
+connector[36]: DSI-1
+	crtc=gs101-decon0
+/sys/kernel/debug/dri/gs101-drm/state
+plane[37]: gs101-win0
+	crtc=gs101-decon0
+	fb=62
+plane[41]: gs101-win1
+	crtc=(null)
+	fb=0
+plane[45]: gs101-win2
+	crtc=(null)
+	fb=0
+plane[49]: gs101-win3
+	crtc=(null)
+	fb=0
+plane[53]: gs101-win4
+	crtc=(null)
+	fb=0
+plane[57]: gs101-win5
+	crtc=(null)
+	fb=0
+crtc[61]: gs101-decon0
+	enable=1
+	active=1
+	self_refresh_active=0
+connector[36]: DSI-1
+	crtc=gs101-decon0
+--- backlight
+/sys/class/backlight/panel-s6e3hc3 brightness=1023 actual=1023 max=2047
+08:24:44 te-probe after-modeset: --- gpiomon gpp0-3 3 s: 0 edges --- gpiomon gpp0-4 3 s: 0 edges 
+08:24:44 bl write 200 rc=0 brightness=200 actual=200
+08:24:49 bl write 2047 rc=0 brightness=2047 actual=2047
+08:24:54 bl write 600 rc=0 brightness=600 actual=600
+08:24:59 bl write 1023 rc=0 brightness=1023 actual=1023
+08:25:04 bl dmesg delta lines: 1, -110: 0
+--- irqs end
+ 147: 0 0 0 0 0 0 0 0 GICv3 386 Level 1c0b0000.dpp
+ 148: 0 0 0 0 0 0 0 0 GICv3 393 Level 1c0b0000.dpp
+ 149: 0 0 0 0 0 0 0 0 GICv3 387 Level 1c0b1000.dpp
+ 150: 0 0 0 0 0 0 0 0 GICv3 394 Level 1c0b1000.dpp
+ 151: 0 0 0 0 0 0 0 0 GICv3 388 Level 1c0b2000.dpp
+ 152: 0 0 0 0 0 0 0 0 GICv3 395 Level 1c0b2000.dpp
+ 153: 0 0 0 0 0 0 0 0 GICv3 389 Level 1c0b3000.dpp
+ 154: 0 0 0 0 0 0 0 0 GICv3 396 Level 1c0b3000.dpp
+ 155: 0 0 0 0 0 0 0 0 GICv3 390 Level 1c0b4000.dpp
+ 156: 0 0 0 0 0 0 0 0 GICv3 397 Level 1c0b4000.dpp
+ 157: 0 0 0 0 0 0 0 0 GICv3 391 Level 1c0b5000.dpp
+ 158: 0 0 0 0 0 0 0 0 GICv3 398 Level 1c0b5000.dpp
+ 159: 10 0 0 0 0 0 0 0 GICv3 377 Level 1c2c0000.dsi
+ 160: 0 0 0 0 0 0 0 0 GICv3 370 Level decon-fs
+ 161: 0 0 0 0 0 0 0 0 GICv3 369 Level decon-fd
+ 162: 0 0 0 0 0 0 0 0 GICv3 368 Level decon-ext
+08:25:04 run done (modules left loaded; rollback = reboot)
+===== te-probe.txt
+=== te-pin-probe [before-modules] 08:20:47
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pins:pin 3 (gpp0-3) 3:gpp0  CON(0x2) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pins:pin 4 (gpp0-4) 4:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pinmux-pins:pin 3 (gpp0-3): (MUX UNCLAIMED) (GPIO UNCLAIMED)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pinmux-pins:pin 4 (gpp0-4): (MUX UNCLAIMED) (GPIO UNCLAIMED)
+--- gpp0-3 DAT samples x1000
+    484 DAT=0x0
+    516 DAT=0x1
+--- gpp0-4 DAT samples x1000
+   1000 DAT=0x0
+--- gpiomon gpp0-3 3 s: 360 edges
+609.806603602	falling	gpiochip0 3
+609.814829154	rising	gpiochip0 3
+609.823249971	falling	gpiochip0 3
+609.831453714	rising	gpiochip0 3
+--- gpiomon gpp0-4 3 s: 0 edges
+Terminated
+pin 3 (gpp0-3) 3:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+pin 4 (gpp0-4) 4:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+=== te-pin-probe [after-modeset] 08:24:28
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pins:pin 3 (gpp0-3) 3:gpp0  CON(0xf) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pins:pin 4 (gpp0-4) 4:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pinmux-pins:pin 3 (gpp0-3): 1c2c0000.dsi (GPIO UNCLAIMED) function disp-te-pri-on-pins group gpp0-3
+/sys/kernel/debug/pinctrl/10840000.pinctrl-samsung-pinctrl/pinmux-pins:pin 4 (gpp0-4): (MUX UNCLAIMED) (GPIO UNCLAIMED)
+--- gpp0-3 DAT samples x1000
+   1000 DAT=0x0
+--- gpp0-4 DAT samples x1000
+   1000 DAT=0x0
+--- gpiomon gpp0-3 3 s: 0 edges
+Terminated
+--- gpiomon gpp0-4 3 s: 0 edges
+Terminated
+pin 3 (gpp0-3) 3:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+pin 4 (gpp0-4) 4:gpp0  CON(0x0) DAT(0x0) PUD(0x1) DRV(0x0) CON_PDN(0x2) PUD_PDN(0x1)
+===== step-phy-gs101-mipi-dsim.log
+08:21:02 module /home/user/wdt-proof/live-slota-rddiag-20261219/phy-gs101-mipi-dsim.ko sha256 82f8edf5475acd37891660f4dd0e3af5a40ab2192cd0d65b8ec9f4b154981b97
+08:21:02 deadline +120s armed; insmod /home/user/wdt-proof/live-slota-rddiag-20261219/phy-gs101-mipi-dsim.ko 
+08:21:02 insmod rc=0
+08:21:07 alive +5s
+08:21:12 alive +10s
+08:21:17 alive +15s
+08:21:22 alive +20s
+08:21:22 dmesg delta lines: 1
+08:21:22 bad markers: 0
+--- lsmod
+phy_gs101_mipi_dsim    12288  0
+--- backlight
+--- drm
+card0
+card1
+card1-Unknown-1
+renderD128
+version
+/sys/class/drm/card1-Unknown-1 status=connected enabled=disabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+08:21:22 deadline cleared; step done rc=0
+===== step-panel-samsung-s6e3hc3.log
+08:21:22 module /home/user/wdt-proof/live-slota-rddiag-20261219/panel-samsung-s6e3hc3.ko sha256 fe4897fea0af4906db159821b117acd2fb4839a40ec21d30988c5081501f91c2
+08:21:22 deadline +120s armed; insmod /home/user/wdt-proof/live-slota-rddiag-20261219/panel-samsung-s6e3hc3.ko tear_on_late=1 rd_diag=1
+08:21:22 insmod rc=0
+08:21:27 alive +5s
+08:21:32 alive +10s
+08:21:37 alive +15s
+08:21:42 alive +20s
+08:21:42 dmesg delta lines: 1
+08:21:42 bad markers: 0
+--- lsmod
+panel_samsung_s6e3hc3    16384  0
+phy_gs101_mipi_dsim    12288  0
+--- backlight
+--- drm
+card0
+card1
+card1-Unknown-1
+renderD128
+version
+/sys/class/drm/card1-Unknown-1 status=connected enabled=disabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+08:21:42 deadline cleared; step done rc=0
+===== step-drm_dma_helper.log
+08:21:43 module /home/user/wdt-proof/live-slota-rddiag-20261219/drm_dma_helper.ko sha256 b411c46d6e5f0cdb0ed575faf820ba2ab6b7869f91926ad670ee960ead311f20
+08:21:43 deadline +120s armed; insmod /home/user/wdt-proof/live-slota-rddiag-20261219/drm_dma_helper.ko 
+08:21:43 insmod rc=0
+08:21:48 alive +5s
+08:21:53 alive +10s
+08:21:58 alive +15s
+08:21:58 dmesg delta lines: 1
+08:21:58 bad markers: 0
+--- lsmod
+drm_dma_helper         24576  0
+panel_samsung_s6e3hc3    16384  0
+phy_gs101_mipi_dsim    12288  0
+--- backlight
+--- drm
+card0
+card1
+card1-Unknown-1
+renderD128
+version
+/sys/class/drm/card1-Unknown-1 status=connected enabled=disabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+08:21:58 deadline cleared; step done rc=0
+===== step-gs101-drm.log
+08:21:58 module /home/user/wdt-proof/live-slota-rddiag-20261219/gs101-drm.ko sha256 c77ce9d78d445e4fd5a4e29bd7f100b86ff398cadbd47560df35c90d120c7acf
+08:21:58 deadline +300s armed; insmod /home/user/wdt-proof/live-slota-rddiag-20261219/gs101-drm.ko dsim_dbg=1
+08:21:58 insmod rc=0
+08:22:03 alive +5s
+08:22:08 alive +10s
+08:22:13 alive +15s
+08:22:18 alive +20s
+08:22:23 alive +25s
+08:22:28 alive +30s
+08:22:33 alive +35s
+08:22:38 alive +40s
+08:22:43 alive +45s
+08:22:48 alive +50s
+08:22:53 alive +55s
+08:22:58 alive +60s
+08:23:03 alive +65s
+08:23:08 alive +70s
+08:23:13 alive +75s
+08:23:18 alive +80s
+08:23:23 alive +85s
+08:23:28 alive +90s
+08:23:33 alive +95s
+08:23:38 alive +100s
+08:23:43 alive +105s
+08:23:48 alive +110s
+08:23:53 alive +115s
+08:23:58 alive +120s
+08:24:03 alive +125s
+08:24:08 alive +130s
+08:24:13 alive +135s
+08:24:18 alive +140s
+08:24:23 alive +145s
+08:24:28 alive +150s
+08:24:28 dmesg delta lines: 84
+08:24:28 bad markers: 6
+--- lsmod
+gs101_drm             200704  0
+drm_dma_helper         24576  2 gs101_drm
+panel_samsung_s6e3hc3    16384  1
+phy_gs101_mipi_dsim    12288  1
+--- backlight
+/sys/class/backlight/panel-s6e3hc3 brightness=1023 max=2047 bl_power=0
+--- drm
+card0
+card2
+card2-DSI-1
+renderD128
+version
+/sys/class/drm/card2-DSI-1 status=connected enabled=enabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+08:24:28 deadline cleared; step done rc=0
+===== dmesg-delta-panel-samsung-s6e3hc3.txt
+[  636.013149] live-insmod-step: insmod panel-samsung-s6e3hc3 tear_on_late=1 rd_diag=1
+===== dmesg-delta-gs101-drm.txt
+[  671.340973] live-insmod-step: insmod gs101-drm dsim_dbg=1
+[  671.351053] gs101-drm gs101-drm: bound 1c0b0000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  671.351097] gs101-drm gs101-drm: bound 1c0b1000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  671.351123] gs101-drm gs101-drm: bound 1c0b2000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  671.351149] gs101-drm gs101-drm: bound 1c0b3000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  671.351175] gs101-drm gs101-drm: bound 1c0b4000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  671.351200] gs101-drm gs101-drm: bound 1c0b5000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  671.351257] gs101-drm gs101-drm: bound 1c2c0000.dsi (ops gs101_dsim_comp_ops [gs101_drm])
+[  671.351333] gs101-drm gs101-drm: bound 1c300000.display-controller (ops gs101_decon_comp_ops [gs101_drm])
+[  671.351358] gs101-drm gs101-drm: components bound (dpps=6)
+[  671.365955] Console: switching to colour dummy device 80x25
+[  671.370590] gs101-drm gs101-drm: conflicting aperture cleared
+[  671.370623] gs101-drm-decon 1c300000.display-controller: quiesced active bootloader DECON0 (ret=0)
+[  671.370954] [drm] Initialized gs101-drm 1.0.0 for gs101-drm on minor 2
+[  671.370964] gs101-drm gs101-drm: drm device registered, setting up fbdev client
+[  671.375430] Console: switching to colour frame buffer device 90x97
+[  671.375456] gs101-drm gs101-drm: [drm] fb0: gs101-drmdrmfb frame buffer device
+[  671.375463] gs101-drm gs101-drm: drm client setup complete
+[  681.486577] gs101-drm-dsim 1c2c0000.dsi: dump[power_on] te=on ls0=0x0 ls1=0x0 ls2=0x220 ls3=0x0 mipi=0x0 dphy=0x40f clk=0x6131f05 esc=0x1400000 cfg=0x4887c7f int=0x0 msk=0x8e736447 fifo=0x5507 cmdcfg=0x0 te0=0x1c te1=0x34073c3e cmdst=0x0 opt=0x0
+[  681.507522] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x06 len=1 d0=0x0a te=on ls1=0x0 mipi=0x0 dphy=0x40f fifo=0x5507 int=0x0
+[  681.507560] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x06 ls1=0x0 fifo=0x5507 int=0x0
+[  681.709892] gs101-drm-dsim 1c2c0000.dsi: rx timeout (cmd=0x0a): ls1=0x0 int=0x0 fifo=0x5507
+[  681.709926] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x06 len=1 d0=0x0e te=on ls1=0x0 mipi=0x0 dphy=0x10e fifo=0x5507 int=0x0
+[  681.709956] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x06 ls1=0x0 fifo=0x5507 int=0x0
+[  681.913895] gs101-drm-dsim 1c2c0000.dsi: rx timeout (cmd=0x0e): ls1=0x0 int=0x0 fifo=0x5507
+[  681.913917] panel-samsung-s6e3hc3 1c2c0000.dsi.0: rd_diag[reset] power_mode=0x00 (ret -110) signal_mode=0x00 (ret -110)
+[  681.913946] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x0a len=128 d0=0x11 te=on ls1=0x0 mipi=0x0 dphy=0x10e fifo=0x5407 int=0x0
+[  681.913979] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x0a ls1=0x0 fifo=0x5407 int=0x0
+[  681.913993] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x15 len=2 d0=0x9d te=on ls1=0x0 mipi=0x0 dphy=0x10e fifo=0x5407 int=0x0
+[  681.914020] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x15 ls1=0x0 fifo=0x5407 int=0x0
+[  681.914033] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x05 len=1 d0=0x11 te=on ls1=0x0 mipi=0x0 dphy=0x10e fifo=0x5407 int=0x0
+[  681.914058] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x05 ls1=0x0 fifo=0x5407 int=0x0
+[  682.037884] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x06 len=1 d0=0x0a te=on ls1=0x0 mipi=0x0 dphy=0x10e fifo=0x5407 int=0x0
+[  682.037966] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x06 ls1=0x0 fifo=0x5407 int=0x0
+[  682.241919] gs101-drm-dsim 1c2c0000.dsi: rx timeout (cmd=0x0a): ls1=0x0 int=0x0 fifo=0x5407
+[  682.241953] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x06 len=1 d0=0x0e te=on ls1=0x0 mipi=0x0 dphy=0x10e fifo=0x5407 int=0x0
+[  682.241984] gs101-drm-dsim 1c2c0000.dsi: tx done type=0x06 ls1=0x0 fifo=0x5407 int=0x0
+[  682.445766] gs101-drm-dsim 1c2c0000.dsi: rx timeout (cmd=0x0e): ls1=0x0 int=0x0 fifo=0x5407
+[  682.445789] panel-samsung-s6e3hc3 1c2c0000.dsi.0: rd_diag[sleep_out] power_mode=0x00 (ret -110) signal_mode=0x00 (ret -110)
+[  682.445806] gs101-drm-dsim 1c2c0000.dsi: tx pre  type=0x39 len=3 d0=0xf0 te=on ls1=0x0 mipi=0x0 dphy=0x10e fifo=0x5407 int=0x0
+[  682.655386] gs101-drm-dsim 1c2c0000.dsi: dsim0 pl timeout (type=0x39 len=3): mipi=0x0 fifo=0x5407 cmd=0x0
+[  682.655410] panel-samsung-s6e3hc3 1c2c0000.dsi.0: sending dcs data f0 5a 5a failed: -110
+[  682.655646] gs101-drm-decon 1c300000.display-controller: flush: start ret=0 gcon=0x133 trig=0x3061 shd=0x80100000 pend=0x0 fcnt=0
+[  683.661992] ------------[ cut here ]------------
+[  683.662013] [CRTC:61:gs101-decon0] vblank wait timed out
+[  683.662064] WARNING: drivers/gpu/drm/drm_atomic_helper.c:1928 at drm_atomic_helper_wait_for_vblanks+0x1e8/0x234, CPU#2: kworker/2:2/1854
+[  683.662089] Modules linked in: gs101_drm drm_dma_helper panel_samsung_s6e3hc3 phy_gs101_mipi_dsim rfcomm algif_hash algif_skcipher af_alg hci_uart btqca btbcm bluetooth ecdh_generic ecc bcmdhd(O) nft_masq nft_chain_nat nf_nat nft_reject_inet nft_reject nf_reject_ipv6 nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 cfg80211 nf_tables rfkill uhid fuse usb_f_acm u_serial usb_f_ncm u_ether panfrost s6sy761_spi clk_acpm at24 s6sy761_core gpu_sched max17042_battery tcpci_maxim exynos_mailbox pci_exynos arm_dsu_pmu evdev libcomposite
+[  683.662277] CPU: 2 UID: 0 PID: 1854 Comm: kworker/2:2 Tainted: G           O        7.3.0-rc6-gs101 #39 PREEMPT 
+[  683.662288] Tainted: [O]=OOT_MODULE
+[  683.662293] Hardware name: Raven DVT (DT)
+[  683.662300] Workqueue: events output_poll_execute
+[  683.662315] pstate: 60400005 (nZCv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  683.662324] pc : drm_atomic_helper_wait_for_vblanks+0x1e8/0x234
+[  683.662332] lr : drm_atomic_helper_wait_for_vblanks+0x1e8/0x234
+[  683.662340] sp : ffff800081e73990
+[  683.662345] x29: ffff800081e739c0 x28: 0000000000000003 x27: 0000000000000001
+[  683.662360] x26: 0000000000000038 x25: 0000000000000000 x24: 0000000000000001
+[  683.662374] x23: 0000000000000000 x22: ffff0008342cd888 x21: ffff000805eb8090
+[  683.662387] x20: ffffb7952ec8653a x19: ffff000801f15480 x18: ffff80008394d080
+[  683.662401] x17: 00000000c006287d x16: 00000000c006287d x15: 0000000000000003
+[  683.662414] x14: ffffb7952f02e820 x13: 0000000000000fff x12: 0000000000000003
+[  683.662427] x11: 0000000000000003 x10: 0000000000000001 x9 : d2dd4221514ebd00
+[  683.662440] x8 : d2dd4221514ebd00 x7 : 642d31303173673a x6 : 31363a435452435b
+[  683.662456] x5 : ffffb7952f246c1d x4 : ffffb7952f23f434 x3 : 0000000000000000
+[  683.662471] x2 : 0000000000000000 x1 : ffff800081e73760 x0 : 000000000000002c
+[  683.662486] Call trace:
+[  683.662491]  drm_atomic_helper_wait_for_vblanks+0x1e8/0x234 (P)
+[  683.662503]  drm_atomic_helper_commit_tail_rpm+0xe8/0x17c
+[  683.662513]  commit_tail+0xcc/0x194
+[  683.662522]  drm_atomic_helper_commit+0x2b0/0x2d0
+[  683.662531]  drm_atomic_commit+0xd0/0x104
+[  683.662545]  drm_client_modeset_commit_atomic+0x280/0x35c
+[  683.662558]  drm_client_modeset_commit_locked+0x5c/0x1ac
+[  683.662568]  drm_client_modeset_commit+0x38/0x68
+[  683.662578]  __drm_fb_helper_restore_fbdev_mode_unlocked+0x64/0xdc
+[  683.662589]  drm_fb_helper_hotplug_event+0xec/0x104
+[  683.662597]  drm_fbdev_client_hotplug+0x34/0xdc
+[  683.662609]  drm_client_dev_hotplug+0xd0/0x15c
+[  683.662618]  output_poll_execute+0x298/0x2f8
+[  683.662628]  process_scheduled_works+0x1c8/0x4f4
+[  683.662642]  worker_thread+0x268/0x3e4
+[  683.662651]  kthread+0x128/0x158
+[  683.662661]  ret_from_fork+0x10/0x20
+[  683.662676] ---[ end trace 0000000000000000 ]---
+===== dmesg-delta-backlight.txt
+[  837.858704] bl-test: start

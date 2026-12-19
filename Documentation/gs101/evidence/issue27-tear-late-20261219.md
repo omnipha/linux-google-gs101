@@ -79,7 +79,7 @@ Measurements taken after `display_on` and the late `set_tear_on`:
 Rollback: the current boot keeps the stuck commit and the modules stay loaded (no rmmod).
 Reboot under the harness.
 
-## 4. Run 2 (prepared): TE at boot + DCS read-back
+## 4. Run 2 (prepared, executed in section 5): TE at boot + DCS read-back
 
 One narrow question: **does the panel act on our command stream at all?** It is
 answered two ways in a single guarded run:
@@ -113,3 +113,77 @@ sudo -n sh -c "TE_PROBE=1 PANEL_KO=/home/user/cand27d-rddiag/panel-samsung-s6e3h
   Documentation/gs101/tests/live-tedefer-run.sh $OUT /home/user/cand27d-rddiag/gs101-drm.ko \
   >$OUT/run.out 2>&1 </dev/null &"
 ```
+
+## 5. Run 2 result (08:20-08:25)
+
+Clean boot on slot_a (booted 08:11:49, kernel `#39`, `CmaTotal: 98304 kB`, no display modules,
+`gs101-bootctrl`: `active_slot=_a`, slot_a successful=1). The commands from section 4 were run
+unchanged (`TE_PROBE=1`, `PANEL_ARGS='tear_on_late=1 rd_diag=1'`, `DRM_ARGS=dsim_dbg=1`).
+The harness armed at 08:20:38 in `/home/user/wdt-proof/live-slota-rddiag-20261219/`
+(`SETTIMEOUT(120)` was rejected again, so `GETTIMEOUT=87`). Every insmod returned rc=0. There
+was no freeze and no reset. The input SHA-256 values matched section 4 and the run 1 table
+(`gs101-drm.ko c77ce9d7...`, panel `fe4897fe...`, phy `82f8edf5...`, dma `b411c46d...`).
+Raw logs: [issue27-rddiag-20261219.log](issue27-rddiag-20261219.log). Harness streams (not committed):
+`kmsg-stream.log` `c239c79fb658f50f12629eb61b8f1dfe647f9ac9be75f12685735bde3466cd79`,
+`dmesg-snap.txt` `f7f0215215e4eccc89f0df6e516422989e128328ee2640b4038f0a5fc250f202`.
+
+### 5.1 TE probe
+
+| Probe | before-modules (08:20:47, bootloader panel + DECON) | after-modeset (08:24:28) |
+|---|---|---|
+| `gpp0-3` mux | **`CON(0x2)`**, pinmux unclaimed | `CON(0xf)` (EINT), claimed by `1c2c0000.dsi` `disp-te-pri-on-pins` |
+| `gpp0-3` DAT x1000 | **484 x `0x0` / 516 x `0x1`** | 1000 x `0x0` |
+| `gpp0-3` gpiomon 3 s | **360 edges** (falling-to-falling about 16.6 ms, i.e. 60 Hz, about 50 % duty) | 0 edges |
+| `gpp0-4` (all probes) | `CON(0x0)`, all `0x0`, 0 edges | same |
+
+### 5.2 DCS read-back (`rd_diag=1`)
+
+```
+681.486 dump[power_on] te=on ls1=0x0 dphy=0x40f fifo=0x5507
+681.507 tx type=0x06 d0=0x0a -> done; 681.709 rx timeout (cmd=0x0a) ls1=0x0 int=0x0  (dphy now 0x10e)
+681.913 rx timeout (cmd=0x0e); rd_diag[reset]     power_mode=0x00 (-110) signal_mode=0x00 (-110)
+681.913 PPS (0x0a len 128), 0x9d, exit_sleep 0x11 -> all done, ls1=0x0
+682.445 rx timeouts again;     rd_diag[sleep_out] power_mode=0x00 (-110) signal_mode=0x00 (-110)
+682.445 tx type=0x39 f0 5a 5a -> 682.655 dsim0 pl timeout; "sending dcs data f0 5a 5a failed: -110"
+682.655 decon flush: start ret=0 gcon=0x133 trig=0x3061 fcnt=0
+683.662 [CRTC:61:gs101-decon0] vblank wait timed out (WARNING)
+```
+
+* No read returned anything: every BTA read timed out after 200 ms with `int=0x0` (no
+  `RX_DATA_DONE`, no ack/error report). `DPHY_STATUS` went from `0x40f` to `0x10e` after the
+  first BTA and never recovered.
+* The init stopped at the first long write after the reads (`pl timeout`, payload FIFO). So
+  `display_on` and the late `0x35` were never sent and the `rd_diag[display_on]` point was not
+  reached. Run 1 sent the same init without errors, so the BTA attempt broke the link.
+* There are no `ph timeout`s, because the `0x35` lock from run 1 never happened. The summary
+  shows `dsi_-110: 1` (`f0 5a 5a`), `vblank_timeouts: 1`, and DECON/DPP IRQs are all 0
+  (`1c2c0000.dsi` 10).
+* bl-test: 4 writes, rc=0, sysfs follows, 0 DSI lines in dmesg (the panel never got to
+  `enable()`, so no `0x51` was sent).
+
+### 5.3 Findings
+
+1. **Section 3 candidate (b), wrong TE pin, is ruled out.** The bootloader-initialised panel
+   drives a clean 60 Hz TE on `gpp0-3`. The wiring is correct.
+2. **The bootloader muxes `gpp0-3` as function `0x2`, not EINT (`0xf`).** Our `disp_te_pri_on`
+   (`GS101_PIN_FUNC_EINT`) selects `0xf`. Function `0x2` is probably the hardware TE input that
+   routes to DECON/DSIM (`HW_TRIG`). With EINT, a TE pulse could reach the GPIO/EINT block but
+   not the display hardware. This does not explain the silent pin in run 1, though: gpiomon
+   samples the pad directly and saw 0 edges. Both things are needed: the panel must produce
+   TE (finding 3), and the pin must use function `0x2`.
+3. **After our modeset the panel produces no TE** (same as run 1). The pin was live seconds
+   earlier, so the panel resets (prepare) and our init does not bring TE back. Candidate (a) from
+   section 3 stays open. In this run the init itself was cut short by the BTA failure, so run 2
+   says nothing new about the full init.
+4. **The DCS read path does not work yet.** It got no response from the panel and it breaks the next
+   long write (lane/D-PHY state `0x40f` -> `0x10e`, plausibly lane 0 not returned to LP-11/stop
+   after BTA). The read-back is inconclusive: a silent panel and a broken host BTA cannot be
+   told apart from this data.
+
+Rollback: as in run 1, the modules stay loaded with a stuck commit (no rmmod), and the harness
+exits by itself after `--max 3600` s. The rollback is a reboot under the harness.
+
+Next candidates (not run): (i) `disp_te_pri_on` with pin function `0x2` (bootloader mux),
+run 1 configuration without `rd_diag`. (ii) Fix BTA/turnaround in the DSIM (check the lane
+stop state after the read, timeouts) and test it on the bootloader panel *before* any reset,
+for example by reading `0x0A` with the panel still showing the bootloader image.
