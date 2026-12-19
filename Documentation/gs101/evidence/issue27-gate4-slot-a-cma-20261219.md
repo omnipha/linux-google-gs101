@@ -71,6 +71,23 @@ that hangs, the boot-armed watchdog (`tmr_atboot=1`, core pets it until
 pass 3 flips back to slot_b (`bBootLunEn=2`) and resets. If slot_a reaches userspace,
 `gs101-mark-boot-successful.service` marks it successful.
 
-## 6. Results
+## 6. Flip executed (06:45 CET, boot `9a2a5c1d`)
+
+```
+gs101_bootlun: ufshcd_query_attr=... kcfi@-4=0x8e619c98 expect=0x8e619c98
+gs101_bootlun: READ bBootLunEn ret=0 val=0x00000002
+gs101_bootlun: WRITE bBootLunEn=1 ret=0
+gs101_bootlun: READBACK bBootLunEn ret=0 val=0x00000001
+sysfs boot_lun_enabled: 0x00000001
+gs101-bootctrl set-active _a 2: devinfo 0x30..0x37: 0208000003060000 -> 020c000003020000
+active_slot=_a
+slot_a: retry=2 successful=0 unbootable=0 active=1 fastboot_ok=1 raw=020c0000
+slot_b: retry=3 successful=1 unbootable=0 active=0 fastboot_ok=0 raw=03020000
+devinfo sha256 29e94cdd45505c941c443aa3fce94ce30d53318bf5b5fcbb54c2d4d95d71c115
+```
+
+Next: `sync`, one `systemctl reboot`.
+
+## 7. Results after reboot
 
 (pending)
