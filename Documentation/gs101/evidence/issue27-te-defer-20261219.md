@@ -102,7 +102,7 @@ DSIM transfers of the panel init (`dsim_dbg=1`, abridged):
    DSIM still holds a stuck header, because no TE reaches DECON, or a DECON trigger issue is
    open.
 
-## 5. Next experiment (prepared, not run)
+## 5. Next experiment (run 07:54, see [issue27-tear-late-20261219.md](issue27-tear-late-20261219.md))
 
 Panel module parameter `tear_on_late` (new, default N): skip `set_tear_on` in the init
 sequence and send it in `enable()` after `display_on`. Expected if finding 2 holds: the full
