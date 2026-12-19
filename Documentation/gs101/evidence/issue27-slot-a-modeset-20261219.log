@@ -1,0 +1,252 @@
+===== harness.log
+06:48:13 start pid=9549 timeout=120 pet=10 snap=5 max=3600
+06:48:13 systemd RuntimeWatchdogUSec -> 0: t 0
+06:48:13 opened /dev/watchdog0 identity='S3C2410 Watchdog'
+06:48:13 SETTIMEOUT(120) rejected (EINVAL); driver maximum accepted = 87
+06:48:13 GETTIMEOUT=87
+06:48:13 ARMED timeout=87 pet_every=10
+06:54:42 STOP: magic closed /dev/watchdog0; snapshots=78
+06:54:42 systemd RuntimeWatchdogUSec -> 30000000: t 30000000
+06:54:42 exit 0
+===== step-phy-gs101-mipi-dsim.log
+06:48:27 module /home/user/wdt-proof/live-slota-20261219/phy-gs101-mipi-dsim.ko sha256 82f8edf5475acd37891660f4dd0e3af5a40ab2192cd0d65b8ec9f4b154981b97
+06:48:27 deadline +240s armed; insmod /home/user/wdt-proof/live-slota-20261219/phy-gs101-mipi-dsim.ko
+06:48:27 insmod rc=0
+06:49:27 dmesg delta lines: 1
+06:49:27 bad markers: 0
+--- lsmod
+phy_gs101_mipi_dsim    12288  0
+--- backlight
+--- drm
+card0
+card1
+card1-Unknown-1
+renderD128
+version
+/sys/class/drm/card1-Unknown-1 status=connected enabled=disabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+06:49:27 deadline cleared; step done rc=0
+===== dmesg-delta-phy-gs101-mipi-dsim.txt
+[  595.525223] live-insmod-step: insmod phy-gs101-mipi-dsim
+===== step-panel-samsung-s6e3hc3.log
+06:49:32 module /home/user/wdt-proof/live-slota-20261219/panel-samsung-s6e3hc3.ko sha256 6149aef8c4e6d18cd32f812a2c61474ccdeea26de997d77247687d70d6922931
+06:49:32 deadline +240s armed; insmod /home/user/wdt-proof/live-slota-20261219/panel-samsung-s6e3hc3.ko
+06:49:32 insmod rc=0
+06:50:32 dmesg delta lines: 1
+06:50:32 bad markers: 0
+--- lsmod
+panel_samsung_s6e3hc3    16384  0
+phy_gs101_mipi_dsim    12288  0
+--- backlight
+--- drm
+card0
+card1
+card1-Unknown-1
+renderD128
+version
+/sys/class/drm/card1-Unknown-1 status=connected enabled=disabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+06:50:32 deadline cleared; step done rc=0
+===== dmesg-delta-panel-samsung-s6e3hc3.txt
+[  660.616898] live-insmod-step: insmod panel-samsung-s6e3hc3
+===== step-drm_dma_helper.log
+06:50:38 module /home/user/wdt-proof/live-slota-20261219/drm_dma_helper.ko sha256 b411c46d6e5f0cdb0ed575faf820ba2ab6b7869f91926ad670ee960ead311f20
+06:50:38 deadline +120s armed; insmod /home/user/wdt-proof/live-slota-20261219/drm_dma_helper.ko
+06:50:38 insmod rc=0
+06:50:53 dmesg delta lines: 1
+06:50:53 bad markers: 0
+--- lsmod
+drm_dma_helper         24576  0
+panel_samsung_s6e3hc3    16384  0
+phy_gs101_mipi_dsim    12288  0
+--- backlight
+--- drm
+card0
+card1
+card1-Unknown-1
+renderD128
+version
+/sys/class/drm/card1-Unknown-1 status=connected enabled=disabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+06:50:53 deadline cleared; step done rc=0
+===== dmesg-delta-drm_dma_helper.txt
+[  726.876304] live-insmod-step: insmod drm_dma_helper
+===== step-gs101-drm.log
+06:50:53 module /home/user/wdt-proof/live-slota-20261219/gs101-drm.ko sha256 1d751f04204287c7756874aa3ae0f44009f7edf8f4bf0ec5767650e7745fc57e
+06:50:53 deadline +300s armed; insmod /home/user/wdt-proof/live-slota-20261219/gs101-drm.ko
+06:50:53 insmod rc=0
+06:53:24 dmesg delta lines: 61
+06:53:24 bad markers: 4
+--- lsmod
+gs101_drm             192512  0
+drm_dma_helper         24576  2 gs101_drm
+panel_samsung_s6e3hc3    16384  1
+phy_gs101_mipi_dsim    12288  1
+--- backlight
+/sys/class/backlight/panel-s6e3hc3 brightness=1023 max=2047 bl_power=0
+--- drm
+card0
+card2
+card2-DSI-1
+renderD128
+version
+/sys/class/drm/card2-DSI-1 status=connected enabled=enabled
+--- phy
+phy-11100000.phy.1
+phy-11100000.phy.2
+phy-14704000.phy.0
+phy-phy-mipi-dsim0.3
+--- deferred
+06:53:24 deadline cleared; step done rc=0
+===== dmesg-delta-gs101-drm.txt
+[  742.125110] live-insmod-step: insmod gs101-drm
+[  742.136766] gs101-drm gs101-drm: bound 1c0b0000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  742.136825] gs101-drm gs101-drm: bound 1c0b1000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  742.136851] gs101-drm gs101-drm: bound 1c0b2000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  742.136877] gs101-drm gs101-drm: bound 1c0b3000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  742.136902] gs101-drm gs101-drm: bound 1c0b4000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  742.136928] gs101-drm gs101-drm: bound 1c0b5000.dpp (ops gs101_dpp_comp_ops [gs101_drm])
+[  742.136993] gs101-drm gs101-drm: bound 1c2c0000.dsi (ops gs101_dsim_comp_ops [gs101_drm])
+[  742.137162] gs101-drm gs101-drm: bound 1c300000.display-controller (ops gs101_decon_comp_ops [gs101_drm])
+[  742.137191] gs101-drm gs101-drm: components bound (dpps=6)
+[  742.157604] Console: switching to colour dummy device 80x25
+[  742.162063] gs101-drm gs101-drm: conflicting aperture cleared
+[  742.162142] gs101-drm-decon 1c300000.display-controller: quiesced active bootloader DECON0 (ret=0)
+[  742.162479] [drm] Initialized gs101-drm 1.0.0 for gs101-drm on minor 2
+[  742.162489] gs101-drm gs101-drm: drm device registered, setting up fbdev client
+[  742.175622] Console: switching to colour frame buffer device 90x97
+[  742.175661] gs101-drm gs101-drm: [drm] fb0: gs101-drmdrmfb frame buffer device
+[  742.175672] gs101-drm gs101-drm: drm client setup complete
+[  752.738825] gs101-drm-dsim 1c2c0000.dsi: dsim0 ph timeout (type=0x39 len=3): ls1=0x6000000 mipi=0x0 dphy=0x10f cfg=0x4887c7f int=0x0 fifo=0x15107 cmd=0x0
+[  752.738868] panel-samsung-s6e3hc3 1c2c0000.dsi.0: sending dcs data f0 5a 5a failed: -110
+[  753.761836] ------------[ cut here ]------------
+[  753.761853] [CRTC:61:gs101-decon0] vblank wait timed out
+[  753.761896] WARNING: drivers/gpu/drm/drm_atomic_helper.c:1928 at drm_atomic_helper_wait_for_vblanks+0x1e8/0x234, CPU#2: kworker/2:1/81
+[  753.761920] Modules linked in: gs101_drm drm_dma_helper panel_samsung_s6e3hc3 phy_gs101_mipi_dsim rfcomm algif_hash algif_skcipher af_alg hci_uart btqca btbcm bluetooth ecdh_generic ecc bcmdhd(O) nft_masq nft_chain_nat nf_nat nft_reject_inet nft_reject nf_reject_ipv6 nf_reject_ipv4 nft_ct nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 nf_tables cfg80211 rfkill uhid fuse usb_f_acm u_serial usb_f_ncm u_ether panfrost clk_acpm gpu_sched max17042_battery tcpci_maxim at24 exynos_mailbox s6sy761_spi s6sy761_core pci_exynos evdev arm_dsu_pmu libcomposite
+[  753.762095] CPU: 2 UID: 0 PID: 81 Comm: kworker/2:1 Tainted: G           O        7.3.0-rc6-gs101 #39 PREEMPT 
+[  753.762106] Tainted: [O]=OOT_MODULE
+[  753.762110] Hardware name: Raven DVT (DT)
+[  753.762115] Workqueue: events output_poll_execute
+[  753.762129] pstate: 60400005 (nZCv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  753.762137] pc : drm_atomic_helper_wait_for_vblanks+0x1e8/0x234
+[  753.762143] lr : drm_atomic_helper_wait_for_vblanks+0x1e8/0x234
+[  753.762151] sp : ffff80008144b990
+[  753.762156] x29: ffff80008144b9c0 x28: 0000000000000003 x27: 0000000000000001
+[  753.762168] x26: 0000000000000038 x25: 0000000000000000 x24: 0000000000000001
+[  753.762179] x23: 0000000000000000 x22: ffff00080c6f8888 x21: ffff000814f16890
+[  753.762190] x20: ffffc3c81d88653a x19: ffff000826aa6780 x18: ffff800080f81080
+[  753.762202] x17: 00000000c006287d x16: 00000000c006287d x15: 0000000000000003
+[  753.762213] x14: ffffc3c81dc2e820 x13: 0000000000000fff x12: 0000000000000003
+[  753.762223] x11: 0000000000000003 x10: 0000000000000001 x9 : 0e39e7c305ee2400
+[  753.762234] x8 : 0e39e7c305ee2400 x7 : 642d31303173673a x6 : 31363a435452435b
+[  753.762245] x5 : ffffc3c81de46c1d x4 : ffffc3c81de3e774 x3 : 0000000000000000
+[  753.762256] x2 : 0000000000000000 x1 : ffff80008144b760 x0 : 000000000000002c
+[  753.762268] Call trace:
+[  753.762274]  drm_atomic_helper_wait_for_vblanks+0x1e8/0x234 (P)
+[  753.762285]  drm_atomic_helper_commit_tail_rpm+0xe8/0x17c
+[  753.762293]  commit_tail+0xcc/0x194
+[  753.762300]  drm_atomic_helper_commit+0x2b0/0x2d0
+[  753.762307]  drm_atomic_commit+0xd0/0x104
+[  753.762318]  drm_client_modeset_commit_atomic+0x280/0x35c
+[  753.762329]  drm_client_modeset_commit_locked+0x5c/0x1ac
+[  753.762336]  drm_client_modeset_commit+0x38/0x68
+[  753.762344]  __drm_fb_helper_restore_fbdev_mode_unlocked+0x64/0xdc
+[  753.762353]  drm_fb_helper_hotplug_event+0xec/0x104
+[  753.762360]  drm_fbdev_client_hotplug+0x34/0xdc
+[  753.762369]  drm_client_dev_hotplug+0xd0/0x15c
+[  753.762376]  output_poll_execute+0x298/0x2f8
+[  753.762385]  process_scheduled_works+0x1c8/0x4f4
+[  753.762398]  worker_thread+0x268/0x3e4
+[  753.762406]  kthread+0x128/0x158
+[  753.762414]  ret_from_fork+0x10/0x20
+[  753.762428] ---[ end trace 0000000000000000 ]---
+===== backlight-test.log
+CmaTotal:          98304 kB
+CmaFree:           77136 kB
+plane[37]: gs101-win0
+	crtc=gs101-decon0
+	fb=62
+		allocated by = [fbcon]
+		refcount=2
+		format=RG16 little-endian (0x36314752)
+		modifier=0x0
+		size=1440x3120
+		layers:
+			size[0]=1440x3120
+			pitch[0]=2880
+			offset[0]=0
+			obj[0]:
+				name=0
+				refcount=3
+				start=00100000
+				size=8986624
+				imported=no
+				dma_addr=0x00000000f3500000
+				vaddr=00000000d79e2ee1
+	crtc-pos=1440x3120+0+0
+	src-pos=1440.000000x3120.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=0
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+	color_mgmt_changed=0
+	color-pipeline=0
+plane[41]: gs101-win1
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=0
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+	color_mgmt_changed=0
+	color-pipeline=0
+plane[45]: gs101-win2
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=0
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+	color_mgmt_changed=0
+	color-pipeline=0
+plane[49]: gs101-win3
+	crtc=(null)
+	fb=0
+	crtc-pos=0x0+0+0
+	src-pos=0.000000x0.000000+0.000000+0.000000
+	rotation=1
+	normalized-zpos=0
+	color-encoding=ITU-R BT.601 YCbCr
+	color-range=YCbCr limited range
+	color_mgmt_changed=0
+06:53:33 write 512
+rc=0
+brightness=512 actual=512
+06:53:36 write 2047
+rc=0
+brightness=2047 actual=2047
+06:53:39 write 1023
+rc=0
+brightness=1023 actual=1023
+bl_power4 rc=0
+bl_power0 rc=0
+[  902.350829] bl-test: start

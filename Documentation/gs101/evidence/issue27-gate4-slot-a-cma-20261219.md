@@ -124,6 +124,104 @@ user); run it with `sudo -n`.
 > again**, not slot_b. That is harmless because the display modules are quarantined and never
 > load at boot; the slot_b fallback only engages if slot_a itself stops booting.
 
-### 7.2 Step 5: guarded module sequence
+### 7.2 Step 5: guarded module sequence: no freeze; first real modeset fails at DSI DCS
 
-(in progress)
+Harness [`wdt-harness.py`](../tests/wdt-harness.py) (sha256 `1690d51d...`) armed 06:48:13
+(pid 9549, `SETTIMEOUT(120)` rejected, `GETTIMEOUT=87`, pet every 10 s, fsynced
+`dmesg-snap.txt`/`kmsg-stream.log` every 5 s), output in
+`/home/user/wdt-proof/live-slota-20261219/`. One load per
+[`live-insmod-step.sh`](../tests/live-insmod-step.sh) (sha256 `1affe419...`) step, with a
+`DEADLINE` armed for every step. Module files are decompressed from the quarantine
+`/usr/local/lib/gs101-drm-staging/7.3.0-rc6-gs101/` plus `drm_dma_helper.ko` from
+`/home/user/cand27b-images/`. All four SHA-256 values equal the ones in
+[issue27-live-module-test-20261219.md](issue27-live-module-test-20261219.md) section 2;
+vermagic `7.3.0-rc6-gs101 SMP preempt mod_unload aarch64`. Order as requested:
+PHY, then panel, then `drm_dma_helper` (dependency) and `gs101_drm`. Raw step logs and dmesg
+deltas: [issue27-slot-a-modeset-20261219.log](issue27-slot-a-modeset-20261219.log)
+(sha256 `f3c85f0e...`).
+
+| Step | Time | insmod rc | Settle | dmesg delta | Result |
+|---|---|---|---|---|---|
+| `phy_gs101_mipi_dsim` | 06:48:27 | 0 | 60 s | own marker only | `phy-phy-mipi-dsim0.3` appears, nothing deferred. **PASS** |
+| `panel_samsung_s6e3hc3` | 06:49:32 | 0 | 60 s | own marker only | loaded, not bound yet (no DSI host). **PASS** |
+| `drm_dma_helper` | 06:50:38 | 0 | 15 s | own marker only | **PASS** |
+| `gs101_drm` | 06:50:53 | 0 | 150 s | 61 lines, 4 "bad markers" (one WARNING splat) | full bind, fbdev OK, modeset ran, panel init **failed**, **no freeze** |
+
+`gs101_drm` delta (abridged; complete in the log):
+
+```
+[742.137191] gs101-drm gs101-drm: components bound (dpps=6)
+[742.162063] gs101-drm gs101-drm: conflicting aperture cleared
+[742.162142] gs101-drm-decon 1c300000.display-controller: quiesced active bootloader DECON0 (ret=0)
+[742.162479] [drm] Initialized gs101-drm 1.0.0 for gs101-drm on minor 2
+[742.175622] Console: switching to colour frame buffer device 90x97
+[742.175661] gs101-drm gs101-drm: [drm] fb0: gs101-drmdrmfb frame buffer device
+[752.738825] gs101-drm-dsim 1c2c0000.dsi: dsim0 ph timeout (type=0x39 len=3): ls1=0x6000000 mipi=0x0 dphy=0x10f cfg=0x4887c7f int=0x0 fifo=0x15107 cmd=0x0
+[752.738868] panel-samsung-s6e3hc3 1c2c0000.dsi.0: sending dcs data f0 5a 5a failed: -110
+[753.761853] [CRTC:61:gs101-decon0] vblank wait timed out
+[753.761896] WARNING: drivers/gpu/drm/drm_atomic_helper.c:1928 at drm_atomic_helper_wait_for_vblanks+0x1e8/0x234, CPU#2: kworker/2:1/81
+  ... drm_client_modeset_commit -> __drm_fb_helper_restore_fbdev_mode_unlocked -> output_poll_execute
+```
+
+State after the step (06:53-06:54):
+
+| Item | Value |
+|---|---|
+| lsmod | `gs101_drm` 0, `drm_dma_helper` 2, `panel_samsung_s6e3hc3` 1, `phy_gs101_mipi_dsim` 1 |
+| `/sys/class/drm` | `card0 card2 card2-DSI-1 renderD128`; `card2-DSI-1 status=connected enabled=enabled` (simpledrm `card1` removed by the aperture takeover) |
+| fb0 | `1440,3120`, 16 bpp (RG16, 8 986 624 B GEM DMA buffer at `dma_addr 0xf3500000` in the CMA area) |
+| CMA | `CmaFree 77136 kB` of 98304 kB (16 MiB made fbdev fail on slot_b; 96 MiB fixes it) |
+| DRM state | `crtc[61] gs101-decon0 enable=1 active=1`, mode `"1440x3120": 60 298620 ...`, `plane[37] gs101-win0 fb=62 allocated by [fbcon]`, `connector[36] DSI-1 crtc=gs101-decon0` |
+| IRQs | `1c2c0000.dsi` 5; `decon-fs`, `decon-fd`, `decon-ext` and all `dpp` **0**: DECON never started or finished a frame |
+| `devices_deferred` | empty |
+| `phoc` | still running (pid 5151) on the removed simpledrm card; screen state not observed (no operator looking at the panel) |
+
+Backlight test (06:53:33-06:53:48, `DEADLINE` armed):
+
+```
+write 512  rc=0 brightness=512  actual=512
+write 2047 rc=0 brightness=2047 actual=2047
+write 1023 rc=0 brightness=1023 actual=1023
+bl_power 4 rc=0, bl_power 0 rc=0
+dmesg delta: only the "bl-test: start" marker
+```
+
+This is **not** proof that backlight control works. `s6e3hc3_bl_update_status()` returns 0
+without sending DCS while `!ctx->prepared || !ctx->enabled`
+([panel-samsung-s6e3hc3.c](../../../drivers/gpu/drm/panel/panel-samsung-s6e3hc3.c#L316-L330)),
+and `s6e3hc3_prepare()` left `prepared=false` because `s6e3hc3_init_sequence()` failed. The
+sysfs path works; the DCS brightness path was never exercised.
+
+Harness stopped cleanly at 06:54:42 (`STOP`, 78 snapshots, magic close,
+`RuntimeWatchdogUSec` back to `t 30000000`). Uptime 16 min, load 0.3. The modules stay loaded
+in this boot; systemd's 30 s hardware watchdog covers a later hard freeze (it would reboot
+slot_a, where nothing loads the modules).
+
+### 7.3 Findings
+
+1. **CMA fix confirmed.** With `cma=96M`, fbdev emulation succeeds (`fb0` 1440x3120) and the
+   fbdev client sends the **first real atomic modeset** through DECON0 -> DSIM0 -> panel.
+2. **The 2026-12-05 freeze does not recur on `#39`.** The same failure signature
+   (`-110` on DCS, `vblank wait timed out`) now ends in a WARNING plus an inactive display
+   instead of a SoC freeze. The harness never had to reset the SoC.
+3. **The blocker is now the DSI command path during panel prepare.** In
+   `s6e3hc3_init_sequence()`, the PPS, `0x9d 0x01`, `exit_sleep_mode` and `set_tear_on`
+   writes went through: each send waits for the PH FIFO to drain, and there are 5 DSIM
+   interrupts. Then the fifth packet (`f0 5a 5a`, the first generic long write `0x39` after
+   the 120 ms sleep-out delay) stuck in the header FIFO:
+   - `FIFOCTRL=0x15107`: 1 header pending (`[21:16]=1`), `EMPTY_PH_SFR` (bit 10) clear,
+     payload FIFO empty (bit 8 set), RX empty.
+   - `LINK_STATUS1=0x6000000`: `CMD_MODE_STATUS=1`, `CMD_LOCK_STATUS=1`,
+     `CMD_TRANSF_CNT=0`.
+4. **Working hypothesis (not proven):** `drm_atomic_helper_commit_modeset_enables()` enables
+   the CRTC (DECON command mode) **before** the bridge/panel `pre_enable`. Once `set_tear_on`
+   is in place, DSIM holds the command lock for a frame transfer that never starts (0 DECON
+   frame IRQs), so later SFR packets cannot be sent. Candidate fixes, in order:
+   (a) send the panel init with the DSIM SFR path unlocked / before DECON start
+   (`prepare_prev_first` / `pre_enable` ordering in the DSI host bridge);
+   (b) move `set_tear_on` to the end of the init sequence;
+   (c) dump `DSIM_LINK_STATUS0..3` and the DECON trigger/TE configuration at the timeout.
+   Each fix needs a module rebuild and another guarded run on this slot. No kernel or boot
+   image change is needed for that: the modules load from files.
+
+Slot flags unchanged after the test (`slot_a raw=030e0000`, `slot_b raw=03020000`).
