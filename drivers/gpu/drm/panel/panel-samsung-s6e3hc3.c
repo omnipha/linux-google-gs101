@@ -59,7 +59,7 @@ MODULE_PARM_DESC(rd_diag, "Read and log DCS power/signal mode during power on (d
  *   echo 0x10 > /sys/module/panel_samsung_s6e3hc3/parameters/dcs_probe   (sleep in, HS)
  *   echo 0x111 > ...                                                      (sleep out, LP)
  * and the TE line shows whether the panel reacted (sleep in / tear off stop TE). Only
- * 0x10 0x11 0x28 0x29 0x34 0x35 are accepted, and only with link_probe=1.
+ * 0x10 0x11 0x28 0x29 0x34 0x35 are accepted, and only with link_probe=1 (or no_reset/no_init, run 6).
  */
 static bool link_probe;
 module_param(link_probe, bool, 0444);
@@ -74,6 +74,29 @@ MODULE_PARM_DESC(link_probe, "Keep the bootloader panel state: no reset, no init
 static bool init_lpm;
 module_param(init_lpm, bool, 0444);
 MODULE_PARM_DESC(init_lpm, "Send all panel DCS in LP/escape mode (diagnostic, default: N)");
+
+/*
+ * #27 run 6: run 4 (bootloader panel kept, no reset, no init) was the only run with TE;
+ * run 5 (our reset + our init, all DCS in LP) killed TE. Two variables, split them:
+ *
+ * no_reset=1: prepare() does everything as usual (vddd voltage + enable, full init
+ *   sequence) but skips s6e3hc3_reset(), so the bootloader-initialised panel receives our
+ *   init on top of its running state. TE alive afterwards = the reset is the killer.
+ * no_init=1: prepare() does vddd + s6e3hc3_reset() and then stops: no init sequence, no
+ *   display_on / tear_on in enable(), no backlight DCS. After a reset the panel is in sleep
+ *   in with tear off by DCS definition, so TE = 0 here is expected; the discriminator is
+ *   the dcs_probe stage afterwards (sleep out + tear on in LP, allowed with no_init=1):
+ *   TE comes back = the panel survives our reset and only the init content is at fault;
+ *   still dead = the panel does not recover from our reset timing/polarity.
+ * prepare() also logs the vddd voltage before/after set_voltage (bootloader value).
+ */
+static bool no_reset;
+module_param(no_reset, bool, 0444);
+MODULE_PARM_DESC(no_reset, "Skip the panel reset in prepare, still send the init sequence (diagnostic, default: N)");
+
+static bool no_init;
+module_param(no_init, bool, 0444);
+MODULE_PARM_DESC(no_init, "Reset the panel in prepare but send no init/display_on/tear_on/backlight DCS (diagnostic, default: N)");
 
 static DEFINE_MUTEX(s6e3hc3_probe_lock);
 static struct s6e3hc3 *s6e3hc3_probe_ctx;
@@ -275,15 +298,28 @@ static int s6e3hc3_prepare(struct drm_panel *panel)
 	}
 
 	if (ctx->vddd) {
+		int uv0 = regulator_get_voltage(ctx->vddd);
+
 		regulator_set_voltage(ctx->vddd, S6E3HC3_VDDD_NORMAL_UV,
 				      S6E3HC3_VDDD_NORMAL_UV);
 		ret = regulator_enable(ctx->vddd);
 		if (ret)
 			goto err_vci;
+		dev_info(&ctx->dsi->dev, "prepare: vddd %d uV -> %d uV, reset=%s init=%s\n",
+			 uv0, regulator_get_voltage(ctx->vddd),
+			 no_reset ? "skip" : "yes", no_init ? "skip" : "yes");
 	}
 
-	s6e3hc3_reset(ctx);
-	s6e3hc3_rd_diag(ctx, "reset");
+	if (!no_reset) {
+		s6e3hc3_reset(ctx);
+		s6e3hc3_rd_diag(ctx, "reset");
+	}
+
+	if (no_init) {
+		dev_info(&ctx->dsi->dev, "no_init: prepare stops after reset (no init sequence)\n");
+		ctx->prepared = true;
+		return 0;
+	}
 
 	ret = s6e3hc3_init_sequence(ctx);
 	if (ret)
@@ -309,8 +345,9 @@ static int s6e3hc3_enable(struct drm_panel *panel)
 	if (!ctx->prepared || !ctx->dsi)
 		return -ENODEV;
 
-	if (link_probe) {
-		dev_info(&ctx->dsi->dev, "link_probe: enable without DCS\n");
+	if (link_probe || no_init) {
+		dev_info(&ctx->dsi->dev, "%s: enable without DCS\n",
+			 link_probe ? "link_probe" : "no_init");
 		ctx->enabled = true;
 		return 0;
 	}
@@ -412,7 +449,7 @@ static int s6e3hc3_bl_update_status(struct backlight_device *bl)
 	int ret;
 
 	if (!ctx->enabled || !ctx->prepared || !ctx->dsi ||
-	    backlight_is_blank(bl) || link_probe)
+	    backlight_is_blank(bl) || link_probe || no_init)
 		return 0;
 
 	ret = mipi_dsi_dcs_set_display_brightness_large(ctx->dsi, brightness);
@@ -448,7 +485,7 @@ static int s6e3hc3_dcs_probe_set(const char *val, const struct kernel_param *kp)
 	default:
 		return -EPERM;
 	}
-	if (!link_probe)
+	if (!link_probe && !no_init && !no_reset)
 		return -EPERM;
 
 	mutex_lock(&s6e3hc3_probe_lock);
@@ -486,7 +523,45 @@ static const struct kernel_param_ops s6e3hc3_dcs_probe_ops = {
 	.get = s6e3hc3_dcs_probe_get,
 };
 module_param_cb(dcs_probe, &s6e3hc3_dcs_probe_ops, NULL, 0644);
-MODULE_PARM_DESC(dcs_probe, "link_probe only: send one DCS short write (0x10/0x11/0x28/0x29/0x34/0x35, | 0x100 = LP)");
+MODULE_PARM_DESC(dcs_probe, "link_probe/no_reset/no_init only: send one DCS short write (0x10/0x11/0x28/0x29/0x34/0x35, | 0x100 = LP)");
+
+/*
+ * #27 run 6, stage 2: reset_probe=1 runs s6e3hc3_reset() (same timing as prepare) on a
+ * prepared panel, without touching the DSI link. With no_reset=1 and TE alive after our
+ * init, this isolates the reset on a panel that is known to work; dcs_probe (LP sleep out
+ * / tear on, allowed with no_reset=1 too) then shows whether it comes back. Only accepted
+ * with link_probe, no_reset or no_init.
+ */
+static int s6e3hc3_reset_probe_set(const char *val, const struct kernel_param *kp)
+{
+	struct s6e3hc3 *ctx;
+	unsigned int v;
+
+	if (kstrtouint(val, 0, &v) || v != 1)
+		return -EINVAL;
+	if (!link_probe && !no_reset && !no_init)
+		return -EPERM;
+
+	mutex_lock(&s6e3hc3_probe_lock);
+	ctx = s6e3hc3_probe_ctx;
+	if (!ctx || !ctx->dsi || !ctx->prepared) {
+		mutex_unlock(&s6e3hc3_probe_lock);
+		return -ENODEV;
+	}
+	s6e3hc3_reset(ctx);
+	scnprintf(s6e3hc3_probe_last, sizeof(s6e3hc3_probe_last), "reset done");
+	dev_info(&ctx->dsi->dev, "reset_probe: panel reset toggled (5/5/10 ms)\n");
+	mutex_unlock(&s6e3hc3_probe_lock);
+
+	return 0;
+}
+
+static const struct kernel_param_ops s6e3hc3_reset_probe_ops = {
+	.set = s6e3hc3_reset_probe_set,
+	.get = s6e3hc3_dcs_probe_get,
+};
+module_param_cb(reset_probe, &s6e3hc3_reset_probe_ops, NULL, 0644);
+MODULE_PARM_DESC(reset_probe, "link_probe/no_reset/no_init only: write 1 to toggle the panel reset (diagnostic)");
 
 static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 {
