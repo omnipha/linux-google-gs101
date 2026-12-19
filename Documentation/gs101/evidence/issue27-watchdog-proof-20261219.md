@@ -124,7 +124,8 @@ Findings:
 ## 6. Consequence: live-test harness
 
 Display-module tests (the three modules froze/panicked the SoC on 2026-12-05) run only under
-a root helper (`Documentation/gs101/tests/wdt-harness.py`, next commit) that takes over
-`/dev/watchdog0` with a 120 s timeout, pets every 10 s and writes `dmesg` to disk with
-`fsync` every 5 s. A frozen SoC stops scheduling it, so the hardware resets within <=120 s
-while the last snapshot survives. Results go to `issue27-live-module-test-20261219.md`.
+[`wdt-harness.py`](../tests/wdt-harness.py), a root helper that takes over
+`/dev/watchdog0` with the longest accepted timeout (120 s requested, driver maximum 87 s), pets every 10 s and writes `dmesg` to disk with
+`fsync` every 5 s. A frozen SoC stops scheduling it, so the hardware resets within <=87 s
+while the last snapshot survives. Results go to
+[issue27-live-module-test-20261219.md](issue27-live-module-test-20261219.md).
