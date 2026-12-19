@@ -86,3 +86,4 @@ Harness armed 06:03:49 (pid 13633, `GETTIMEOUT=87`, `pet_every=10`, `--max 2400`
 | Step | Time | insmod rc | Settle | dmesg delta | Bad markers | State after | Verdict |
 |---|---|---|---|---|---|---|---|
 | `drm_dma_helper` | 06:03:53 | 0 | 30 s alive | 1 line (own marker) | 0 | loaded, refcount 0; drm/phy sysfs unchanged, no deferred devices | **PASS** |
+| `gs101_drm` | 06:04:40 | 0 | 90 s alive | 1 line (own marker) | 0 | loaded (uses `drm_dma_helper`); `devices_deferred`: `1c2c0000.dsi` (waits for the DSI PHY, as expected); no new DRM card, no backlight | **PASS** |
