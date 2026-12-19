@@ -70,6 +70,7 @@ struct gs101_dsim {
 	struct dsim_reg_config config;
 	struct dsim_clks clks;
 	bool enabled;
+	bool te_active;	/* panel TE pin muxed to the HW TE function */
 };
 
 struct gs101_decon {
@@ -118,5 +119,7 @@ void gs101_dpp_update_plane(struct gs101_dpp *dpp,
 			    const struct drm_display_mode *mode);
 void gs101_dpp_disable_plane(struct gs101_dpp *dpp);
 void gs101_decon_quiesce_bootloader(struct gs101_decon *decon);
+void gs101_dsim_te_enable(struct gs101_dsim *dsim);
+extern bool gs101_dsim_dbg;
 
 #endif /* __GS101_DRM_DRV_H__ */

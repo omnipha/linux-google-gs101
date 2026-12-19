@@ -315,16 +315,36 @@ static void gs101_decon_crtc_atomic_flush(struct drm_crtc *crtc,
 					  struct drm_atomic_commit *state)
 {
 	struct gs101_decon *decon = crtc_to_decon(crtc);
+	struct gs101_drm_priv *priv = container_of(crtc->dev, struct gs101_drm_priv, drm);
 	struct drm_pending_vblank_event *event = crtc->state->event;
 	unsigned long flags;
+	bool started = false;
+	int start_ret = 0;
+
+	/*
+	 * The panel init sequence (bridge pre_enable/enable) has run by now; route the
+	 * panel TE to DECON/DSIM before DECON starts waiting for it (#27, te_defer).
+	 */
+	if (decon->enabled && priv->dsim)
+		gs101_dsim_te_enable(priv->dsim);
 
 	spin_lock_irqsave(&decon->slock, flags);
 	if (decon->enabled) {
 		decon_reg_all_win_shadow_update_req(decon->id);
-		decon_reg_start(decon->id, &decon->config);
+		start_ret = decon_reg_start(decon->id, &decon->config);
 		decon_reg_set_trigger(decon->id, &decon->config.mode, DECON_TRIG_UNMASK);
+		started = true;
 	}
 	spin_unlock_irqrestore(&decon->slock, flags);
+
+	if (started && gs101_dsim_dbg)
+		dev_info(decon->dev,
+			 "flush: start ret=%d gcon=%#x trig=%#x shd=%#x pend=%#x fcnt=%u\n",
+			 start_ret, decon_read(decon->id, GLOBAL_CON),
+			 decon_read(decon->id, TRIG_CON),
+			 decon_read(decon->id, SHD_REG_UP_REQ),
+			 decon_read(decon->id, DECON_INT_PEND),
+			 decon_read(decon->id, FRAME_COUNT));
 
 	if (event) {
 		crtc->state->event = NULL;

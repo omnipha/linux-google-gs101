@@ -31,6 +31,104 @@
 
 #define GS101_DSIM_XFER_TIMEOUT_MS	200
 
+/*
+ * #27: the first DCS packet after set_tear_on in the panel init sequence stuck in the PH
+ * FIFO with LINK_STATUS1.CMD_LOCK=1 while DECON was not running yet. te_defer keeps the
+ * panel TE pin muxed off until DECON starts (CRTC flush). Tested 2026-12-19 with
+ * te_defer=1: CMD_LOCK still rose right after set_tear_on with the pin muxed off, so a
+ * TE pulse is not what locks the SFR path. Kept as an opt-in diagnostic knob; dsim_dbg
+ * logs the link/lock state around every transfer.
+ */
+static bool te_defer;
+module_param(te_defer, bool, 0644);
+MODULE_PARM_DESC(te_defer, "Mux the panel TE pin only once DECON starts (diagnostic, default: N)");
+
+bool gs101_dsim_dbg;
+module_param_named(dsim_dbg, gs101_dsim_dbg, bool, 0644);
+MODULE_PARM_DESC(dsim_dbg, "Log DSIM link/lock state around every DSI transfer (default: N)");
+
+static const char *gs101_dsim_te_state(struct gs101_dsim *dsim)
+{
+	return dsim->te_active ? "on" : "off";
+}
+
+static void gs101_dsim_dump(struct gs101_dsim *dsim, const char *tag)
+{
+	void __iomem *r = dsim->regs;
+
+	dev_info(dsim->dev,
+		 "dump[%s] te=%s ls0=%#x ls1=%#x ls2=%#x ls3=%#x mipi=%#x dphy=%#x clk=%#x esc=%#x cfg=%#x int=%#x msk=%#x fifo=%#x cmdcfg=%#x te0=%#x te1=%#x cmdst=%#x opt=%#x\n",
+		 tag, gs101_dsim_te_state(dsim),
+		 readl(r + DSIM_LINK_STATUS0), readl(r + DSIM_LINK_STATUS1),
+		 readl(r + DSIM_LINK_STATUS2), readl(r + DSIM_LINK_STATUS3),
+		 readl(r + DSIM_MIPI_STATUS), readl(r + DSIM_DPHY_STATUS),
+		 readl(r + DSIM_CLK_CTRL), readl(r + DSIM_ESCMODE),
+		 readl(r + DSIM_CONFIG), readl(r + DSIM_INTSRC),
+		 readl(r + DSIM_INTMSK), readl(r + DSIM_FIFOCTRL),
+		 readl(r + DSIM_CMD_CONFIG), readl(r + DSIM_CMD_TE_CTRL0),
+		 readl(r + DSIM_CMD_TE_CTRL1), readl(r + DSIM_CMD_STATUS),
+		 readl(r + DSIM_OPTION_SUITE));
+}
+
+/*
+ * Count rising edges of MIPI_STATUS.TE (polled every 20 us) and CMD_LOCK samples.
+ * Unverified whether MIPI_STATUS.TE follows the TE pin (it stayed 0 in every sample on
+ * 2026-12-19, also with the pin muxed on); treat te_edges=0 as inconclusive.
+ */
+static void gs101_dsim_sample_te(struct gs101_dsim *dsim, const char *tag,
+				 unsigned int ms)
+{
+	unsigned int i, n = ms * 50, edges = 0, high = 0, locked = 0;
+	u32 prev = readl(dsim->regs + DSIM_MIPI_STATUS) & DSIM_MIPI_STATUS_TE;
+
+	for (i = 0; i < n; i++) {
+		u32 cur;
+
+		udelay(20);
+		cur = readl(dsim->regs + DSIM_MIPI_STATUS) & DSIM_MIPI_STATUS_TE;
+		if (cur && !prev)
+			edges++;
+		if (cur)
+			high++;
+		if (DSIM_LINK_STATUS1_CMD_LOCK_STATUS_GET(readl(dsim->regs + DSIM_LINK_STATUS1)))
+			locked++;
+		prev = cur;
+	}
+	dev_info(dsim->dev, "te[%s] te=%s %u ms: te_edges=%u te_high=%u/%u cmd_lock=%u/%u\n",
+		 tag, gs101_dsim_te_state(dsim), ms, edges, high, n, locked, n);
+}
+
+static void gs101_dsim_select_te(struct gs101_dsim *dsim, bool on)
+{
+	struct pinctrl_state *st = on ? dsim->te_on : dsim->te_off;
+
+	if (dsim->pinctrl && !IS_ERR_OR_NULL(st))
+		pinctrl_select_state(dsim->pinctrl, st);
+	dsim->te_active = on;
+}
+
+/*
+ * Called by DECON right before it starts in command mode (CRTC atomic_flush), i.e.
+ * after the panel bridge prepare/enable sent the init sequence. Serialised with
+ * gs101_dsim_host_transfer() by dsim->lock so the TE source never changes while a
+ * packet is in flight.
+ */
+void gs101_dsim_te_enable(struct gs101_dsim *dsim)
+{
+	if (!dsim)
+		return;
+
+	mutex_lock(&dsim->lock);
+	if (dsim->enabled && !dsim->te_active) {
+		gs101_dsim_select_te(dsim, true);
+		if (gs101_dsim_dbg) {
+			gs101_dsim_dump(dsim, "te_enable");
+			gs101_dsim_sample_te(dsim, "te_enable", 50);
+		}
+	}
+	mutex_unlock(&dsim->lock);
+}
+
 static inline struct gs101_dsim *host_to_dsim(struct mipi_dsi_host *host)
 {
 	return container_of(host, struct gs101_dsim, dsi_host);
@@ -134,8 +232,7 @@ static int gs101_dsim_power_on(struct gs101_dsim *dsim)
 		}
 	}
 
-	if (dsim->pinctrl && !IS_ERR_OR_NULL(dsim->te_on))
-		pinctrl_select_state(dsim->pinctrl, dsim->te_on);
+	gs101_dsim_select_te(dsim, !te_defer);
 
 	if (dsim->phy) {
 		ret = phy_power_on(dsim->phy);
@@ -153,6 +250,8 @@ static int gs101_dsim_power_on(struct gs101_dsim *dsim)
 	dsim_reg_start(dsim->id);
 	WRITE_ONCE(dsim->enabled, true);
 	enable_irq(dsim->irq);
+	if (gs101_dsim_dbg)
+		gs101_dsim_dump(dsim, "power_on");
 	mutex_unlock(&dsim->lock);
 	return 0;
 }
@@ -179,8 +278,7 @@ static void gs101_dsim_power_off(struct gs101_dsim *dsim)
 	if (dsim->phy)
 		phy_power_off(dsim->phy);
 
-	if (dsim->pinctrl && !IS_ERR_OR_NULL(dsim->te_off))
-		pinctrl_select_state(dsim->pinctrl, dsim->te_off);
+	gs101_dsim_select_te(dsim, false);
 
 	if (dsim->hw_clks && dsim->num_hw_clks > 0)
 		clk_bulk_disable_unprepare(dsim->num_hw_clks, dsim->hw_clks);
@@ -248,6 +346,18 @@ static ssize_t gs101_dsim_host_transfer(struct mipi_dsi_host *host,
 		dsim_reg_wr_tx_payload(dsim->id, val);
 	}
 
+	if (gs101_dsim_dbg)
+		dev_info(dsim->dev,
+			 "tx pre  type=%#04x len=%zu d0=%#04x te=%s ls1=%#x mipi=%#x dphy=%#x fifo=%#x int=%#x\n",
+			 msg->type, msg->tx_len,
+			 msg->tx_len ? ((const u8 *)msg->tx_buf)[0] : 0,
+			 gs101_dsim_te_state(dsim),
+			 readl(dsim->regs + DSIM_LINK_STATUS1),
+			 readl(dsim->regs + DSIM_MIPI_STATUS),
+			 readl(dsim->regs + DSIM_DPHY_STATUS),
+			 readl(dsim->regs + DSIM_FIFOCTRL),
+			 readl(dsim->regs + DSIM_INTSRC));
+
 	dsim_reg_wr_tx_header(dsim->id, packet.header[0], packet.header[1],
 			      packet.header[2], !!(msg->rx_len > 0));
 
@@ -258,6 +368,9 @@ static ssize_t gs101_dsim_host_transfer(struct mipi_dsi_host *host,
 						val & DSIM_FIFOCTRL_EMPTY_PH_SFR,
 						10, 5000);
 		if (ret) {
+			gs101_dsim_dump(dsim, "ph_timeout");
+			gs101_dsim_sample_te(dsim, "ph_timeout", 50);
+			gs101_dsim_dump(dsim, "ph_timeout+50ms");
 			dev_err_ratelimited(dsim->dev,
 					    "dsim%u ph timeout (type=0x%02x len=%zu): ls1=0x%x mipi=0x%x dphy=0x%x cfg=0x%x int=0x%x fifo=0x%x cmd=0x%x\n",
 					    dsim->id, msg->type, msg->tx_len,
@@ -290,6 +403,12 @@ static ssize_t gs101_dsim_host_transfer(struct mipi_dsi_host *host,
 			return -ETIMEDOUT;
 		}
 	}
+
+	if (gs101_dsim_dbg)
+		dev_info(dsim->dev, "tx done type=%#04x ls1=%#x fifo=%#x int=%#x\n",
+			 msg->type, readl(dsim->regs + DSIM_LINK_STATUS1),
+			 readl(dsim->regs + DSIM_FIFOCTRL),
+			 readl(dsim->regs + DSIM_INTSRC));
 
 	mutex_unlock(&dsim->lock);
 	return msg->rx_len ? msg->rx_len : msg->tx_len;
