@@ -87,3 +87,4 @@ Harness armed 06:03:49 (pid 13633, `GETTIMEOUT=87`, `pet_every=10`, `--max 2400`
 |---|---|---|---|---|---|---|---|
 | `drm_dma_helper` | 06:03:53 | 0 | 30 s alive | 1 line (own marker) | 0 | loaded, refcount 0; drm/phy sysfs unchanged, no deferred devices | **PASS** |
 | `gs101_drm` | 06:04:40 | 0 | 90 s alive | 1 line (own marker) | 0 | loaded (uses `drm_dma_helper`); `devices_deferred`: `1c2c0000.dsi` (waits for the DSI PHY, as expected); no new DRM card, no backlight | **PASS** |
+| `panel_samsung_s6e3hc3` | 06:06:23 | 0 | 90 s alive | own marker + 1 unrelated wlan line | 0 | loaded, refcount 0; driver registered but not bound (no DSI host yet); `/sys/class/backlight` still empty (expected before the DSI host exists); `1c2c0000.dsi` still deferred | **PASS** (load only; backlight check moves to after the PHY step) |
