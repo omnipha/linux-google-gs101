@@ -1,6 +1,6 @@
 # Issue #27 Kernel Build, ABI Verification, and Inactive-Slot Staging (2026-12-17)
 
-Status: staged on inactive `slot_a` (`bBootLunEn=1`, `devinfo` switched); reboot pending to verify live boot on `mb010`.
+Status: **SUPERSEDED / FAILED**: the staged slot_a image never reached userspace (silent freeze, recovered by the operator on 2026-12-19; see `issue27-slot-a-freeze-rca-20261219.md`). Do not re-activate. Original status: staged on inactive `slot_a` (`bBootLunEn=1`, `devinfo` switched); reboot pending to verify live boot on `mb010`.
 
 ## 1. Reproducible Kernel Configuration & Build Inputs
 

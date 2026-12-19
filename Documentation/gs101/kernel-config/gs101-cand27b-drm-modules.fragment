@@ -1,0 +1,12 @@
+# Config fragment for the #27 slot_a retry (cand27b).
+# Apply on top of gs101-cand32-thermal-running-7.3.0-rc6-gs101-39.config (the config
+# of the kernel that boots reliably from slot_b), then `make olddefconfig`.
+#
+# Deliberately NOT included (were in the 2026-12-17 staged build that froze):
+#   CONFIG_CMA_SIZE_MBYTES=64     (known-good boot keeps 16, global CMA at 0xff000000)
+#   CONFIG_LOCKUP_DETECTOR / SOFTLOCKUP_DETECTOR / BOOTPARAM_SOFTLOCKUP_PANIC=1
+#   CONFIG_PANIC_TIMEOUT=8
+#   CONFIG_THERMAL_DEFAULT_GOV_POWER_ALLOCATOR (zones are set to power_allocator by DT/userspace already)
+CONFIG_DRM_GS101=m
+CONFIG_DRM_PANEL_SAMSUNG_S6E3HC3=m
+CONFIG_PHY_GS101_MIPI_DSIM=m
