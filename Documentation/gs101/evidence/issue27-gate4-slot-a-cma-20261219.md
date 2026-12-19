@@ -90,4 +90,40 @@ Next: `sync`, one `systemctl reboot`.
 
 ## 7. Results after reboot
 
-(pending)
+### 7.1 slot_a boot: PASS (first attempt)
+
+Re-verified at 06:47 CET by the next session (boot `0f733099-9418-4d53-bca9-c55d22648890`):
+
+| Item | Value | Source |
+|---|---|---|
+| kernel start | 06:38:31 CET (`btime 1797658711`) | `/proc/stat` |
+| journal boot 0 | first entry 06:39:33 (kernel +62 s, after the 60 s debug shell); boot -1 `9a2a5c1d` ended 06:38:10 | `journalctl --list-boots` |
+| `uname -v` | `#39 SMP PREEMPT Wed Dec 16 22:43:23 CET 2026` (gregor@vmware007, Ubuntu clang 21.1.8) = slot_b kernel | `uname -a`, dmesg |
+| cmdline | contains `pmos.debug-shell s3c2410_wdt.tmr_atboot=1 watchdog.open_timeout=90 cma=96M` (vendor_boot_a) plus `exynos_drm.panel_name=samsung-s6e3hc3 ... console=tty0` (ABL) | `/proc/cmdline` |
+| CMA | `cma: Reserved 96 MiB at 0x00000000f2800000`; `CmaTotal 98304 kB`, `CmaFree 85912 kB` (was 16384 kB on slot_b) | dmesg, `/proc/meminfo` |
+| `boot_lun_enabled` | `0x00000001` | `/sys/devices/platform/soc@0/14700000.ufs/attributes/` |
+| watchdog | `[0.235864] s3c2410-wdt 10060000.watchdog: starting watchdog timer`, `watchdog active, reset enabled`; `[62.089020] systemd: Using hardware watchdog /dev/watchdog0`, `hardware timeout of 30s` | dmesg |
+| debug shell | `[62.361181] debug_shell: 60s timeout reached without /tmp/debug_shell_hold; auto-continuing boot` | journal `-b 0` |
+| mark-successful | `06:39:35 gs101-bootctrl: slot_a: updated 010c0000 -> 030e0000 (retry=3 successful=1)` | journal `-b 0` |
+| `sudo -n gs101-bootctrl status` | `active_slot=_a`; slot_a `retry=3 successful=1 active=1 fastboot_ok=1 raw=030e0000`; slot_b `retry=3 successful=1 active=0 raw=03020000` | |
+| devinfo sha256 | `290c97ebaabf1fcf099ac393aed18e3c11929ec70441fe40a57b1f58a44feb2d` | `sha256sum /dev/disk/by-partlabel/devinfo` |
+| dmesg | no Oops/BUG/panic (only cmdline/ramoops matches); `/sys/fs/pstore` empty | `dmesg` |
+| display modules | none loaded; `/sys/class/backlight` empty; `/sys/class/drm` `card0 card1 card1-Unknown-1 renderD128`; `devices_deferred` empty | |
+| battery / thermals | 94 % / 51-53 C | |
+
+slot_a booted on the first pass: raw `010c0000` at mark-successful time shows BL1 consumed
+one retry (2 -> 1), as expected for `successful=0`. slot_b is untouched and still
+`successful=1`, so it remains a valid fallback.
+
+`gs101-bootctrl status` needs root (`PermissionError` on `/dev/disk/by-partlabel/devinfo` as
+user); run it with `sudo -n`.
+
+> [!NOTE]
+> With slot_a now `successful=1`, gate 2 finding 2 applies: BL1 does not consume retries for
+> a successful slot. A watchdog reset during the module test therefore reboots **slot_a
+> again**, not slot_b. That is harmless because the display modules are quarantined and never
+> load at boot; the slot_b fallback only engages if slot_a itself stops booting.
+
+### 7.2 Step 5: guarded module sequence
+
+(in progress)
