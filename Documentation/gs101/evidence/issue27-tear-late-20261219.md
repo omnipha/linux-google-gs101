@@ -573,3 +573,71 @@ the bug: make 120 ms (or the smallest working value) the default, so that DPMS o
 Still 0 means a minimal matrix follows, one boot each: power-cycle vci/vddd around the reset, longer
 reset-low time, and a 120 ms wait before sleep out instead of after reset. Run 6b needs a clean boot,
 because the run 6a modules are still loaded and the only rollback is a reboot.
+
+## 14. Run 6b result (`delay120`): a 120 ms post-reset wait does not bring TE back
+
+Run 11:13-11:18 on slot_a after the clean 11:05 boot (kernel #39, CmaTotal 98304 kB, slot_b
+bootable), `run6-isoreset.sh delay120`, OUTDIR `/home/user/wdt-proof/live-slota-run6-delay120-20261219`,
+raw logs [issue27-run6-delay120-20261219.log](issue27-run6-delay120-20261219.log). Modules: cand27i
+panel `eb64c6c7...`, `gs101-drm.ko` `38edc4ef...`, panel args `handoff=0 init_lpm=1 tear_on_late=1
+post_reset_ms=120`, drm args `dsim_dbg=1 te_func=2 dsim_regsnap=1`. `wdt-harness.py` armed before the
+first module load (`SETTIMEOUT(120)` rejected with EINVAL, driver maximum accepted 87 s, armed at 87 s,
+pet every 10 s). The watchdog did not fire; the SoC stayed up and no rollback was needed.
+
+| Check | Result |
+| --- | --- |
+| TE precheck (operator, 11:13:37, bootloader panel, no modules) | 359 edges / 3 s |
+| TE before modules (harness `te-probe`) | 360 edges / 3 s |
+| `prepare:` log | `reset=yes (post 120 ms) init=yes`; vddd already 1.2 V |
+| Reset release -> first DCS (PPS) | 525.718 -> 525.850 = **131 ms** |
+| Init sequence (PPS, `0x9d`, sleep out, 120 ms, `0xf0`...`0x53`, `display_on`, late `0x35`), all LP | every packet `tx done`, `ls1=0x0` until the `0x35` |
+| After the late tear on | `ls1=0x6000000` (CMD_LOCK) immediately; the next packet (`0x51`) `ph timeout`, `te_edges=0 cmd_lock=2500/2500` |
+| **TE after modeset** | **0 edges / 3 s** (gpp0-3 DAT stuck at 0, 1000/1000 samples) |
+| Backlight in `enable()` | `failed to enable backlight: -110` |
+| vblank / flip_done timeouts | 1 / 0 (`[CRTC:61:gs101-decon0] vblank wait timed out`, WARN in `drm_atomic_helper_wait_for_vblanks`) |
+| DECON / DPP IRQs after modeset and at the end | `decon-fs` 0, all `dpp` 0, `dsi` 28 |
+| DSIM `ph timeout` total / `-110` | 6 / 1 |
+| Backlight writes 200/2047/600/1023 (sysfs) | sysfs rc ok, but each DCS `0x51` hits `ph timeout` (CMD_LOCK); nothing reaches the panel |
+| IDMA deadlock | not reached (no frame was started) |
+
+Findings:
+
+1. The post-reset wait is not the bug. With 131 ms between reset release and the PPS (run 5: 10 ms),
+   the panel still produces no TE after our reset + init. The decision tree of section 13 therefore goes
+   to the minimal matrix.
+2. Same signature as run 5: the host sends everything (`tx done`), CMD_LOCK sets right after tear on
+   (the DSIM then waits for a TE that never comes), every later command times out. Because 6a showed the
+   same init content working on an unreset panel, the remaining suspects are what the reset does to the
+   panel state: supply/reset sequencing (bootloader powers the panel from cold, we pulse reset with the
+   rails up), the reset pulse length, or the timing of sleep out relative to PPS.
+
+## 15. Minimal matrix prepared (cand27j): pwrcycle, longpulse, presleep
+
+cand27j adds three panel parameters, all with defaults that keep the cand27i behaviour (`handoff=1
+init_lpm=1 tear_on_late=1 post_reset_ms=10` stay the defaults):
+
+* `pwr_cycle_ms` (default 0): before the reset in `prepare()`: reset asserted, vddd and vci disabled (the
+  panel is the only consumer, `num_users=1` each; `regulator_ignore_unused` only affects late-init
+  cleanup, so dropping our reference really turns the LDOs off; the log reports `regulator_is_enabled`
+  during the off phase), wait, vci on, 10 ms, vddd on, 10 ms, then the reset pulse.
+* `reset_low_ms` (default 5): the reset-asserted phase of the pulse.
+* `pre_sleep_out_ms` (default 0): an extra wait between `PPS_DSC_EN` and sleep out.
+
+| Item | Value |
+| --- | --- |
+| Build | `cp -a gs101-build-cand27i gs101-build-cand27j`, section 4 `make` with `O=/home/user/gs101-build-cand27j`, clang 21, 0 warnings, only the panel recompiled; checkpatch: no new warnings |
+| `panel-samsung-s6e3hc3.ko` | `21fab3484f48c75884c7ebd5489eff27463dafb69ac9745c4be3fda36b2228f2` (staged `/home/user/cand27j-matrix/`) |
+| `gs101-drm.ko` | `38edc4ef...` (bit-identical, also staged there); `drm_dma_helper.ko` bit-identical `b411c46d...` |
+
+One boot each, after a clean reboot into slot_a (the display modules cannot be unloaded), all with
+`handoff=0 init_lpm=1 tear_on_late=1` and the run 6b harness (watchdog armed before the first module):
+
+| Run | `run6-isoreset.sh` variant | Panel args beyond run 5 |
+| --- | --- | --- |
+| 6c | `pwrcycle` | `pwr_cycle_ms=200 post_reset_ms=120` |
+| 6d | `longpulse` | `reset_low_ms=50 post_reset_ms=120` |
+| 6e | `presleep` | `post_reset_ms=10 pre_sleep_out_ms=120` |
+
+TE after the modeset in any of them identifies the fix; that setting becomes the default for every
+prepare after the first, with `handoff=1` kept for the first one. If all three stay at 0, the next step is a
+reference for the bootloader power-on sequence (vddi/ELVDD ordering, which this driver does not model).

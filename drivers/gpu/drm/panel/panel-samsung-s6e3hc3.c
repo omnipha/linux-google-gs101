@@ -118,6 +118,38 @@ static unsigned int post_reset_ms = 10;
 module_param(post_reset_ms, uint, 0444);
 MODULE_PARM_DESC(post_reset_ms, "Delay after reset release before the first DCS, ms (default: 10)");
 
+/*
+ * #27 run 6b result (2026-12-19): post_reset_ms=120 did not bring TE back after our reset
+ * (init all tx done in LP 131 ms after reset release, TE 0, CMD_LOCK after tear on). Minimal
+ * matrix, one boot each, all diagnostic and off by default:
+ *
+ * pwr_cycle_ms (6c): if > 0, a reset in prepare() is preceded by a supply power cycle: reset
+ *   asserted, vddd and vci disabled (our reference is the only user), pwr_cycle_ms off, vci
+ *   on, 10 ms, vddd on, 10 ms, then the reset pulse.
+ * reset_low_ms (6d): length of the reset-asserted (low) phase of the pulse (default 5).
+ * pre_sleep_out_ms (6e): extra wait between PPS/PPS_DSC_EN and sleep out (default 0), i.e.
+ *   run 6b's 120 ms moved from "after reset release" to "just before sleep out".
+ */
+static unsigned int pwr_cycle_ms;
+module_param(pwr_cycle_ms, uint, 0444);
+MODULE_PARM_DESC(pwr_cycle_ms, "Power-cycle vci/vddd for this many ms before the reset in prepare, 0 = off (diagnostic, default: 0)");
+
+static unsigned int reset_low_ms = 5;
+module_param(reset_low_ms, uint, 0444);
+MODULE_PARM_DESC(reset_low_ms, "Reset asserted (low) time of the reset pulse, ms (default: 5)");
+
+static unsigned int pre_sleep_out_ms;
+module_param(pre_sleep_out_ms, uint, 0444);
+MODULE_PARM_DESC(pre_sleep_out_ms, "Extra wait before sleep out in the init sequence, ms (diagnostic, default: 0)");
+
+static void s6e3hc3_sleep_ms(unsigned int ms)
+{
+	if (ms > 20)
+		msleep(ms);
+	else if (ms)
+		usleep_range(ms * 1000, ms * 1000 + 100);
+}
+
 static DEFINE_MUTEX(s6e3hc3_probe_lock);
 static struct s6e3hc3 *s6e3hc3_probe_ctx;
 static char s6e3hc3_probe_last[64] = "none";
@@ -232,12 +264,43 @@ static void s6e3hc3_reset(struct s6e3hc3 *ctx)
 	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
 	usleep_range(5000, 5100);
 	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
-	usleep_range(5000, 5100);
+	s6e3hc3_sleep_ms(reset_low_ms ? reset_low_ms : 1);
 	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
-	if (post_reset_ms > 20)
-		msleep(post_reset_ms);
-	else
-		usleep_range(post_reset_ms * 1000, post_reset_ms * 1000 + 100);
+	s6e3hc3_sleep_ms(post_reset_ms);
+}
+
+/* run 6c: called from prepare() with vci and vddd enabled once by us, reset not yet pulsed */
+static int s6e3hc3_pwr_cycle(struct s6e3hc3 *ctx)
+{
+	struct device *dev = &ctx->dsi->dev;
+	int ret, vci_on, vddd_on;
+
+	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+	usleep_range(1000, 1100);
+	if (ctx->vddd)
+		regulator_disable(ctx->vddd);
+	regulator_disable(ctx->vci);
+	vci_on = regulator_is_enabled(ctx->vci);
+	vddd_on = ctx->vddd ? regulator_is_enabled(ctx->vddd) : -1;
+	s6e3hc3_sleep_ms(pwr_cycle_ms);
+	ret = regulator_enable(ctx->vci);
+	if (ret) {
+		dev_err(dev, "pwr_cycle: vci re-enable failed: %d\n", ret);
+		return ret;
+	}
+	usleep_range(10000, 10100);
+	if (ctx->vddd) {
+		ret = regulator_enable(ctx->vddd);
+		if (ret) {
+			dev_err(dev, "pwr_cycle: vddd re-enable failed: %d\n", ret);
+			regulator_disable(ctx->vci);
+			return ret;
+		}
+	}
+	usleep_range(10000, 10100);
+	dev_info(dev, "pwr_cycle: off %u ms (during off: vci_on=%d vddd_on=%d), back on, reset next\n",
+		 pwr_cycle_ms, vci_on, vddd_on);
+	return 0;
 }
 
 static void s6e3hc3_rd_diag(struct s6e3hc3 *ctx, const char *tag)
@@ -265,6 +328,8 @@ static int s6e3hc3_init_sequence(struct s6e3hc3 *ctx)
 		(const struct drm_dsc_picture_parameter_set *)pps);
 
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x9d, 0x01); /* PPS_DSC_EN */
+	if (pre_sleep_out_ms)
+		mipi_dsi_msleep(&dsi_ctx, pre_sleep_out_ms);
 	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
 	mipi_dsi_msleep(&dsi_ctx, 120);
 	if (!dsi_ctx.accum_err)
@@ -333,13 +398,19 @@ static int s6e3hc3_prepare(struct drm_panel *panel)
 		ret = regulator_enable(ctx->vddd);
 		if (ret)
 			goto err_vci;
-		dev_info(&ctx->dsi->dev, "prepare: vddd %d uV -> %d uV, reset=%s (post %u ms) init=%s\n",
+		dev_info(&ctx->dsi->dev, "prepare: vddd %d uV -> %d uV, reset=%s (low %u ms, post %u ms, pwr_cycle %u ms) init=%s (pre_sleep_out %u ms)\n",
 			 uv0, regulator_get_voltage(ctx->vddd),
 			 skip_reset ? (no_reset ? "skip" : "skip(handoff)") : "yes",
-			 post_reset_ms, no_init ? "skip" : "yes");
+			 reset_low_ms, post_reset_ms, pwr_cycle_ms,
+			 no_init ? "skip" : "yes", pre_sleep_out_ms);
 	}
 
 	if (!skip_reset) {
+		if (pwr_cycle_ms) {
+			ret = s6e3hc3_pwr_cycle(ctx);
+			if (ret)
+				return ret;
+		}
 		s6e3hc3_reset(ctx);
 		s6e3hc3_rd_diag(ctx, "reset");
 	}
@@ -579,7 +650,8 @@ static int s6e3hc3_reset_probe_set(const char *val, const struct kernel_param *k
 	}
 	s6e3hc3_reset(ctx);
 	scnprintf(s6e3hc3_probe_last, sizeof(s6e3hc3_probe_last), "reset done");
-	dev_info(&ctx->dsi->dev, "reset_probe: panel reset toggled (5/5/%u ms)\n", post_reset_ms);
+	dev_info(&ctx->dsi->dev, "reset_probe: panel reset toggled (5/%u/%u ms)\n",
+		 reset_low_ms, post_reset_ms);
 	mutex_unlock(&s6e3hc3_probe_lock);
 
 	return 0;

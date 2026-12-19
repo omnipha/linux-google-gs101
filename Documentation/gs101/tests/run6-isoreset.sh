@@ -3,7 +3,7 @@
 # Documentation/gs101/tests/run6-isoreset.sh - issue #27 run 6: isolate the panel reset.
 #
 # Usage (as user with sudo -n, from the repo root, after a reboot into a clean slot_a):
-#   Documentation/gs101/tests/run6-isoreset.sh noreset|noinit|delay120 [OUTDIR]
+#   Documentation/gs101/tests/run6-isoreset.sh noreset|noinit|delay120|pwrcycle|longpulse|presleep [OUTDIR]
 #
 # Run 4 (bootloader panel kept: no reset, no init) was the only run with TE; run 5 (our
 # reset + our init, all DCS in LP) killed it. Run 6 splits the two, one variant per boot
@@ -13,6 +13,13 @@
 #   delay120 (6b): panel handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=120 - run 5
 #                 exactly (our reset + full LP init), but 120 ms instead of 10 ms between
 #                 reset release and the first DCS.
+# 6b (delay120) ran 11:13-11:18 (commit bddcc4381, cand27i): TE still 0 after the modeset.
+# Minimal matrix, one boot each, cand27j panel (adds pwr_cycle_ms, reset_low_ms,
+# pre_sleep_out_ms; defaults unchanged), all as run 5 (handoff=0 init_lpm=1 tear_on_late=1):
+#   pwrcycle (6c):  pwr_cycle_ms=200 post_reset_ms=120 - vci/vddd off 200 ms before the reset.
+#   longpulse (6d): reset_low_ms=50 post_reset_ms=120 - reset held low 50 ms instead of 5.
+#   presleep (6e):  post_reset_ms=10 pre_sleep_out_ms=120 - the 120 ms moved to just
+#                   before sleep out (PPS 10 ms after reset release, as run 5).
 # 6a (noreset) ran 10:52-10:57 with the cand27h panel 04a8d096... (commit 7b1855727): TE
 # survived our init, a later reset killed it. Its stage 2 (LP sleep out after reset_probe)
 # was blocked by DSIM CMD_LOCK once TE stopped, so noinit's dcs_probe stage would be
@@ -31,12 +38,20 @@ case "$V" in
 noreset) PARGS='init_lpm=1 tear_on_late=1 no_reset=1' ;;
 noinit) PARGS='handoff=0 init_lpm=1 no_init=1' ;;
 delay120) PARGS='handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=120' ;;
-*) echo "usage: $0 noreset|noinit|delay120 [OUTDIR]" >&2; exit 1 ;;
+pwrcycle) PARGS='handoff=0 init_lpm=1 tear_on_late=1 pwr_cycle_ms=200 post_reset_ms=120' ;;
+longpulse) PARGS='handoff=0 init_lpm=1 tear_on_late=1 reset_low_ms=50 post_reset_ms=120' ;;
+presleep) PARGS='handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=10 pre_sleep_out_ms=120' ;;
+*) echo "usage: $0 noreset|noinit|delay120|pwrcycle|longpulse|presleep [OUTDIR]" >&2; exit 1 ;;
 esac
 OUT=${2:-/home/user/wdt-proof/live-slota-run6-$V-20261219}
 STG=/home/user/cand27i-postreset
-DRM_SHA=38edc4ef4928b98bb494b6302042fb5e01ea47b46ebf0a770cbb642525f86a2b
 PANEL_SHA=eb64c6c778776f292ef620e9f82f2ce3b5de5c184d4122ecfdfb95096f1c830d
+case "$V" in
+pwrcycle|longpulse|presleep)
+	STG=/home/user/cand27j-matrix
+	PANEL_SHA=21fab3484f48c75884c7ebd5489eff27463dafb69ac9745c4be3fda36b2228f2 ;;
+esac
+DRM_SHA=38edc4ef4928b98bb494b6302042fb5e01ea47b46ebf0a770cbb642525f86a2b
 cd "$(dirname "$(readlink -f "$0")")/../../.."
 
 die() { echo "ABORT: $*" >&2; exit 1; }
