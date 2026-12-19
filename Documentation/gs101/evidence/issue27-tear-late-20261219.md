@@ -473,3 +473,103 @@ without `ph timeout`. If TE stays dead even with LP, the regsnap diff is the nex
 
 Launcher: [run5-initlpm.sh](../tests/run5-initlpm.sh). It needs a clean boot first; the run 4
 modules are still loaded.
+
+## 11. Run 5 result (10:27:50-10:32:07): our reset + LP init kills TE
+
+OUTDIR `/home/user/wdt-proof/live-slota-initlpm-20261219` (root-owned). Raw logs (text only):
+[issue27-initlpm-20261219.log](issue27-initlpm-20261219.log). The harness was armed before the first
+module load (`SETTIMEOUT(120)` rejected with EINVAL, driver maximum 87 s used, as usual). `RUN-DONE` was
+written. No freeze happened during the run. The boot ended at 10:35:28 without a shutdown in the
+journal, while the harness was still taking snapshots (last `dmesg-snap.txt` 10:35:28). This was the
+previous agent session's rollback reboot, which also ended that session. Clean boot at 10:39.
+
+| Probe | Result |
+| --- | --- |
+| TE `gpp0-3` before modules (bootloader panel) | 359 edges / 3 s (60 Hz) |
+| TE `gpp0-3` after reset + init (`init_lpm=1 tear_on_late=1`) + modeset | **0 edges** |
+| Init DCS stream (PPS, `0x9d`, `0x11`, 120 ms, `0xf0`...`0x53`, `0x29`) | every packet `tx done`, `ls1=0x0` |
+| Late `0x35` | `tx done`, then `ls1=0x6000000` (CMD_MODE active + **CMD_LOCK**) |
+| Backlight `0x51` in enable and in the bl test | `ph timeout`, `failed to enable backlight: -110`, `te_edges=0 cmd_lock=2500/2500` |
+| DECON/DPP IRQs after modeset | 0; vblank wait and `flip_done` timeouts |
+| `regsnap` D-PHY PLL / lane timings vs bootloader | identical (the PHY is not the problem) |
+
+Correction to the first reading: our packets did leave the DSIM. The whole init went out
+(`tx done`, no lock) **before** the DECON started. The lock only came after `0x35`, once the DECON
+waited for a TE that never arrived. The panel took the packets in and did not wake up.
+
+Confounder logged: `systemd-logind: Power key pressed short` at 10:28:38, together with a burst of
+`gsd-media-keys` events, 30 s before the first display module load (`phy` insmod at 10:29:06). That
+was the operator, not us (same as 09:43:29). The panel state at the before-modules TE probe (10:28:04)
+was unaffected.
+
+## 12. Run 6a result (10:52:27-10:57:02): the reset is the killer
+
+`run6-isoreset.sh noreset`: panel `init_lpm=1 tear_on_late=1 no_reset=1`. This is run 5 exactly,
+minus `s6e3hc3_reset()`. cand27h panel `04a8d096eff5f333f2749fd9825fe633e6350833bc0ca2807c2bc6b163a098e7`
+(commit `7b1855727`). `gs101-drm.ko` `38edc4ef...` is bit-identical to cand27g. OUTDIR
+`/home/user/wdt-proof/live-slota-run6-noreset-20261219`, raw logs
+[issue27-run6-noreset-20261219.log](issue27-run6-noreset-20261219.log). The harness was armed, `RUN-DONE`
+was written, and there was no freeze or reset.
+
+| Probe | Result |
+| --- | --- |
+| `prepare:` log | `vddd 1200000 uV -> 1200000 uV, reset=skip init=yes` (bootloader already at 1.2 V; set_voltage is a no-op) |
+| TE before modules | 359 edges / 3 s |
+| Init + `display_on` + late `0x35` + backlight `0x51`, all LP | every packet `tx done`, `ls1=0x4000000` (CMD_MODE active, **no lock**), 0 `ph timeout`, 0 `-110` |
+| **TE after modeset** | **360 edges / 3 s**. The panel keeps its 60 Hz TE through our full init sequence |
+| vblank / flip_done timeouts | 0 / 0 |
+| DECON / DPP IRQs after modeset | `decon-fs` 1, `dpp0` 1, `dsi` 54. At 947.29 s: `idma_reg_print_irqs_msg(#0) IDMA deadlock irq occur` |
+| Backlight writes 200/2047/600/1023 | rc ok, no `-110` |
+
+Stage 2 (`run6-steps.sh`, TE alive, so the reset was isolated on the working panel):
+
+| Step | Result |
+| --- | --- |
+| baseline | 359 edges |
+| `reset_probe=1` (5/5/10 ms pulse, reset GPIO `gpp24-1` ends `out hi` = released) | **0 edges** |
+| `dcs_probe 0x111` (LP sleep out) | `-110`, `ls1=0x6000042` (CMD_LOCK, transfer count 0x42) |
+| `dcs_probe 0x135` (LP tear on) | `-110`; 0 edges after 3 s and 6 s |
+
+Findings:
+
+1. **The reset kills TE, and the init sequence content does not.** Our whole init in LP on the
+   unreset bootloader panel keeps TE. The same panel loses TE on our reset pulse. Run 5 vs 6a differs
+   in exactly that one call.
+2. After a reset, the panel needs sleep out + tear on before it drives TE again. Once TE stops while
+   the DECON runs in TE mode, the DSIM raises CMD_LOCK and blocks every further command. So the
+   recovery attempt in stage 2 never left the host. It says nothing about whether the panel would
+   have recovered. A post-reset test therefore has to send its DCS in `prepare()`, before the DECON
+   starts, as run 5 did.
+3. In run 5 that post-reset init did go out (`tx done`). Its PPS and sleep out left **10 ms** after
+   reset release (`s6e3hc3_reset()` 5/5/10 ms), and the panel ignored them. The prime suspect is
+   therefore a panel that is not ready 10 ms after reset. Polarity is ruled out: the GPIO ends
+   released-high, and the run 4/6a bootloader handoff with `GPIOD_OUT_HIGH` keeps the panel running.
+4. New, separate blocker for the frame path: even with a live TE, the DECON produced one frame IRQ and
+   then `IDMA deadlock` (DPP0). This is the next item after the panel. Run 4 had 610 frame IRQs on the
+   bootloader panel without our init, so it may depend on the commit/plane state (to be compared).
+
+## 13. Default changed (handoff) and run 6b prepared: post-reset delay
+
+The working path is now the default in `panel-samsung-s6e3hc3` (cand27i, panel
+`eb64c6c778776f292ef620e9f82f2ce3b5de5c184d4122ecfdfb95096f1c830d`, `gs101-drm.ko` unchanged
+`38edc4ef...`, staged `/home/user/cand27i-postreset/`, build `cp -a gs101-build-cand27h
+gs101-build-cand27i` + the section 4 `make` with `O=/home/user/gs101-build-cand27i`, clang 21, 0 warnings):
+
+* `handoff=1` (default): probe logs whether vci and vddd are already on (`probe: bootloader panel
+  powered`). If they are, the **first** `prepare()` skips the reset and sends only the init. Every later
+  prepare (after `unprepare()` put the panel in reset and dropped its supplies) still does the full
+  reset. That path stays broken until run 6b or a follow-up fixes the reset timing.
+* `init_lpm=1`, `tear_on_late=1` are now the defaults (the run 6a configuration).
+* `post_reset_ms` (default 10 = unchanged): the wait after reset release before the first DCS.
+* Diagnostics kept: `no_reset`, `no_init`, `reset_probe`, `dcs_probe`, `link_probe`.
+
+There is no downstream s6e3hc3 source or bootloader panel trace in the repo or under
+`gs101-reference`, so the byte-by-byte comparison of the init against the bootloader is not possible
+locally. The 6a result makes it unnecessary for the init. The panel accepts our init content as is.
+
+Run 6b (`run6-isoreset.sh delay120`) is run 5 again (`handoff=0`, our reset, full LP init in prepare
+before the DECON starts) with `post_reset_ms=120`. TE after the modeset means the post-reset wait was
+the bug: make 120 ms (or the smallest working value) the default, so that DPMS off/on works too.
+Still 0 means a minimal matrix follows, one boot each: power-cycle vci/vddd around the reset, longer
+reset-low time, and a 120 ms wait before sleep out instead of after reset. Run 6b needs a clean boot,
+because the run 6a modules are still loaded and the only rollback is a reboot.

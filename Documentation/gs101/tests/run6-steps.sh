@@ -16,6 +16,7 @@
 #    stage 2 isolates the reset on this working panel: reset_probe=1, TE (expect 0), LP
 #    sleep out + tear on, TE. If TE is dead, stage 2 is skipped (nothing to isolate; the
 #    init content is then the killer) and only an LP tear on is tried.
+#  otherwise (e.g. run 6b delay120): only the baseline TE count.
 set -u
 OUT=$1
 P=/sys/module/panel_samsung_s6e3hc3/parameters
@@ -67,7 +68,7 @@ elif [ "$NR" = Y ]; then
 		te tear_on_lp
 	fi
 else
-	log "panel not loaded with no_reset=1 or no_init=1: nothing to do"
+	log "normal prepare (handoff=$(cat "$P/handoff") post_reset_ms=$(cat "$P/post_reset_ms")): baseline TE only"
 fi
 log "reset_gpio end: $(grep 'gpp24-1)' "$PIN" | tr -s ' ')"
 log "=== run6-steps done"

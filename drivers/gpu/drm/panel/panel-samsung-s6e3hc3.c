@@ -35,9 +35,9 @@
  * the init sequence then timed out. tear_on_late moves set_tear_on behind display_on in
  * enable(), so that the whole init sequence is sent before it.
  */
-static bool tear_on_late;
+static bool tear_on_late = true;
 module_param(tear_on_late, bool, 0644);
-MODULE_PARM_DESC(tear_on_late, "Send set_tear_on after display_on instead of during init (default: N)");
+MODULE_PARM_DESC(tear_on_late, "Send set_tear_on after display_on instead of during init (default: Y, run 6a config)");
 
 /*
  * #27: with tear_on_late=1 the whole init and display_on went out, yet the TE line (gpp0-3)
@@ -71,9 +71,9 @@ MODULE_PARM_DESC(link_probe, "Keep the bootloader panel state: no reset, no init
  * MIPI_DSI_MODE_LPM so that every panel DCS (PPS, init, display_on, tear_on, backlight)
  * goes out in LP. Frame data still goes out in HS.
  */
-static bool init_lpm;
+static bool init_lpm = true;
 module_param(init_lpm, bool, 0444);
-MODULE_PARM_DESC(init_lpm, "Send all panel DCS in LP/escape mode (diagnostic, default: N)");
+MODULE_PARM_DESC(init_lpm, "Send all panel DCS in LP/escape mode (default: Y, run 6a config)");
 
 /*
  * #27 run 6: run 4 (bootloader panel kept, no reset, no init) was the only run with TE;
@@ -98,6 +98,26 @@ static bool no_init;
 module_param(no_init, bool, 0444);
 MODULE_PARM_DESC(no_init, "Reset the panel in prepare but send no init/display_on/tear_on/backlight DCS (diagnostic, default: N)");
 
+/*
+ * #27 run 6a result (2026-12-19): with no_reset=1 our full init (LP) kept the bootloader
+ * panel's TE alive (360 edges / 3 s after the modeset); toggling the reset afterwards killed
+ * it. handoff=1 (default) makes that the normal path: if vci and vddd are already on at
+ * probe (the bootloader left the panel running), the first prepare() skips the reset and
+ * only sends the init sequence. Every later prepare() (after unprepare() put the panel in
+ * reset and dropped its supplies) does the full reset.
+ *
+ * post_reset_ms: wait after the final reset release before the first DCS (default 10, as
+ * before). In run 5 the PPS and sleep out went out 10 ms after reset release, all "tx done",
+ * and the panel never woke up; run 6b tests a longer wait.
+ */
+static bool handoff = true;
+module_param(handoff, bool, 0444);
+MODULE_PARM_DESC(handoff, "Skip the reset on the first prepare if the bootloader left the panel powered (default: Y)");
+
+static unsigned int post_reset_ms = 10;
+module_param(post_reset_ms, uint, 0444);
+MODULE_PARM_DESC(post_reset_ms, "Delay after reset release before the first DCS, ms (default: 10)");
+
 static DEFINE_MUTEX(s6e3hc3_probe_lock);
 static struct s6e3hc3 *s6e3hc3_probe_ctx;
 static char s6e3hc3_probe_last[64] = "none";
@@ -112,6 +132,7 @@ struct s6e3hc3 {
 	const struct drm_display_mode *mode;
 	bool prepared;
 	bool enabled;
+	bool boot_on;	/* bootloader left the panel powered; cleared on first prepare */
 };
 
 static const u8 s6e3hc3_wqhd_pps[sizeof(struct drm_dsc_picture_parameter_set)] = {
@@ -213,7 +234,10 @@ static void s6e3hc3_reset(struct s6e3hc3 *ctx)
 	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
 	usleep_range(5000, 5100);
 	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
-	usleep_range(10000, 10100);
+	if (post_reset_ms > 20)
+		msleep(post_reset_ms);
+	else
+		usleep_range(post_reset_ms * 1000, post_reset_ms * 1000 + 100);
 }
 
 static void s6e3hc3_rd_diag(struct s6e3hc3 *ctx, const char *tag)
@@ -279,6 +303,7 @@ static int s6e3hc3_init_sequence(struct s6e3hc3 *ctx)
 static int s6e3hc3_prepare(struct drm_panel *panel)
 {
 	struct s6e3hc3 *ctx = to_s6e3hc3(panel);
+	bool skip_reset;
 	int ret;
 
 	ret = regulator_enable(ctx->vci);
@@ -297,6 +322,9 @@ static int s6e3hc3_prepare(struct drm_panel *panel)
 		return 0;
 	}
 
+	skip_reset = no_reset || (handoff && ctx->boot_on);
+	ctx->boot_on = false;
+
 	if (ctx->vddd) {
 		int uv0 = regulator_get_voltage(ctx->vddd);
 
@@ -305,12 +333,13 @@ static int s6e3hc3_prepare(struct drm_panel *panel)
 		ret = regulator_enable(ctx->vddd);
 		if (ret)
 			goto err_vci;
-		dev_info(&ctx->dsi->dev, "prepare: vddd %d uV -> %d uV, reset=%s init=%s\n",
+		dev_info(&ctx->dsi->dev, "prepare: vddd %d uV -> %d uV, reset=%s (post %u ms) init=%s\n",
 			 uv0, regulator_get_voltage(ctx->vddd),
-			 no_reset ? "skip" : "yes", no_init ? "skip" : "yes");
+			 skip_reset ? (no_reset ? "skip" : "skip(handoff)") : "yes",
+			 post_reset_ms, no_init ? "skip" : "yes");
 	}
 
-	if (!no_reset) {
+	if (!skip_reset) {
 		s6e3hc3_reset(ctx);
 		s6e3hc3_rd_diag(ctx, "reset");
 	}
@@ -550,7 +579,7 @@ static int s6e3hc3_reset_probe_set(const char *val, const struct kernel_param *k
 	}
 	s6e3hc3_reset(ctx);
 	scnprintf(s6e3hc3_probe_last, sizeof(s6e3hc3_probe_last), "reset done");
-	dev_info(&ctx->dsi->dev, "reset_probe: panel reset toggled (5/5/10 ms)\n");
+	dev_info(&ctx->dsi->dev, "reset_probe: panel reset toggled (5/5/%u ms)\n", post_reset_ms);
 	mutex_unlock(&s6e3hc3_probe_lock);
 
 	return 0;
@@ -597,6 +626,12 @@ static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 	if (IS_ERR(ctx->reset_gpio))
 		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
 				     "Failed to get reset GPIO\n");
+
+	/* bootloader-initialised panel: both supplies already on before we touch them */
+	ctx->boot_on = regulator_is_enabled(ctx->vci) > 0 &&
+		       (!ctx->vddd || regulator_is_enabled(ctx->vddd) > 0);
+	dev_info(dev, "probe: bootloader panel %s (handoff=%d)\n",
+		 ctx->boot_on ? "powered" : "off", handoff);
 
 	ctx->dsi = dsi;
 	ctx->mode = &s6e3hc3_modes[0];

@@ -3,29 +3,40 @@
 # Documentation/gs101/tests/run6-isoreset.sh - issue #27 run 6: isolate the panel reset.
 #
 # Usage (as user with sudo -n, from the repo root, after a reboot into a clean slot_a):
-#   Documentation/gs101/tests/run6-isoreset.sh noreset|noinit [OUTDIR]
+#   Documentation/gs101/tests/run6-isoreset.sh noreset|noinit|delay120 [OUTDIR]
 #
 # Run 4 (bootloader panel kept: no reset, no init) was the only run with TE; run 5 (our
 # reset + our init, all DCS in LP) killed it. Run 6 splits the two, one variant per boot
 # (the display modules cannot be unloaded; rollback = reboot):
 #   noreset (6a): panel init_lpm=1 tear_on_late=1 no_reset=1 - full init in LP, no reset.
-#   noinit  (6b): panel init_lpm=1 no_init=1 - reset in prepare, then no DCS at all.
+#   noinit      : panel init_lpm=1 no_init=1 - reset in prepare, then no DCS at all.
+#   delay120 (6b): panel handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=120 - run 5
+#                 exactly (our reset + full LP init), but 120 ms instead of 10 ms between
+#                 reset release and the first DCS.
+# 6a (noreset) ran 10:52-10:57 with the cand27h panel 04a8d096... (commit 7b1855727): TE
+# survived our init, a later reset killed it. Its stage 2 (LP sleep out after reset_probe)
+# was blocked by DSIM CMD_LOCK once TE stopped, so noinit's dcs_probe stage would be
+# blocked the same way: noinit is kept but superseded by delay120, which resets and inits
+# in prepare() before the DECON starts (no CMD_LOCK possible yet).
+# Since cand27i the panel defaults are handoff=1 init_lpm=1 tear_on_late=1; every variant
+# passes its parameters explicitly.
 # Both with gs101-drm dsim_dbg=1 te_func=2 dsim_regsnap=1 (as run 5), TE_PROBE=1 (3 s gpiomon
 # gpp0-3 before the first module load and after the modeset) and run6-steps.sh as the
 # post-modeset stage. Checks the clean state (no display modules, kernel #39+, CmaTotal
-# 98304 kB, active slot _a, slot_b bootable), verifies the staged cand27h module hashes,
+# 98304 kB, active slot _a, slot_b bootable), verifies the staged cand27i module hashes,
 # arms wdt-harness.py and starts live-tedefer-run.sh detached. Results land in OUTDIR.
 set -eu
 V=${1:-}
 case "$V" in
 noreset) PARGS='init_lpm=1 tear_on_late=1 no_reset=1' ;;
-noinit) PARGS='init_lpm=1 no_init=1' ;;
-*) echo "usage: $0 noreset|noinit [OUTDIR]" >&2; exit 1 ;;
+noinit) PARGS='handoff=0 init_lpm=1 no_init=1' ;;
+delay120) PARGS='handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=120' ;;
+*) echo "usage: $0 noreset|noinit|delay120 [OUTDIR]" >&2; exit 1 ;;
 esac
 OUT=${2:-/home/user/wdt-proof/live-slota-run6-$V-20261219}
-STG=/home/user/cand27h-isoreset
+STG=/home/user/cand27i-postreset
 DRM_SHA=38edc4ef4928b98bb494b6302042fb5e01ea47b46ebf0a770cbb642525f86a2b
-PANEL_SHA=04a8d096eff5f333f2749fd9825fe633e6350833bc0ca2807c2bc6b163a098e7
+PANEL_SHA=eb64c6c778776f292ef620e9f82f2ce3b5de5c184d4122ecfdfb95096f1c830d
 cd "$(dirname "$(readlink -f "$0")")/../../.."
 
 die() { echo "ABORT: $*" >&2; exit 1; }
