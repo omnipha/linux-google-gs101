@@ -3,7 +3,7 @@
 # Documentation/gs101/tests/run6-isoreset.sh - issue #27 run 6: isolate the panel reset.
 #
 # Usage (as user with sudo -n, from the repo root, after a reboot into a clean slot_a):
-#   Documentation/gs101/tests/run6-isoreset.sh noreset|noinit|delay120|pwrcycle|longpulse|presleep [OUTDIR]
+#   Documentation/gs101/tests/run6-isoreset.sh noreset|noinit|delay120|pwrcycle|longpulse|presleep|blsfr [OUTDIR]
 #
 # Run 4 (bootloader panel kept: no reset, no init) was the only run with TE; run 5 (our
 # reset + our init, all DCS in LP) killed it. Run 6 splits the two, one variant per boot
@@ -20,6 +20,11 @@
 #   longpulse (6d): reset_low_ms=50 post_reset_ms=120 - reset held low 50 ms instead of 5.
 #   presleep (6e):  post_reset_ms=10 pre_sleep_out_ms=120 - the 120 ms moved to just
 #                   before sleep out (PPS 10 ms after reset release, as run 5).
+# 6c/6d/6e all returned 0 TE (commits f040f28a6, c43f54ccf, 8ee481835).
+# cand27k-blsfr (panel unchanged vs cand27j, gs101-drm adds opt-in dsim_bl_sfr bitmask):
+#   blsfr (6f):     handoff=0 init_lpm=0 tear_on_late=1 post_reset_ms=10 (HS, as run 3)
+#                   with dsim_bl_sfr=0xf (align EOTP_EN, SFR_CTRL, UNDERRUN_CTRL,
+#                   CMD_TE_CTRL0/1 to bootloader).
 # 6a (noreset) ran 10:52-10:57 with the cand27h panel 04a8d096... (commit 7b1855727): TE
 # survived our init, a later reset killed it. Its stage 2 (LP sleep out after reset_probe)
 # was blocked by DSIM CMD_LOCK once TE stopped, so noinit's dcs_probe stage would be
@@ -34,6 +39,7 @@
 # arms wdt-harness.py and starts live-tedefer-run.sh detached. Results land in OUTDIR.
 set -eu
 V=${1:-}
+DRM_ARGS='dsim_dbg=1 te_func=2 dsim_regsnap=1'
 case "$V" in
 noreset) PARGS='init_lpm=1 tear_on_late=1 no_reset=1' ;;
 noinit) PARGS='handoff=0 init_lpm=1 no_init=1' ;;
@@ -41,17 +47,24 @@ delay120) PARGS='handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=120' ;;
 pwrcycle) PARGS='handoff=0 init_lpm=1 tear_on_late=1 pwr_cycle_ms=200 post_reset_ms=120' ;;
 longpulse) PARGS='handoff=0 init_lpm=1 tear_on_late=1 reset_low_ms=50 post_reset_ms=120' ;;
 presleep) PARGS='handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=10 pre_sleep_out_ms=120' ;;
-*) echo "usage: $0 noreset|noinit|delay120|pwrcycle|longpulse|presleep [OUTDIR]" >&2; exit 1 ;;
+blsfr)
+	PARGS='handoff=0 init_lpm=0 tear_on_late=1 post_reset_ms=10'
+	DRM_ARGS='dsim_dbg=1 te_func=2 dsim_regsnap=1 dsim_bl_sfr=0xf' ;;
+*) echo "usage: $0 noreset|noinit|delay120|pwrcycle|longpulse|presleep|blsfr [OUTDIR]" >&2; exit 1 ;;
 esac
 OUT=${2:-/home/user/wdt-proof/live-slota-run6-$V-20261219}
 STG=/home/user/cand27i-postreset
 PANEL_SHA=eb64c6c778776f292ef620e9f82f2ce3b5de5c184d4122ecfdfb95096f1c830d
+DRM_SHA=38edc4ef4928b98bb494b6302042fb5e01ea47b46ebf0a770cbb642525f86a2b
 case "$V" in
 pwrcycle|longpulse|presleep)
 	STG=/home/user/cand27j-matrix
 	PANEL_SHA=21fab3484f48c75884c7ebd5489eff27463dafb69ac9745c4be3fda36b2228f2 ;;
+blsfr)
+	STG=/home/user/cand27k-blsfr
+	PANEL_SHA=21fab3484f48c75884c7ebd5489eff27463dafb69ac9745c4be3fda36b2228f2
+	DRM_SHA=930330d88c7900f2afb91c1eafda7da44db13b7fd160411cc7e2eef3a9140369 ;;
 esac
-DRM_SHA=38edc4ef4928b98bb494b6302042fb5e01ea47b46ebf0a770cbb642525f86a2b
 cd "$(dirname "$(readlink -f "$0")")/../../.."
 
 die() { echo "ABORT: $*" >&2; exit 1; }
@@ -78,6 +91,6 @@ done
 echo "harness armed"
 sudo -n sh -c "TE_PROBE=1 PANEL_KO=$STG/panel-samsung-s6e3hc3.ko PANEL_ARGS='$PARGS' \
 	POST_MODESET=$PWD/Documentation/gs101/tests/run6-steps.sh \
-	DRM_ARGS='dsim_dbg=1 te_func=2 dsim_regsnap=1' setsid nohup Documentation/gs101/tests/live-tedefer-run.sh \
+	DRM_ARGS='$DRM_ARGS' setsid nohup Documentation/gs101/tests/live-tedefer-run.sh \
 	$OUT $STG/gs101-drm.ko >$OUT/run.out 2>&1 </dev/null &"
 echo "run 6 ($V) launched: $OUT (wait for RUN-DONE, ~6 min)"

@@ -1217,6 +1217,12 @@ static void dsim_reg_set_cmd_ctrl(u32 id, const struct dsim_reg_config *config,
 	unsigned int time_te_protect_on;
 	unsigned int time_te_tout;
 
+	if (config->bl_sfr_mask & DSIM_BL_SFR_TE_CTRL) {
+		dsim_reg_set_cmd_te_ctrl0(id, 0x56);
+		dsim_reg_set_cmd_te_ctrl1(id, 0x33eb, 0x3b26);
+		return;
+	}
+
 	if (config->dsc.enabled)
 		time_stable_vfp = config->p_timing.hactive *
 			DSIM_STABLE_VFP_VALUE / 100;
@@ -1552,9 +1558,9 @@ static void dsim_reg_set_config(u32 id, struct dsim_reg_config *config,
 	u32 num_of_transfer;
 	int idx;
 
-	/* Keep shadow gating disabled during static bringup so all SFRs take effect immediately */
+	/* Keep shadow gating disabled unless bl_sfr_mask restores bootloader SFR_CTRL=0x3 */
 	dsim_reg_enable_shadow(id, 0);
-	dsim_reg_enable_shadow_read(id, 0);
+	dsim_reg_enable_shadow_read(id, !!(config->bl_sfr_mask & DSIM_BL_SFR_SHADOW));
 
 	if (config->mode == DSIM_VIDEO_MODE)
 		dsim_reg_enable_clocklane(id, 0);
@@ -1604,7 +1610,12 @@ static void dsim_reg_set_config(u32 id, struct dsim_reg_config *config,
 
 	/* set number of lanes, eotp enable, per_frame_read, pixformat, vc_id */
 	dsim_reg_set_config_options(id, config->data_lane_cnt - 1,
-			!config->no_eot_packet, 0, DSIM_PIXEL_FORMAT_RGB24, 0);
+			(config->bl_sfr_mask & DSIM_BL_SFR_EOTP) ? 1 : !config->no_eot_packet,
+			0, DSIM_PIXEL_FORMAT_RGB24, 0);
+
+	/* CPSR & VIDEO MODE can be set when shadow enable on (pre-3c90eaf5b order) */
+	if (config->bl_sfr_mask & DSIM_BL_SFR_SHADOW)
+		dsim_reg_enable_shadow(id, 1);
 
 	if (config->mode == DSIM_VIDEO_MODE) {
 		dsim_reg_set_video_mode(id, DSIM_CONFIG_VIDEO_MODE);

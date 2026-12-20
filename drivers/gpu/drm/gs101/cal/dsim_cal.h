@@ -180,6 +180,12 @@ struct dsim_dphy_diag {
 	void *private;
 };
 
+/* #27 run 6f: opt-in bitmask to align non-PHY DSIM link SFRs with bootloader */
+#define DSIM_BL_SFR_EOTP		(1U << 0) /* DSIM_CONFIG.EOTP_EN = 1 */
+#define DSIM_BL_SFR_SHADOW		(1U << 1) /* DSIM_SFR_CTRL = 0x3 */
+#define DSIM_BL_SFR_UNDERRUN		(1U << 2) /* DSIM_UNDERRUN_CTRL = 0x1f09 */
+#define DSIM_BL_SFR_TE_CTRL		(1U << 3) /* DSIM_CMD_TE_CTRL0/1 = 0x56 / 0x33eb3b26 */
+
 struct dsim_reg_config {
 	struct dpu_panel_timing	p_timing;
 	enum dsim_panel_mode	mode;
@@ -192,6 +198,7 @@ struct dsim_reg_config {
 	unsigned int		cmd_underrun_cnt[MAX_RES_NUMBER];
 	unsigned int		bpp;
 	bool			no_eot_packet;
+	u32			bl_sfr_mask;
 	unsigned int num_dphy_diags;
 	struct dsim_dphy_diag *dphy_diags;
 	bool			dual_dsi;

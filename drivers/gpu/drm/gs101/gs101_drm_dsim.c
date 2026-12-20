@@ -77,6 +77,18 @@ static bool dsim_regsnap;
 module_param(dsim_regsnap, bool, 0444);
 MODULE_PARM_DESC(dsim_regsnap, "Dump raw DSIM/D-PHY registers before and after DSIM init (diagnostic, default: N)");
 
+/*
+ * #27 run 6f: opt-in bitmask to align the four non-PHY DSIM link SFR diffs with the
+ * bootloader (0 = unchanged cand27j behavior):
+ *   bit 0 (0x1): DSIM_CONFIG.EOTP_EN = 1 (0x04887cff vs 0x04887c7f)
+ *   bit 1 (0x2): DSIM_SFR_CTRL = 0x3 (SHADOW_REG_READ_EN | SHADOW_EN, pre-3c90eaf5b)
+ *   bit 2 (0x4): DSIM_UNDERRUN_CTRL = 0x1f09 (7945 vs 0)
+ *   bit 3 (0x8): DSIM_CMD_TE_CTRL0/1 = 0x56 / 0x33eb3b26 (vs 0x1c / 0x34073c3e)
+ */
+static unsigned int dsim_bl_sfr;
+module_param(dsim_bl_sfr, uint, 0444);
+MODULE_PARM_DESC(dsim_bl_sfr, "Align non-PHY DSIM link SFRs with bootloader bitmask (0x1=eotp 0x2=shadow 0x4=underrun 0x8=te_ctrl, default: 0)");
+
 static void gs101_dsim_regsnap_block(struct gs101_dsim *dsim, const char *tag,
 				     const char *blk, void __iomem *base, u32 start, u32 size)
 {
@@ -268,6 +280,8 @@ static void gs101_dsim_configure_default(struct gs101_dsim *dsim,
 
 	dsim->clks.hs_clk = 1346;
 	dsim->clks.esc_clk = 20;
+	cfg->bl_sfr_mask = dsim_bl_sfr;
+	cfg->cmd_underrun_cnt[0] = (dsim_bl_sfr & DSIM_BL_SFR_UNDERRUN) ? 0x1f09 : 0;
 }
 
 static void gs101_dsim_put_axip_clk(void *data)
@@ -320,6 +334,14 @@ static int gs101_dsim_power_on(struct gs101_dsim *dsim)
 		}
 	}
 
+	if (dsim->config.bl_sfr_mask)
+		dev_info(dsim->dev,
+			 "dsim_bl_sfr: mask=%#x (eotp=%d shadow=%d underrun=%d te_ctrl=%d)\n",
+			 dsim->config.bl_sfr_mask,
+			 !!(dsim->config.bl_sfr_mask & DSIM_BL_SFR_EOTP),
+			 !!(dsim->config.bl_sfr_mask & DSIM_BL_SFR_SHADOW),
+			 !!(dsim->config.bl_sfr_mask & DSIM_BL_SFR_UNDERRUN),
+			 !!(dsim->config.bl_sfr_mask & DSIM_BL_SFR_TE_CTRL));
 	dsim_reg_init(dsim->id, &dsim->config, &dsim->clks, true);
 	dsim_reg_start(dsim->id);
 	gs101_dsim_regsnap(dsim, "post_init");
