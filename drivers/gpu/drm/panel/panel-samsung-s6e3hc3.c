@@ -151,6 +151,17 @@ static bool dsc_en_first;
 module_param(dsc_en_first, bool, 0444);
 MODULE_PARM_DESC(dsc_en_first, "Send 0x9d 0x01 (PPS_DSC_EN) before PPS instead of after (diagnostic, default: N)");
 
+/*
+ * #27 run 7 (eedisable): stock android-gs-raviole-6.1-android15-qpr2 (7bb530d6f)
+ * s6e3hc3_early_exit_disable_cmds[] (0xB9 0x00 + 0xBD sub-pages) sent right before
+ * 0xBD 0x21 / 0x60 / 0xF7 inside the unlocked 0xF0 window. Stock gates 0xB9 0x00 on
+ * PANEL_REV_GE(PANEL_REV_PROTO1_1); this driver has no panel_rev/0xDB read (matching
+ * the 0xB0 00 06 B9 / 0xB9 0C 44 ... TE setting above) and targets retail mb010.
+ */
+static bool stock_ee_disable;
+module_param(stock_ee_disable, bool, 0444);
+MODULE_PARM_DESC(stock_ee_disable, "Send stock s6e3hc3_early_exit_disable_cmds (0xB9 0x00 + 0xBD block) before manual/mode_set (diagnostic, default: N)");
+
 static void s6e3hc3_sleep_ms(unsigned int ms)
 {
 	if (ms > 20)
@@ -362,6 +373,23 @@ static int s6e3hc3_init_sequence(struct s6e3hc3 *ctx)
 		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xc3, 0x01);
 	else
 		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xc3, 0x00);
+	if (stock_ee_disable) {
+		/*
+		 * Stock s6e3hc3_early_exit_disable_cmds[] (7bb530d6f):
+		 * 0xB9 0x00 is PANEL_REV_GE(PANEL_REV_PROTO1_1) in stock; sent
+		 * unconditionally here (no panel_rev/0xDB read in this driver).
+		 */
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xb9, 0x00); /* Changeable TE */
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xbd, 0x21, 0x82);
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xb0, 0x00, 0x10, 0xbd);
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xbd, 0x00);
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xb0, 0x00, 0x21, 0xbd);
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xbd,
+					     0x03, 0x00, 0x09, 0x00, 0x21, 0x00, 0x21, 0x00,
+					     0x21, 0x00, 0x21, 0x00, 0x21, 0x00, 0x00, 0x00,
+					     0x03, 0x00, 0x06, 0x00, 0x09, 0x00, 0x0c, 0x00,
+					     0x0f, 0x00, 0x0f, 0x00, 0x0f);
+	}
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xbd, 0x21); /* manual mode */
 	if (vrefresh >= 120)
 		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x60, 0x00);
@@ -719,6 +747,8 @@ static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 		 ctx->boot_on ? "powered" : "off", handoff);
 	if (dsc_en_first)
 		dev_info(dev, "dsc_en_first=1: will send 0x9d 0x01 before PPS\n");
+	if (stock_ee_disable)
+		dev_info(dev, "stock_ee_disable=1: will send stock early_exit_disable block (0xB9 0x00 + 0xBD sub-pages)\n");
 
 	ctx->dsi = dsi;
 	ctx->mode = &s6e3hc3_modes[0];

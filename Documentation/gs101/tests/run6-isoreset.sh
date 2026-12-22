@@ -28,6 +28,10 @@
 # cand27l-sfrorder (gs101-drm unchanged vs cand27j, panel adds opt-in dsc_en_first):
 #   sfrorder (6g):  handoff=0 init_lpm=0 tear_on_late=1 post_reset_ms=10 dsc_en_first=1
 #                   (HS, vanilla DSIM SFRs, send 0x9d 0x01 before PPS instead of after).
+# cand27m-eedisable (gs101-drm unchanged vs cand27j, panel adds opt-in stock_ee_disable):
+#   eedisable (7):  handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=10 stock_ee_disable=1
+#                   (LP, vanilla DSIM SFRs, single variable vs run 5: stock early_exit_disable
+#                   block 0xB9 0x00 + 0xBD sub-pages before 0xBD 0x21 / 0x60 / 0xF7).
 # 6a (noreset) ran 10:52-10:57 with the cand27h panel 04a8d096... (commit 7b1855727): TE
 # survived our init, a later reset killed it. Its stage 2 (LP sleep out after reset_probe)
 # was blocked by DSIM CMD_LOCK once TE stopped, so noinit's dcs_probe stage would be
@@ -54,7 +58,8 @@ blsfr)
 	PARGS='handoff=0 init_lpm=0 tear_on_late=1 post_reset_ms=10'
 	DRM_ARGS='dsim_dbg=1 te_func=2 dsim_regsnap=1 dsim_bl_sfr=0xf' ;;
 sfrorder) PARGS='handoff=0 init_lpm=0 tear_on_late=1 post_reset_ms=10 dsc_en_first=1' ;;
-*) echo "usage: $0 noreset|noinit|delay120|pwrcycle|longpulse|presleep|blsfr|sfrorder [OUTDIR]" >&2; exit 1 ;;
+eedisable) PARGS='handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=10 stock_ee_disable=1' ;;
+*) echo "usage: $0 noreset|noinit|delay120|pwrcycle|longpulse|presleep|blsfr|sfrorder|eedisable [OUTDIR]" >&2; exit 1 ;;
 esac
 OUT=${2:-/home/user/wdt-proof/live-slota-run6-$V-20261219}
 STG=/home/user/cand27i-postreset
@@ -71,6 +76,9 @@ blsfr)
 sfrorder)
 	STG=/home/user/cand27l-sfrorder
 	PANEL_SHA=435f47da455d07f5e99a0b12f2281f655d7dfde5d96649e4f46f941c678e94d1 ;;
+eedisable)
+	STG=/home/user/cand27m-eedisable
+	PANEL_SHA=821c2b768326e42c5daf78f3af99be195879073be9f61e8031788a137ee0c74c ;;
 esac
 cd "$(dirname "$(readlink -f "$0")")/../../.."
 
