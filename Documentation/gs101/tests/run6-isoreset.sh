@@ -3,7 +3,7 @@
 # Documentation/gs101/tests/run6-isoreset.sh - issue #27 run 6: isolate the panel reset.
 #
 # Usage (as user with sudo -n, from the repo root, after a reboot into a clean slot_a):
-#   Documentation/gs101/tests/run6-isoreset.sh noreset|noinit|delay120|pwrcycle|longpulse|presleep|blsfr [OUTDIR]
+#   Documentation/gs101/tests/run6-isoreset.sh noreset|noinit|delay120|pwrcycle|longpulse|presleep|blsfr|sfrorder [OUTDIR]
 #
 # Run 4 (bootloader panel kept: no reset, no init) was the only run with TE; run 5 (our
 # reset + our init, all DCS in LP) killed it. Run 6 splits the two, one variant per boot
@@ -25,6 +25,9 @@
 #   blsfr (6f):     handoff=0 init_lpm=0 tear_on_late=1 post_reset_ms=10 (HS, as run 3)
 #                   with dsim_bl_sfr=0xf (align EOTP_EN, SFR_CTRL, UNDERRUN_CTRL,
 #                   CMD_TE_CTRL0/1 to bootloader).
+# cand27l-sfrorder (gs101-drm unchanged vs cand27j, panel adds opt-in dsc_en_first):
+#   sfrorder (6g):  handoff=0 init_lpm=0 tear_on_late=1 post_reset_ms=10 dsc_en_first=1
+#                   (HS, vanilla DSIM SFRs, send 0x9d 0x01 before PPS instead of after).
 # 6a (noreset) ran 10:52-10:57 with the cand27h panel 04a8d096... (commit 7b1855727): TE
 # survived our init, a later reset killed it. Its stage 2 (LP sleep out after reset_probe)
 # was blocked by DSIM CMD_LOCK once TE stopped, so noinit's dcs_probe stage would be
@@ -50,7 +53,8 @@ presleep) PARGS='handoff=0 init_lpm=1 tear_on_late=1 post_reset_ms=10 pre_sleep_
 blsfr)
 	PARGS='handoff=0 init_lpm=0 tear_on_late=1 post_reset_ms=10'
 	DRM_ARGS='dsim_dbg=1 te_func=2 dsim_regsnap=1 dsim_bl_sfr=0xf' ;;
-*) echo "usage: $0 noreset|noinit|delay120|pwrcycle|longpulse|presleep|blsfr [OUTDIR]" >&2; exit 1 ;;
+sfrorder) PARGS='handoff=0 init_lpm=0 tear_on_late=1 post_reset_ms=10 dsc_en_first=1' ;;
+*) echo "usage: $0 noreset|noinit|delay120|pwrcycle|longpulse|presleep|blsfr|sfrorder [OUTDIR]" >&2; exit 1 ;;
 esac
 OUT=${2:-/home/user/wdt-proof/live-slota-run6-$V-20261219}
 STG=/home/user/cand27i-postreset
@@ -64,6 +68,9 @@ blsfr)
 	STG=/home/user/cand27k-blsfr
 	PANEL_SHA=21fab3484f48c75884c7ebd5489eff27463dafb69ac9745c4be3fda36b2228f2
 	DRM_SHA=930330d88c7900f2afb91c1eafda7da44db13b7fd160411cc7e2eef3a9140369 ;;
+sfrorder)
+	STG=/home/user/cand27l-sfrorder
+	PANEL_SHA=435f47da455d07f5e99a0b12f2281f655d7dfde5d96649e4f46f941c678e94d1 ;;
 esac
 cd "$(dirname "$(readlink -f "$0")")/../../.."
 

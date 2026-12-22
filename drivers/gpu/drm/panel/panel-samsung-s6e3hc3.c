@@ -142,6 +142,15 @@ static unsigned int pre_sleep_out_ms;
 module_param(pre_sleep_out_ms, uint, 0444);
 MODULE_PARM_DESC(pre_sleep_out_ms, "Extra wait before sleep out in the init sequence, ms (diagnostic, default: 0)");
 
+/*
+ * #27 run 6g (sfrorder): public google-modules snippets for related s6e3hc3-c10/s6e3hc4
+ * panels send 0x9d 0x01 (PPS_DSC_EN) before the PPS instead of after. Default 0 keeps the
+ * current order (cand27j/cand27k behavior unchanged).
+ */
+static bool dsc_en_first;
+module_param(dsc_en_first, bool, 0444);
+MODULE_PARM_DESC(dsc_en_first, "Send 0x9d 0x01 (PPS_DSC_EN) before PPS instead of after (diagnostic, default: N)");
+
 static void s6e3hc3_sleep_ms(unsigned int ms)
 {
 	if (ms > 20)
@@ -324,10 +333,14 @@ static int s6e3hc3_init_sequence(struct s6e3hc3 *ctx)
 	const int vrefresh = drm_mode_vrefresh(mode);
 	const u8 *pps = is_fhd ? s6e3hc3_fhd_pps : s6e3hc3_wqhd_pps;
 
+	if (dsc_en_first)
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x9d, 0x01); /* PPS_DSC_EN */
+
 	mipi_dsi_picture_parameter_set_multi(&dsi_ctx,
 		(const struct drm_dsc_picture_parameter_set *)pps);
 
-	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x9d, 0x01); /* PPS_DSC_EN */
+	if (!dsc_en_first)
+		mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x9d, 0x01); /* PPS_DSC_EN */
 	if (pre_sleep_out_ms)
 		mipi_dsi_msleep(&dsi_ctx, pre_sleep_out_ms);
 	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
@@ -704,6 +717,8 @@ static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 		       (!ctx->vddd || regulator_is_enabled(ctx->vddd) > 0);
 	dev_info(dev, "probe: bootloader panel %s (handoff=%d)\n",
 		 ctx->boot_on ? "powered" : "off", handoff);
+	if (dsc_en_first)
+		dev_info(dev, "dsc_en_first=1: will send 0x9d 0x01 before PPS\n");
 
 	ctx->dsi = dsi;
 	ctx->mode = &s6e3hc3_modes[0];
