@@ -162,6 +162,17 @@ static bool stock_ee_disable;
 module_param(stock_ee_disable, bool, 0444);
 MODULE_PARM_DESC(stock_ee_disable, "Send stock s6e3hc3_early_exit_disable_cmds (0xB9 0x00 + 0xBD block) before manual/mode_set (diagnostic, default: N)");
 
+/*
+ * #27 run 7b (tearnoparam): stock android-gs-raviole-6.1-android15-qpr2 (7bb530d6f)
+ * s6e3hc3_init_cmds[] line 694 sends EXYNOS_DSI_CMD_SEQ(0x35), a 1-byte DCS short
+ * write (type=0x05 {0x35}) with no parameter, whereas mipi_dsi_dcs_set_tear_on_multi()
+ * sends type=0x15 {0x35, 0x00}. When tear_on_noparam=1 and tear_on_late=1, send the
+ * 1-byte packet instead. Default N preserves cand27m behavior byte-for-byte.
+ */
+static bool tear_on_noparam;
+module_param(tear_on_noparam, bool, 0444);
+MODULE_PARM_DESC(tear_on_noparam, "Send 1-byte DCS SET_TEAR_ON (0x05 {0x35}) instead of 0x15 {0x35,0x00} when tear_on_late=1 (diagnostic, default: N)");
+
 static void s6e3hc3_sleep_ms(unsigned int ms)
 {
 	if (ms > 20)
@@ -496,8 +507,12 @@ static int s6e3hc3_enable(struct drm_panel *panel)
 	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
 	if (!dsi_ctx.accum_err)
 		s6e3hc3_rd_diag(ctx, "display_on");
-	if (tear_on_late)
-		mipi_dsi_dcs_set_tear_on_multi(&dsi_ctx, MIPI_DSI_DCS_TEAR_MODE_VBLANK);
+	if (tear_on_late) {
+		if (tear_on_noparam)
+			mipi_dsi_dcs_write_seq_multi(&dsi_ctx, MIPI_DCS_SET_TEAR_ON);
+		else
+			mipi_dsi_dcs_set_tear_on_multi(&dsi_ctx, MIPI_DSI_DCS_TEAR_MODE_VBLANK);
+	}
 	if (dsi_ctx.accum_err)
 		return dsi_ctx.accum_err;
 
@@ -749,6 +764,9 @@ static int s6e3hc3_probe(struct mipi_dsi_device *dsi)
 		dev_info(dev, "dsc_en_first=1: will send 0x9d 0x01 before PPS\n");
 	if (stock_ee_disable)
 		dev_info(dev, "stock_ee_disable=1: will send stock early_exit_disable block (0xB9 0x00 + 0xBD sub-pages)\n");
+	if (tear_on_noparam)
+		dev_info(dev, "tear_on_noparam=1: will send 1-byte DCS SET_TEAR_ON (0x05 {0x35}) when tear_on_late=1 (tear_on_late=%d)\n",
+			 tear_on_late);
 
 	ctx->dsi = dsi;
 	ctx->mode = &s6e3hc3_modes[0];
